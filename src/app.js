@@ -162,7 +162,12 @@ function renderSetup(){if(!A.B)return;const sc=A.scn;renderCmdSetup();
 $('#olist').onclick=e=>{const b=e.target.closest('button');const sg=e.target.closest('[data-op]');if(!b||!sg)return;A.scn.openings[sg.dataset.op]=b.dataset.v;rebuild();warm(3);renderSetup();};
 $('#dlist').onclick=e=>{const b=e.target.closest('button');const sg=e.target.closest('[data-dr]');if(!b||!sg)return;A.scn.doors[sg.dataset.dr]=b.dataset.v;rebuild();warm(3);renderSetup();};
 $('#occSel').onchange=e=>{A.scn.occupant=e.target.value;rebuild();renderSetup();};
-$('#toBoard').onclick=()=>{reach(4);A.irr=null;A.irrEdit=false;A.scn.actions=[];A.scn.tNow=0;A.fu={findings:[]};if(A.side!=='A'){A.side='A';setTexture();}rebuild();warm(4);show(4);startClock();toast(A.playing?'Clock running. The fire grows until you act.':'Clock paused. Tap Play to start.');};
+/* Oct 29 (AJ: "When I click end and then go to the next screen I can't reset the sim"): one place that clears everything a drill run leaves
+   behind. Reset to Arrival and Start Drill used to clear the clock, orders and radio report but not the locked-in size-up (calls, score,
+   revealed answers), the checklist ticks, the typed radio text or the ended flag, so after End the reset drill still showed the old result. */
+function clearRun(){A.irr=null;A.irrEdit=false;A.scn.actions=[];A.scn.tNow=0;A.latest=[];A.finished=false;A.wasPlaying=false;A.fu={findings:[]};
+  A.locked=false;A.lockResult=null;A.calls={};A.checks={};A.lastDebrief=null;$('#radio').value='';}
+$('#toBoard').onclick=()=>{reach(4);clearRun();if(A.side!=='A'){A.side='A';setTexture();}rebuild();warm(4);show(4);startClock();toast(A.playing?'Clock running. The fire grows until you act.':'Clock paused. Tap Play to start.');};
 $('#surprise').onclick=()=>{const sc=A.scn,r=Math.random;sc.fuel=r()<.75?'modern':'legacy';sc.preburn=[180,300,480,720,900][Math.floor(r()*5)];sc.occupant=r()<.6?'random':'none';
   for(const c of A.B.conns)if(c.type==='door')sc.doors[c.id]=r()<.5?'open':'closed';sc.openings={};if(r()<.35){const w=A.B.openings.filter(o=>o.type==='window'&&!o.hidden);sc.openings[w[Math.floor(r()*w.length)].id]='failed';}
   sc.wind={dir:['calm','A','B','C','D'][Math.floor(r()*5)],spd:Math.floor(r()*3)};sc.preburn=[150,210,300,480,720,900][Math.floor(r()*6)];sc.seed=(r()*1e9)|0;A.hidden=true;A.locked=false;reach(4);sc.actions=[];sc.tNow=0;rebuild();warm(4);show(4);startClock();toast('Conditions randomized. Answers are hidden until you lock in your size-up.');};
@@ -488,7 +493,7 @@ async function loadScenario(o){if(!o||o.format!=='sizeup-scenario')throw new Err
   A.mode=o.mode==='crew'?'crew':'solo';A.hidden=!!o.hideAnswers;A.locked=false;A.lockResult=null;A.calls={};A.facts={...B.facts,...(o.facts||{})};$('#radio').value=o.radio||'';A.originSet=true;A.latest=[];buildRoomSel();
   A.maxScreen=4;A.screen=3;A.finished=false;rebuild();warm(4);show(4);buildInjects();startClock();toast(`Drill loaded: ${B.name} at T+${fmt(now())}. Clock running.`);}
 $('#fileScn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const t=await f.text();let o;if(/^\s*</.test(t)){const d=new DOMParser().parseFromString(t,'text/html').getElementById('sizeup-scenario');if(!d)throw new Error('No scenario inside that file');o=JSON.parse(d.textContent);}else o=JSON.parse(t);await loadScenario(o);}catch(err){$('#fileErr').textContent='Could not open that drill: '+err.message;}});
-$('#resetBtn').onclick=()=>{A.irr=null;A.irrEdit=false;A.scn.actions=[];A.scn.tNow=0;A.latest=[];A.finished=false;A.fu={findings:[]};if(A.side!=='A'){A.side='A';setTexture();layout();}rebuild();warm(4);renderBoard();buildInjects();startClock();toast('Reset to arrival (T+0). Clock running.');};
+$('#resetBtn').onclick=()=>{clearRun();if(A.side!=='A'){A.side='A';setTexture();layout();}rebuild();warm(4);renderBoard();buildInjects();startClock();toast('Reset to arrival (T+0). Clock running.');};
 $('#newBtn').onclick=()=>{A.maxScreen=1;A.playing=false;show(1);};
 let tt;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4500);}
 function refreshAll(){A.visT=-1;if(A.screen===4){renderBoard();buildInjects();}else if(A.screen===3)renderSetup();}
