@@ -62,12 +62,33 @@ if(!R)$('#glfail').style.display='block';
 window.__sizeup.R=()=>R;
 function layout(){const w=stage.clientWidth||300,B=curView(),W=B&&B.has?B.W:(A.B?A.B.W:1200),H=B&&B.has?B.H:(A.B?A.B.H:800),wide=innerWidth>=960;
   const tb=document.querySelector('.topbar');if(tb)document.documentElement.style.setProperty('--tb',tb.offsetHeight+'px');
+  if(A.screen===4){const f=fit4(w,B,W,H,wide);stage.style.height=f.h+'px';dpr=Math.min(devicePixelRatio||1,1.6);for(const c of [cv,ov]){c.width=Math.round(w*dpr);c.height=Math.round(f.h*dpr);}rect=f.rect;return;}
   let maxH=A.screen===4?(wide?innerHeight*(A.mode==='crew'?.78:.6):innerHeight*.32):(wide?innerHeight*.72:innerHeight*.48);
   const h=Math.round(Math.max(wide?0:Math.min(240,maxH),Math.min(w*H/W,Math.max(220,maxH)))); // a very wide side picture is letterboxed on a phone so the overlays fit
   stage.style.height=h+'px';dpr=Math.min(devicePixelRatio||1,1.6); // Oct 19: this statement had been swallowed by the comment above since 4a1b5fc (stage height unset, render at 1x on phones)
   for(const c of [cv,ov]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
   const sc=Math.min(w/W,h/H);rect={x:(w-W*sc)/2,y:(h-H*sc)/2,w:W*sc,h:H*sc};}
 new ResizeObserver(()=>layout()).observe(stage);
+/* Oct 29 (AJ picked layout mockup A, "make the screen showing the structure bigger"): on the Drill screen the photo fills the width with no
+   black bands. It zooms up to 1.3x past width-fit, but only as far as keeps the whole building (bldg x0..x1 plus a margin) in view, centred on
+   the building, and it never crops the top or bottom. A picture too tall for the space is fitted to the height instead. rect may now be wider
+   than the canvas; toScene(), drawOverlay() and R.draw() all work from rect, so taps and fire/smoke stay on the photo. */
+function fit4(w,B,W,H,wide){const land=!wide&&innerWidth>innerHeight;let maxH;
+  if(wide)maxH=innerHeight*(A.mode==='crew'?.78:.6);
+  else if(land){const oh=s=>{const e=$(s);return e?e.offsetHeight:0};maxH=Math.max(160,innerHeight-(oh('.topbar')||44)-(oh('#tabbar')||60)-oh('#viewbar')-oh('#vfoot')-4);}
+  else maxH=Math.max(200,innerHeight*.36);
+  const fitW=w/W,bx=B&&B.has&&B.bldg;let s=fitW;
+  if(bx&&!wide&&w<600){const m=(bx.x1-bx.x0)*.04+W*.01,e0=Math.max(0,bx.x0-m),e1=Math.min(W,bx.x1+m);s=Math.max(fitW,Math.min(w/(e1-e0),fitW*1.3));}
+  if(H*s>maxH)s=maxH/H;
+  const h=Math.round(H*s),iw=W*s;let x;
+  if(iw<=w+.5)x=(w-iw)/2;else{const mid=bx?(bx.x0+bx.x1)/2:W/2;x=Math.min(0,Math.max(w-iw,w/2-mid*s));}
+  return{h,rect:{x,y:(h-H*s)/2,w:iw,h:H*s}};}
+/* the side tabs, Side/Floor chips, flow legend and update line live on the photo on Fire Origin / Conditions, and around it on the Drill screen */
+const BITS={chips:$('#stage .chips'),tabs:$('#sideTabs'),leg:$('#legend'),toast:$('#toast')};
+function placeBits(n){if(n===4){const vb=$('#viewbar');vb.appendChild(BITS.chips);vb.appendChild(BITS.tabs);$('#updStrip').insertBefore(BITS.toast,$('#updMore'));$('#vfoot').insertBefore(BITS.leg,$('#vfoot').firstChild);}
+  else{for(const k of ['chips','tabs','leg','toast'])if(BITS[k].parentNode!==stage)stage.appendChild(BITS[k]);}}
+window.__sizeup.photoRect=()=>{const c=cv.getBoundingClientRect();return{x:c.left+rect.x,y:c.top+rect.y,w:rect.w,h:rect.h,canvas:{x:c.left,y:c.top,w:c.width,h:c.height}};};
+window.__sizeup.sceneToClient=(x,y)=>{const V=curView(),c=cv.getBoundingClientRect();return{x:c.left+rect.x+x/V.W*rect.w,y:c.top+rect.y+y/V.H*rect.h};};
 function curVis(){if(!A.S||A.screen<3)return null;if(A.visT!==A.S.t||A.visSide!==A.side){A.vis=SizeupVisual.build(A.S,A.B,M,A.side);A.visT=A.S.t;A.visSide=A.side;}return A.vis;}
 function setTexture(){const V=curView();const im=sideImg(A.side);if(R&&im&&V&&V.has)R.setImage(im,V.W,V.H);syncSide();}
 function warm(sec){if(R){R.clear();const v=curVis();if(v)R.prewarm(sec,v);}}
@@ -101,7 +122,7 @@ function drawOverlay(){const c=octx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,
 /* ---------- navigation ---------- */
 const TITLES={1:['New Drill','Capture'],2:['Fire Origin','Fire origin'],3:['Conditions','Conditions'],4:['Drill','Drill']};
 function show(n){if(n>A.maxScreen)return;const prev=A.screen;A.screen=n;$$('.screen').forEach(s=>s.classList.toggle('on',s.id==='s'+n));
-  const slot=$('#s'+n+' .slot');if(slot){slot.appendChild(stage);stage.style.display='';}else{document.body.appendChild(stage);stage.style.display='none';}
+  const slot=$('#s'+n+' .slot');if(slot){const us=slot.querySelector('#updStrip');if(us)slot.insertBefore(stage,us);else slot.appendChild(stage);stage.style.display='';}else{document.body.appendChild(stage);stage.style.display='none';}placeBits(n);
   $('#ttl').textContent=n===4?TITLES[4][0]:'';$('#sub').textContent=n===4?'':`Step ${n} of 4 · ${TITLES[n][1]}`;$('#backBtn').hidden=n===1||n===4;stage.classList.toggle('tapmode',n===2||n===3);
   if(n>=3&&(!A.S||prev<3)){rebuild();warm(4);}if(n<4)A.playing=false;
   layout();syncUI();if(n===3)renderSetup();if(n===4){renderBoard();buildInjects();}scrollTo({top:0});}
@@ -166,7 +187,7 @@ $('#occSel').onchange=e=>{A.scn.occupant=e.target.value;rebuild();renderSetup();
    behind. Reset to Arrival and Start Drill used to clear the clock, orders and radio report but not the locked-in size-up (calls, score,
    revealed answers), the checklist ticks, the typed radio text or the ended flag, so after End the reset drill still showed the old result. */
 function clearRun(){A.irr=null;A.irrEdit=false;A.scn.actions=[];A.scn.tNow=0;A.latest=[];A.finished=false;A.wasPlaying=false;A.fu={findings:[]};
-  A.locked=false;A.lockResult=null;A.calls={};A.checks={};A.lastDebrief=null;$('#radio').value='';}
+  A.locked=false;A.lockResult=null;A.calls={};A.checks={};A.lastDebrief=null;A.updLog=[];$('#radio').value='';}
 $('#toBoard').onclick=()=>{reach(4);clearRun();if(A.side!=='A'){A.side='A';setTexture();}rebuild();warm(4);show(4);startClock();toast(A.playing?'Clock running. The fire grows until you act.':'Clock paused. Tap Play to start.');};
 $('#surprise').onclick=()=>{const sc=A.scn,r=Math.random;sc.fuel=r()<.75?'modern':'legacy';sc.preburn=[180,300,480,720,900][Math.floor(r()*5)];sc.occupant=r()<.6?'random':'none';
   for(const c of A.B.conns)if(c.type==='door')sc.doors[c.id]=r()<.5?'open':'closed';sc.openings={};if(r()<.35){const w=A.B.openings.filter(o=>o.type==='window'&&!o.hidden);sc.openings[w[Math.floor(r()*w.length)].id]='failed';}
@@ -495,7 +516,12 @@ async function loadScenario(o){if(!o||o.format!=='sizeup-scenario')throw new Err
 $('#fileScn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const t=await f.text();let o;if(/^\s*</.test(t)){const d=new DOMParser().parseFromString(t,'text/html').getElementById('sizeup-scenario');if(!d)throw new Error('No scenario inside that file');o=JSON.parse(d.textContent);}else o=JSON.parse(t);await loadScenario(o);}catch(err){$('#fileErr').textContent='Could not open that drill: '+err.message;}});
 $('#resetBtn').onclick=()=>{clearRun();if(A.side!=='A'){A.side='A';setTexture();layout();}rebuild();warm(4);renderBoard();buildInjects();startClock();toast('Reset to arrival (T+0). Clock running.');};
 $('#newBtn').onclick=()=>{A.maxScreen=1;A.playing=false;show(1);};
-let tt;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4500);}
+let tt;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),4500);
+  if(A.screen===4){(A.updLog=A.updLog||[]).push({t:A.S?now():0,m:String(t)});if(A.updLog.length>60)A.updLog.shift();try{if(SHEET==='updates')renderUpd();}catch(e){}}}
+/* Oct 29: "More" on the update strip lists the recent updates, newest first */
+function renderUpd(){const L=(A.updLog||[]).slice().reverse();$('#updList').innerHTML=L.length?L.map(u=>{const m=/^T\+(\d+:\d\d) · ([\s\S]*)$/.exec(u.m);
+  return`<div class="row updrow"><span class="ut">T+${esc(m?m[1]:fmt(u.t))}</span><span class="k">${esc(m?m[2]:u.m)}</span></div>`;}).join(''):'<div class="row"><span class="k">No updates yet.</span></div>';}
+$('#updStrip').onclick=()=>openSheet('updates');
 function refreshAll(){A.visT=-1;if(A.screen===4){renderBoard();buildInjects();}else if(A.screen===3)renderSetup();}
 document.addEventListener('keydown',e=>{if(A.screen!==4||$('#modal').classList.contains('show')||/TEXTAREA|INPUT|SELECT|BUTTON/.test(e.target.tagName)&&e.key===' '||/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;if(e.key===' '){e.preventDefault();togglePlay();}else if(e.key==='ArrowRight')doEvolve(60);else if((e.key==='h'||e.key==='H')&&A.mode==='crew'){A.hidden=!A.hidden;renderBoard();}});
 

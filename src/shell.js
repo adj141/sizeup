@@ -15,7 +15,7 @@ const INFO={
 /* ---- sheets ---- */
 let SHEET=null;
 function openSheet(id){const el=$('#sh-'+id);if(!el)return;closeSheet();
-  if(id==='about')renderAbout();if(id==='preview'){$('#reading').innerHTML=readingHTML();const ss=$('#setupSum');if(ss)ss.textContent=setupSummary();}
+  if(id==='about')renderAbout();if(id==='updates')renderUpd();if(id==='preview'){$('#reading').innerHTML=readingHTML();const ss=$('#setupSum');if(ss)ss.textContent=setupSummary();}
   el.classList.add('on');SHEET=id;$('#dim').classList.toggle('on',!el.classList.contains('nodim'));el.scrollTop=0;}
 function closeSheet(){if(!SHEET)return;const el=$('#sh-'+SHEET);if(el)el.classList.remove('on');SHEET=null;dimSync();}
 function openInfo(k){const x=INFO[k];if(!x)return;$('#infoTitle').textContent=x[0];$('#infoBody').textContent=x[1];openSheet('info');}

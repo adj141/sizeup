@@ -38,6 +38,8 @@ sec('phone: drill tabs, sheets and tap targets');
   const pin=await p.evaluate(()=>{scrollTo(0,9999);const s=document.querySelector('#s4 .slot').getBoundingClientRect(),tb=document.querySelector('.topbar').getBoundingClientRect();const y=scrollY;scrollTo(0,0);return Math.abs(s.top-tb.bottom)<3||y<5;});ok(pin,`tab ${t}: scene stays pinned`);}
  const small=await p.evaluate(()=>[...document.querySelectorAll('#tabbar button,.pane.on .row,.pane.on .cta,.topbar .navbtn,.check')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<43.5).map(e=>e.id||e.className));ok(!small.length,'rows, buttons and tabs are at least 44px: '+small.join());
  for(const s of ['facts','clock','qo','fu','log','about']){await p.evaluate(s=>window.__sizeup.openSheet(s),s);await p.waitForTimeout(400);
+  // Oct 29: wait for the slide-up to finish so a slow box doesn't catch the sheet mid-animation
+  await p.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>{const t=a.effect&&a.effect.getComputedTiming();return t&&isFinite(t.endTime)}).map(a=>a.finished.catch(()=>0))),new Promise(r=>setTimeout(r,3000))]));
   const r=await p.evaluate(s=>{const e=document.querySelector('#sh-'+s);const b=e.getBoundingClientRect();return e.classList.contains('on')&&b.bottom<=innerHeight+1&&b.height<=innerHeight*.9&&document.querySelector('#dim').classList.contains('on');},s);ok(r,`sheet ${s} opens from the bottom with a dimmed backdrop`);
   await p.click('#dim',{position:{x:20,y:20}});await p.waitForTimeout(60);ok(await p.evaluate(s=>!document.querySelector('#sh-'+s).classList.contains('on'),s),`sheet ${s} closes on backdrop tap`);}
  await p.click('#navFacts');ok(await p.evaluate(()=>/Occupancy/.test(document.querySelector('#facts').innerText)),'Facts in the nav bar opens scene facts');await p.click('#sh-facts [data-close]');
@@ -85,6 +87,8 @@ sec('What’s New and About');
  const q=await page(PH,URL0+'#nowhatsnew');await q.waitForTimeout(600);ok(await q.evaluate(()=>!document.querySelector('#sh-whatsnew').classList.contains('on')),'#nowhatsnew suppresses it');await q.ctx.close();}
 sec('desktop and iPad');
 for(const vp of [{width:1280,height:900},{width:820,height:1180},{width:1180,height:820}]){const p=await page(vp);await drill(p,{cmd:true});await p.waitForTimeout(300);
+ // Oct 29: wait for the screen fade to finish; mid-fade the tab bar rides with the screen
+ await p.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>{const t=a.effect&&a.effect.getComputedTiming();return t&&isFinite(t.endTime)}).map(a=>a.finished.catch(()=>0))),new Promise(r=>setTimeout(r,3000))]));
  const r=await p.evaluate(()=>{const s=document.querySelector('#s4 .stage').getBoundingClientRect(),t=document.querySelector('#tabbar').getBoundingClientRect(),pn=document.querySelector('.pane.on').getBoundingClientRect();return{sw:s.width,tb:t.height>40&&t.bottom<=innerHeight+1,side:pn.left>=s.right-2||pn.top>=s.bottom-2,hov:document.scrollingElement.scrollWidth>innerWidth+1};});
  ok(r.sw>380&&r.tb&&r.side&&!r.hov,`${vp.width}x${vp.height}: scene, tab bar and content laid out (${JSON.stringify(r)})`);
  await p.evaluate(()=>window.__sizeup.openSheet('facts'));const sw=await p.evaluate(()=>document.querySelector('#sh-facts').getBoundingClientRect().width);ok(sw<=Math.min(600,vp.width)+1,`${vp.width}: sheet width ${Math.round(sw)}`);

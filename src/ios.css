@@ -366,3 +366,28 @@ body.crew .prompt h3{font-size:28px}
  .cf-bench{gap:6px;margin-bottom:8px}.cf-bm{padding:7px 9px;gap:4px}
  .cf-timers{gap:6px;margin-bottom:8px}.cf-tm{padding:7px 10px}.cf-tm .cf-ring{width:34px;height:34px}
 }
+/* Oct 29 (AJ picked layout mockup A): Drill screen. Side tabs and the Side/Floor chips sit in a row above the photo, the update line is a
+   strip below it (never over it) with More for recent updates, and the training label stays in view under the photo. */
+#s4 .slot{display:flex;flex-wrap:wrap;align-items:center}
+#s4 .slot>.stage{flex:0 0 100%;order:2}
+#viewbar{order:1;flex:0 0 100%;display:flex;align-items:center;gap:10px;padding:5px 12px;min-height:44px;box-sizing:border-box;min-width:0}
+#viewbar .chips{position:static;flex-direction:row;gap:6px;pointer-events:none;flex:none}
+#viewbar .chip{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 4px;min-width:36px}
+#viewbar .sidetabs{position:static;transform:none;margin:0 auto;flex:none;background:var(--grp)}
+.updstrip{order:3;flex:0 0 calc(100% - 24px);margin:6px 12px 0;display:flex;align-items:center;gap:8px;height:38px;padding:0 6px 0 12px;border-radius:12px;background:var(--grp);box-sizing:border-box;cursor:pointer;min-width:0}
+.updstrip .toast{position:static;left:auto;right:auto;bottom:auto;transform:none;transition:opacity .3s;background:none;box-shadow:none;border:0;border-radius:0;padding:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:500;opacity:.6}
+.updstrip .toast.show{opacity:1}
+.updstrip .toast:empty::before{content:'No updates yet';color:var(--sec)}
+.upddot{width:8px;height:8px;border-radius:50%;background:var(--ter);flex:none}
+.updstrip:has(.toast.show) .upddot{background:var(--orange)}
+.updmore{color:var(--tint);font-weight:600;font-size:15px;flex:none;min-height:38px;padding:0 6px;cursor:pointer}
+.vfoot{order:4;flex:0 0 100%;display:flex;align-items:center;gap:8px;padding:2px 12px 4px;min-height:18px;box-sizing:border-box}
+.vfoot .legend{position:static;background:none;padding:0;font-size:12px;border:0}
+.vfoot .vnote{margin:0 0 0 auto;padding:2px 0;min-height:0;font-size:11px;color:var(--sec)}
+#updList .updrow{gap:12px;align-items:flex-start}
+#updList .ut{color:var(--sec);font-variant-numeric:tabular-nums;font-size:15px;flex:none;min-width:52px}
+#updList .k{white-space:normal}
+@media (orientation:landscape) and (max-width:959px){
+ #viewbar{flex:0 0 auto}
+ .updstrip{order:1;flex:1 1 0;margin:0 12px 0 0;height:34px}
+ #s4 .board .left{position:static}}

@@ -1,7 +1,11 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
- {v:'2026.10.29',date:'Oct 29, 2026',title:'Reset starts fresh',items:[
+ {v:'2026.10.29.2',date:'Oct 29, 2026',title:'Bigger building view',items:[
+  'On the Drill screen the building photo is bigger and fills the width, with no black bars. The whole building stays in view on every side.',
+  'Updates now show in a strip under the photo instead of over it. Tap More to see recent updates.',
+  'The side tabs and the Side and Floor labels moved to a row above the photo.']},
+  {v:'2026.10.29',date:'Oct 29, 2026',title:'Reset starts fresh',items:[
    'After you end a drill, Reset to Arrival and Start Drill now clear everything: the clock, the fire, your units, your locked-in size-up and its answers, the checklist and the radio report.']},
  {v:'2026.10.26.2',date:'Oct 26, 2026',title:'Eaves follow the attic',items:[
    'A room fire no longer puts smoke out of the eaves on its own. Early on, its smoke shows at the gaps around its windows and doors, as in the UL FSRI bedroom fire experiments.',
