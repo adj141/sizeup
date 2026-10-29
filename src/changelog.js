@@ -1,6 +1,10 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.10.29.3',date:'Oct 29, 2026',title:'Tap to vent',items:[
+  'Vent by tapping the picture: press Vent on the photo, or pick Horizontal or Vertical vent for a company, then tap the window, door or roof you want. A small sheet shows what it is, how to vent it and who will do it. Then press Vent.',
+  'Openings you can tap have a light outline, and each side tab shows how many it has. A List button lists every opening, for sides with no picture.',
+  'The small hall window on floor 2 of Side C is now a real window in the drill.']},
  {v:'2026.10.29.2',date:'Oct 29, 2026',title:'Bigger building view',items:[
   'On the Drill screen the building photo is bigger and fills the width, with no black bars. The whole building stays in view on every side.',
   'Updates now show in a strip under the photo instead of over it. Tap More to see recent updates.',

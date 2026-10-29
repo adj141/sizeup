@@ -86,6 +86,9 @@ const adv=(p,n)=>p.evaluate(n=>{const u=window.__sizeup;const ne=u.advance(n);u.
 // Oct 13 pick lists: open a company row, tap a task, tap a "where?" chip, then Assign (Assign is needed only when TLO pickers are shown)
 const openCo=async(p,co)=>{const r=`#coList .corow2[data-co="${co}"]`;if(!await p.evaluate(s=>document.querySelector(s).classList.contains('open'),r))await p.click(r+' .cohead');await p.waitForTimeout(40);return r;};
 const pickUI=async(p,co,k,tgt,go)=>{const r=await openCo(p,co);const b=await p.$(`${r} .coquick [data-k="${k}"]`);if(b)await b.click();else{if(!await p.$eval(r+' .comore',d=>d.open))await p.click(r+' .comore summary');await p.click(`${r} .comoreb [data-k="${k}"]`);}await p.waitForTimeout(40);
+  // Oct 29: Horizontal / Vertical vent pick the opening or the roof on the picture (tap to vent), then the confirm sheet
+  if(await p.evaluate(()=>window.__sizeup.VT&&window.__sizeup.VT.on)){await p.evaluate(tgt=>{const z=window.__sizeup;const o=z.VT.k==='vvent'?{roof:true,id:'roof',side:z.A.side}:tgt?z.A.B.openings.find(o=>o.id===tgt):z.vtSideOps(z.A.side).find(o=>o.state!=='open'&&z.A.S.o[o.id].state==='closed'&&!/door/.test(o.type));z.vtPick(o);},tgt||null);
+   await p.waitForTimeout(40);await p.click('#sh-vt .vtgo');await p.waitForTimeout(60);}
   if(await p.$(r+' .cowhere [data-tgt]')){const v=tgt||await p.$eval(r+' .cowhere',w=>(w.querySelector('[data-tgt]:not([disabled])')||{}).dataset.tgt);await p.click(`${r} .cowhere [data-tgt="${v}"]`);await p.waitForTimeout(40);}
   if(go&&await p.$(r+' .copick:not([hidden]) .co-go'))await p.click(r+' .co-go');await p.waitForTimeout(60);return r;};
 const vis=(p,s)=>p.evaluate(s=>{const u=window.__sizeup;if(u.reveal)u.reveal(s);const e=document.querySelector(s);return !!e&&!e.hidden&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';},s);// getClientRects: fixed-position sheets have no offsetParent

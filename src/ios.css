@@ -391,3 +391,46 @@ body.crew .prompt h3{font-size:28px}
  #viewbar{flex:0 0 auto}
  .updstrip{order:1;flex:1 1 0;margin:0 12px 0 0;height:34px}
  #s4 .board .left{position:static}}
+/* ---- Tap to vent (Oct 29) ---- */
+.ventfab{position:absolute;left:8px;bottom:8px;height:34px;padding:0 14px;border-radius:17px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:15px;font-weight:600;z-index:5;cursor:pointer;border:1px solid rgba(100,210,255,.55)}
+.ventfab[hidden],body:not(.scr4) .ventfab,body.vtpick .ventfab{display:none}
+.stage .sidetag{z-index:4}
+body.scr4 .stage:not(.nophoto) .sidetag{bottom:48px}
+.vtbar{display:none;order:3;flex:0 0 calc(100% - 24px);margin:6px 12px 0;min-height:38px;border-radius:12px;background:#0a84ff26;color:#fff;align-items:center;gap:8px;padding:0 6px 0 12px;font-size:14px;box-sizing:border-box}
+body.vtpick #updStrip{display:none!important}
+body.vtpick .vtbar{display:flex}
+.vtbar .vtmsg{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vtbar .vtmsg b{color:#64d2ff;font-weight:600}
+.vtbar button{color:#64d2ff;font-size:15px;font-weight:500;padding:6px 8px;min-height:32px}
+.vtbar .vtx{color:#ff453a}
+#vtLayer{position:absolute;inset:0;z-index:6;cursor:pointer}#vtLayer[hidden]{display:none}
+.vto{position:absolute;border:1.5px solid rgba(100,210,255,.85);border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35);background:rgba(100,210,255,.10);pointer-events:none;transition:opacity .15s}
+.vto.garage{border-color:rgba(191,90,242,.9);background:rgba(191,90,242,.10)}
+.vto.done{border-style:dashed;border-color:rgba(255,255,255,.45);background:none}
+.vto.asg{border-color:#30d158;background:rgba(48,209,88,.18)}
+.vto .tg{position:absolute;left:50%;top:-17px;transform:translateX(-50%);font-size:10px;font-weight:600;background:#30d158;color:#000;border-radius:5px;padding:0 4px;white-space:nowrap;line-height:15px}
+#vtLayer.has .vto:not(.sel){opacity:.35}
+.vto.sel{border:2.5px solid #fff;background:rgba(255,159,10,.30);box-shadow:0 0 0 3px rgba(255,159,10,.85),0 0 14px rgba(255,159,10,.7);opacity:1}
+.vtroof{position:absolute;border:1.5px dashed rgba(100,210,255,.75);border-radius:6px;pointer-events:none;display:flex;align-items:flex-start;justify-content:center}
+.vtroof span{margin-top:3px;font-size:11px;font-weight:600;color:#fff;background:rgba(10,132,255,.75);border-radius:6px;padding:1px 7px}
+.vtroof.sel{border:2.5px solid #fff;background:rgba(255,159,10,.22);box-shadow:0 0 0 3px rgba(255,159,10,.8)}
+#sideTabs button{position:relative}
+.vtn{position:absolute;left:5px;top:2px;font-size:9px;font-weight:700;color:#64d2ff;line-height:1;pointer-events:none}
+#sh-vt .vtsub{display:block;color:var(--sec);font-size:13px;margin-top:2px;font-weight:400}
+#sh-vt .vtm{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;width:100%;min-height:52px;padding:8px 16px;color:#fff;font-size:16px;position:relative}
+#sh-vt .vtm small{color:var(--sec);font-size:13px}
+#sh-vt .vtm.on::after{content:'✓';position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#0a84ff;font-size:18px;font-weight:700}
+#sh-vt .vtm:disabled{opacity:.45}
+#sh-vt .vtco{display:flex;gap:8px;overflow-x:auto;padding:0 16px 4px}
+#sh-vt .vtco button{flex:none;min-height:44px;min-width:52px;padding:4px 12px;border-radius:10px;background:#2c2c2e;color:#fff;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+#sh-vt .vtco button small{color:var(--sec);font-size:11px}
+#sh-vt .vtco button.on{background:#0a84ff;color:#fff}#sh-vt .vtco button.on small{color:#d6e9ff}
+#sh-vt .vtco button:disabled{opacity:.4}
+#sh-vt .vtrooms{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 6px}
+#sh-vt .vtrooms button{min-height:40px;padding:4px 12px;border-radius:10px;background:#2c2c2e;color:#fff;font-size:14px}
+#sh-vt .vtrooms button.on{background:#0a84ff}
+#sh-vt .vtwarn{color:var(--orange);font-size:13px;padding:4px 16px 0}
+.vtfoot{text-align:center;color:var(--sec);font-size:11px;padding:4px 0 0}
+#sh-vt.sheet{max-height:58vh}
+#sh-vtlist .vtl{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;padding:6px 16px;color:#fff;font-size:15px;text-align:left}
+#sh-vtlist .vtl small{color:var(--sec);font-size:12px;margin-left:8px;white-space:nowrap}
+@media (orientation:landscape) and (max-width:959px){.vtbar{order:1;flex:1 1 0;margin:0 12px 0 0;min-height:34px}}

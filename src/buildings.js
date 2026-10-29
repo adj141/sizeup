@@ -41,7 +41,10 @@ const house={id:'house',name:'2-story house',W:1285,H:546,stories:2,atticName:'A
   {id:'bwB',extra:true,name:'Side B basement window',type:'window',side:'B',zone:'bsmt',hidden:true,level:'B',well:true,x:300,y:468,w:60,h:30},
   {id:'w2eD',extra:true,name:'Side D floor 2 window (Primary bedroom)',type:'window',side:'D',zone:'br3',hidden:true,x:470,y:196,w:44,h:70},
   {id:'gsdD',extra:true,name:'Side D garage side door',type:'door',side:'D',zone:'gar',hidden:true,x:641,y:396,w:46,h:110},
-  {id:'gwD',extra:true,name:'Side D garage double window',type:'window',side:'D',zone:'gar',hidden:true,x:400,y:367,w:120,h:50}],
+  {id:'gwD',extra:true,name:'Side D garage double window',type:'window',side:'D',zone:'gar',hidden:true,x:400,y:367,w:120,h:50},
+  // Oct 29 (tap to vent): the small window at the centre of the Side C picture, floor 2, on the upstairs hall (Side C taps: hall2 x 600-680).
+  // Last in the list so every older opening keeps its seeded glass-failure draw.
+  {id:'w2h',extra:true,name:'Side C floor 2 hall window',type:'window',side:'C',zone:'hall2',hidden:true,x:650,y:195,w:44,h:54}],
  conns:[
   {id:'liv-foy',a:'liv',b:'foy',type:'open'},{id:'liv-kit',a:'liv',b:'kit',type:'open'},{id:'kit-foy',a:'kit',b:'foy',type:'open'},
   {id:'foy-hall2',a:'foy',b:'hall2',type:'stair'},{id:'gar-kit',a:'gar',b:'kit',type:'door',init:'closed',name:'Garage entry door'},

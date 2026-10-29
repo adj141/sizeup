@@ -118,7 +118,10 @@ const grpOf=k=>(CO_GROUPS.find(g=>g[2].includes(k))||[0,'Support'])[1];
 // only tasks the company can do right now: right type/equipment, and at least one target still open (e.g. not every side laddered)
 function coNow(c){return coTaskList(c).filter(k=>{const h=tgtHTML(k,c);if(h==null)return true;const d=document.createElement('select');d.innerHTML=h;return[...d.options].some(o=>o.value&&!o.disabled);});}
 function coOpen(id){A.coOpen=A.coOpen===id?null:id;renderCompanies();}
-function coPick(r,k){const ts=r.querySelector('.co-task');if(!ts)return;ts.value=k;ts._touched=true;const tg=r.querySelector('.co-tgt'),op=r.querySelector('.co-opt');tg._touched=false;op._touched=false;tg._h=null;op._h=null;tg.value='';renderCompanies();
+function coPick(r,k){const ts=r.querySelector('.co-task');if(!ts)return;
+  // Oct 29 tap to vent: a company's horizontal / vertical vent picks the opening or the roof on the picture instead of a word list
+  if((k==='hvent'||k==='vvent')&&typeof vtEnter==='function'&&vtCan()){vtEnter(r.dataset.co,k);return;}
+  ts.value=k;ts._touched=true;const tg=r.querySelector('.co-tgt'),op=r.querySelector('.co-opt');tg._touched=false;op._touched=false;tg._h=null;op._h=null;tg.value='';renderCompanies();
   // no target, no option and no TLO pickers: assign at once
   if(tg.hidden&&op.hidden&&!(cmdOn()&&cmdSub('tlo')))r.querySelector('.co-go').click();}
 function renderCompanies(){const S=A.S,el=$('#coList');if(!S||!el)return;const cos=S.cos.slice().sort((a,b)=>a.arriveAt-b.arriveAt);
@@ -149,7 +152,9 @@ function renderCompanies(){const S=A.S,el=$('#coList');if(!S||!el)return;const c
     const th2=k?tgtHTML(k,c):null;tg.hidden=th2==null;if(th2!=null)setOpts(tg,th2,k==='line'?defaultLine(lineTargets()):k==='supply'?(S.cos.find(e=>e.type==='engine'&&!e.supplied&&!e.supplyBy)||{}).id:'');
     const oh=k?optHTML(k,c):null;op.hidden=oh==null;if(oh!=null)setOpts(op,oh,k==='supply'?'forward':'auto');cfTloSync(r,c,k,tg);
     // "where?" row: one chip per open target (mirrors the hidden target select)
-    const wh=th2==null?'':`<div class="l">${esc(M.TASKDEF[k].label)}: where?</div><div class="cochips">${[...tg.options].filter(o=>o.value).map(o=>`<button class="cochip${o.value===tg.value?' on':''}" data-tgt="${esc(o.value)}"${o.disabled?' disabled':''}>${esc(o.textContent)}</button>`).join('')}</div>`;
+    // Oct 29: horizontal / vertical vent are picked on the picture (tap to vent); after a hand-back (TLO pickers) only the pick and a re-pick button show
+    const vsel=(k==='hvent'||k==='vvent')&&tg.value?[...tg.options].find(o=>o.value===tg.value):null;
+    const wh=th2==null?'':(k==='hvent'||k==='vvent')?`<div class="l">${esc(M.TASKDEF[k].label)}: where?</div><div class="cochips">${vsel?`<button class="cochip on" data-tgt="${esc(vsel.value)}">${esc(vsel.textContent)}</button>`:''}<button class="cochip vtrepick" data-vtk="${k}">Pick on the picture</button></div>`:`<div class="l">${esc(M.TASKDEF[k].label)}: where?</div><div class="cochips">${[...tg.options].filter(o=>o.value).map(o=>`<button class="cochip${o.value===tg.value?' on':''}" data-tgt="${esc(o.value)}"${o.disabled?' disabled':''}>${esc(o.textContent)}</button>`).join('')}</div>`;
     const we=r.querySelector('.cowhere');if(we._h!==wh){we.innerHTML=wh;we._h=wh;}
     const ph=k?esc(M.TASKDEF[k].label):'';const pe=r.querySelector('.copick-h');if(pe.textContent!==ph)pe.textContent=ph;
     // the Assign button is needed only with an option or TLO picker; otherwise tapping a "where?" chip assigns
@@ -159,6 +164,7 @@ function renderCompanies(){const S=A.S,el=$('#coList');if(!S||!el)return;const c
 $('#coList').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;s._touched=!!s.value;s.classList.remove('need');if(s.classList.contains('co-task')){const r=s.closest('.corow2');r.querySelector('.co-tgt')._touched=false;r.querySelector('.co-opt')._touched=false;r.querySelector('.co-tgt')._h=null;r.querySelector('.co-opt')._h=null;}renderCompanies();});
 $('#coList').addEventListener('click',e=>{const r=e.target.closest('.corow2');if(!r)return;const co=r.dataset.co;
   if(e.target.closest('.cohead')){coOpen(co);return;}
+  const vr=e.target.closest('[data-vtk]');if(vr){vtEnter(co,vr.dataset.vtk);return;}
   const tk=e.target.closest('[data-k]');if(tk){coPick(r,tk.dataset.k);return;}
   const wt=e.target.closest('[data-tgt]');if(wt){const tg=r.querySelector('.co-tgt');tg.value=wt.dataset.tgt;tg._touched=true;renderCompanies();if(!(cmdOn()&&cmdSub('tlo')))r.querySelector('.co-go').click();return;}
   if(e.target.closest('.co-cancel')){const ts=r.querySelector('.co-task');ts.value='';ts._touched=false;renderCompanies();return;}

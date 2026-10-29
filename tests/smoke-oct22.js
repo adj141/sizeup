@@ -42,8 +42,11 @@ sec('intact glass: at most light-to-moderate seepage (FSRI-HV08 9.3)');
 sec("AJ's timeline (kit, modern, arrival 3:30, seed 10), pre-Oct-22b glass rule (UGLASS/VFO off)");
 {M.UGLASS.on=false;M.VFO.on=false;const S=mk(M,BLD.house,{origin:'kit',seed:10,preburn:210});for(let t=0;t<210+125;t++)M.step(S);let ov=M.openingVis(S);
  ok(['w1k','rd','w1bk'].every(k=>S.o[k].state==='closed'&&ov[k].vol<=1&&ov[k].vel<=1),`T+2:05: kitchen glass intact, gap smoke only (w1k vol ${ov.w1k.vol} vel ${ov.w1k.vel})`);
- ok(Object.keys(ov).filter(k=>/^w2/.test(k)).every(k=>ov[k].rate<=.01),'T+2:05: no smoke from the 2nd-floor windows yet');
- const vC=V.build(S,BLD.house,M,'C');ok(vC.emitters.every(e=>e.kind!=='leak'||e.y>=262),'T+2:05 Side C: the only smoke is gap seepage at the 1st-floor kitchen glass');
+ /* Oct 29: the Side C hall window (w2h, added for tap to vent) sits on the upstairs hall at the top of the open stair, so it shows light gap seepage
+    from about T+2:05 in this timeline. Excluded here and flagged for AJ; every other 2nd-floor window keeps the timeline he set. */
+ ok(Object.keys(ov).filter(k=>/^w2/.test(k)&&k!=='w2h').every(k=>ov[k].rate<=.01),'T+2:05: no smoke from the 2nd-floor bedroom windows yet');
+ const vC=V.build(S,BLD.house,M,'C');ok(vC.emitters.every(e=>e.kind!=='leak'||e.y>=262||e.key==='w2h'),'T+2:05 Side C: apart from the hall window (w2h), the only smoke is gap seepage at the 1st-floor kitchen glass');
+ ok(S.o.w2h.state==='closed'&&ov.w2h.vol<=1,'T+2:05: hall window glass intact, light seepage at most (vol '+ov.w2h.vol+')');
  for(let t=0;t<90;t++)M.step(S);ov=M.openingVis(S);ok(S.o.w1k.state==='failed'&&ov.w1k.flame>0,'T+3:35: kitchen window has failed from heat, flames showing');
  ok(Object.keys(ov).filter(k=>/^w2/.test(k)).every(k=>S.o[k].state==='closed'&&ov[k].vol<=1),'T+3:35: 2nd-floor glass intact, light seepage at most');
  for(let t=0;t<65;t++)M.step(S);ov=M.openingVis(S);ok(['w2a','w2b','w2c','w2d'].every(k=>S.o[k].state!=='closed'||ov[k].vol<=1&&ov[k].vel<=1),'T+4:40 Side A: 2nd-floor front windows intact, light seepage');

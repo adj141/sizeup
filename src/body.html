@@ -125,7 +125,7 @@
 <section class="screen" id="s4">
  <div class="board">
   <div class="left">
-    <div class="slot"><div class="viewbar" id="viewbar"></div><div class="updstrip" id="updStrip"><span class="upddot" aria-hidden="true"></span><button class="updmore" id="updMore" aria-label="Recent updates">More</button></div><div class="vfoot" id="vfoot"><button class="note vnote" data-sheet="about">Training prototype · not for operational use</button></div></div>
+    <div class="slot"><div class="viewbar" id="viewbar"></div><div class="updstrip" id="updStrip"><span class="upddot" aria-hidden="true"></span><button class="updmore" id="updMore" aria-label="Recent updates">More</button></div><div class="vtbar" id="vtBar" role="status"><span class="vtmsg"></span><button class="vtlistb">List</button><button class="vtx" aria-label="Cancel picking">Cancel</button></div><div class="vfoot" id="vfoot"><button class="note vnote" data-sheet="about">Training prototype · not for operational use</button></div></div>
     <div class="clockbar" id="clockbar">
       <button class="play" id="playBtn" aria-label="Start the drill clock">▶ Play</button>
       <div class="cbclock" id="cbClock" aria-live="off"><b id="cbT">T+0:00</b><small id="cbS">since arrival</small></div>
@@ -212,6 +212,7 @@
   <div class="clock" id="clock">T+0:00</div>
   <div class="legend" id="legend"><span style="color:#64b5f6">▲ air in</span> · <span style="color:#ff7043">▲ smoke out</span></div>
   <button class="sinfo" data-sheet="facts" aria-label="Scene facts">i</button>
+  <button class="ventfab" id="ventFab" hidden aria-label="Vent: tap a window, door or the roof on the picture">Vent</button>
   <div class="taphint" id="taphint">Tap where the fire starts</div>
   <div class="toast" id="toast"></div>
 </div>
@@ -252,6 +253,8 @@
   <button class="row tint" id="supplyGo">Establish Water Supply</button>
   <button class="row tint" id="lightsGo" hidden>Scene Lighting</button>
  </div></div></div>
+<div class="sheet nodim" id="sh-vt" role="dialog" aria-label="Vent this opening"></div>
+<div class="sheet nodim" id="sh-vtlist" role="dialog" aria-label="Openings list"></div>
 <div class="sheet" id="sh-fu" role="dialog" aria-label="Follow-up report"><div class="grab"></div><div class="sh"><b>Follow-Up Report<small>After the 360</small></b><button class="x" data-close aria-label="Close">✕</button></div>
  <div class="card" id="fuCard"></div></div>
 <div class="sheet" id="sh-updates" role="dialog" aria-label="Recent updates"><div class="grab"></div><div class="sh"><b>Updates<small>Newest first</small></b><button class="x" data-close aria-label="Close">✕</button></div>
