@@ -73,9 +73,12 @@ function build(S,B0,M,side){side=side||'A';const B=M.viewOf?M.viewOf(B0,side):B0
      const rgb=g.rgb.map((c,k)=>c/g.r*.6+[150,148,145][k]*.4);
      const lo=g.fk==='lo';// a low plume seen around the corner is thinner by the time it clears the roof [drawing simplification]
      vis.emitters.push({key:'r'+key,kind:'rear',x,y,w:(rel==='behind'&&!g.spot?200:90)*U,hgt:10*U,rate:Math.min(lo||g.spot?4:8,g.r*(lo?6:12)),vel:Math.min(2,g.vel),den:Math.max(0,g.den-1),vol:Math.min(2,g.vol),rgb,alpha:lo?.3:.38,cool:.5});total+=g.r*(lo?.3:.6);}}
-  for(const oid in S.o){const o=S.o[oid];if(o.type!=='roof'||o.state==='closed')continue;const v=ov[oid];const sp=B.roofSpots&&(B.roofSpots[o.over]||B.roofSpots[o.zone]);if(!sp||!v)continue;
-    vis.emitters.push({key:oid,kind:'roof',x:sp.x,y:sp.y,w:70*U,hgt:6*U,rate:v.rate*30+2,vel:Math.max(1,v.vel),den:v.den,vol:v.vol,rgb:v.rgb,glow:v.flame>.05?.8:0,cool:.4});total+=v.rate;
-    const az=S.z[o.zone];if(az&&az.ign&&!az.out&&az.q>.35){const fh=(60+az.q*110)*U;vis.flames.push({x:sp.x,y:sp.y+8*U,w:70*U,h:fh,i:.8+az.q*.4,seed:.77,lean,asp:1.2});vis.lights.push({x:sp.x,y:sp.y,r:160*U,i:.6*az.q});}}
+  for(const oid in S.o){const o=S.o[oid];if(o.type!=='roof'||o.state==='closed')continue;const v=ov[oid];
+    const sp=(o.spots&&o.spots[side])||(B.roofSpots&&(B.roofSpots[o.over]||B.roofSpots[o.zone]));if(!sp||!v)continue;
+    const wide=(o.size==='4x8'?1.8:1);vis.emitters.push({key:oid,kind:'roof',x:sp.x,y:sp.y,w:70*U*wide,hgt:6*U,rate:v.rate*30+2,vel:Math.max(1,v.vel),den:v.den,vol:v.vol,rgb:v.rgb,glow:v.flame>.05?.8:0,cool:.4,hole:!!sp.hole});total+=v.rate;
+    // flame at the hole from the attic or from the room under it (R1/R5). Older builds used only attic q > .35, so flame arrived late.
+    const fl=v.flame||0;const az=S.z[o.zone];const aq=az&&az.ign&&!az.out?az.q:0;
+    if(fl>.04||(az&&az.ign&&!az.out&&aq>.35)){const q=Math.max(aq,fl);const fh=(60+q*110)*U;vis.flames.push({x:sp.x,y:sp.y+8*U,w:70*U*wide,h:fh,i:.8+q*.4,seed:.77,lean,asp:1.2});vis.lights.push({x:sp.x,y:sp.y,r:160*U*wide,i:.6*q});}}
   // eave / soffit smoke: one short run of emitters per smoky stretch of eave (localized, weighted by that zone) [see model eavesVis]
   const e=M.eavesVis(S,side);if(e&&e.segs&&e.rate>.02){const ey=B.eaves[0].y;
     /* Oct 19 (attic smoke fix): a fire that started in the attic pushes smoke out through the soffit and ridge vents, so it is drawn as

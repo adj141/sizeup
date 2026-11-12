@@ -1,37 +1,14 @@
 // Oct 29 (AJ): "when picking where and how to ventilate, can we make so the user clicks on the window or door that they want to vent through
 // instead a list of words?" Tap to vent: a Vent button on the drill picture (auto-picked company, same routing as Quick Order) and the
 // company Horizontal / Vertical vent tasks pick the opening or the roof on the picture, with a confirm sheet and a List fallback.
-// Also: the Side C floor-2 hall window (upstairs hall) is now a real opening.
 global.window={};const B=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');
 const {chromium}=require('playwright-core');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
 const URL='file:///workspace/sizeup/index.html#noautoplay#nowhatsnew';
 const scn=(b,o={})=>({format:'sizeup-scenario',v:2,sceneId:b,origin:o.origin||(b==='house'?'br4':'a2L'),fuel:'modern',preburn:o.preburn||240,openings:o.openings||{},doors:o.doors||{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:o.seed||7,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies(),...(o.command?{command:o.command}:{})});
 
-sec('model: the Side C floor-2 hall window');
-{const H=B.house;const o=H.openings.find(o=>o.id==='w2h');ok(!!o,'house has opening w2h');
- ok(o&&o.side==='C'&&o.zone==='hall2'&&o.type==='window'&&o.hidden&&o.extra,'w2h: Side C, upstairs hall, window, hidden from Side A, own random stream');
- const C=H.views.C;ok(o.x-o.w/2>=C.bldg.x0&&o.x+o.w/2<=C.bldg.x1&&o.y-o.h/2>=C.floors.find(f=>f.f==='2').y0&&o.y+o.h/2<=C.floors.find(f=>f.f==='2').y1,'w2h sits on floor 2 inside the Side C building outline');
- const t=C.taps.find(r=>o.x>=r.x0&&o.x<r.x1&&o.y>=r.y0&&o.y<r.y1);ok(t&&t.z==='hall2','tapping the wall at w2h on Side C picks the upstairs hall (tap-room map agrees)');
- ok(C.zx.hall2[0]<=o.x-o.w/2&&C.zx.hall2[1]>=o.x+o.w/2,'w2h within the hall span of the Side C room map');
- ok(H.openings[H.openings.length-1].id==='w2h','w2h is last in the list (older openings keep their seeded draws)');
- const V=M.viewOf(H,'C');ok(V.openings.some(q=>q.id==='w2h'&&!q.hidden&&q.x===650),'drawn on the Side C view');ok(M.viewOf(H,'A').openings.find(q=>q.id==='w2h').hidden,'hidden on Side A');
- // seeded draws of every older opening unchanged
- const H0={...H,openings:H.openings.filter(q=>q.id!=='w2h')};let same=true;for(const seed of [1,5,7,42]){const a=M.create(H,scn('house',{seed})),b=M.create(H0,scn('house',{seed}));for(const id in b.o)if(a.o[id].failAt!==b.o[id].failAt)same=false;}
- ok(same,'every older opening keeps its glass-failure draw for seeds 1, 5, 7, 42');
- // glass fails from heat like the other floor-2 windows
- {const S=M.create(H,scn('house',{origin:'liv',preburn:60,openings:{fd:'open'}}));M.run(S,1500);ok(S.o.w2h.state==='failed'&&S.o.w2h.selfFailed,`living-room fire, front door open (hot layer fills the stairs and upstairs hall): w2h fails from heat (state ${S.o.w2h.state})`);
-  ok(['w2a','w2d'].every(id=>S.o[id].selfFailed),'same run: the other floor-2 windows fail too (w2h behaves like them)');
-  ok(S.events.some(e=>e.kind==='fail'&&/Side C floor 2 hall window has failed/.test(e.msg)),'event names it');}
- {const S=M.create(H,scn('house',{origin:'liv',preburn:60}));M.run(S,200);ok(S.o.w2h.state==='closed','early living-room fire: hall window still intact');}
- // a horizontal vent on it (ladder company; upper window, no power lines on Side C)
- {const S=M.create(H,scn('house',{preburn:240}));M.run(S,240);M.act(S,{kind:'assign',co:'L1',task:'hvent',opening:'w2h',t:S.t});M.run(S,S.t+120);
-  ok(S.taskLog.some(t=>t.kind==='hvent'&&t.opening==='w2h'&&t.co==='L1'&&t.done),'L1 horizontal vent of w2h completes');ok(S.o.w2h.state==='failed','w2h vented (glass out)');
-  ok(S.events.some(e=>/Side C floor 2 hall window vented \(Ladder 1\)/.test(e.msg)),'vent event');}
- {const S=M.create(H,scn('house',{preburn:240}));M.run(S,240);M.act(S,{kind:'vent',type:'horizontal',opening:'w2h',t:S.t});M.run(S,1);ok(S.tasks.some(t=>t.kind==='hvent'&&t.opening==='w2h'),'Quick Order route vents it too');}
- // it adds to the hall's air like any closed window (leakage), and once open it is an exhaust for the hall
- {const S=M.create(H,scn('house'));const a0=M.airMap(S).own.hall2;S.o.w2h.state='failed';const a1=M.airMap(S).own.hall2;ok(a0>0&&a0<.01&&a1>a0*20,`hall air: closed ${a0.toFixed(3)}, open ${a1.toFixed(2)}`);}
- ok(typeof M.autoPick==='function','model exports autoPick (the Vent button shows the company Quick Order would pick)');}
+sec('model: autoPick export (Vent button routing)');
+{ok(typeof M.autoPick==='function','model exports autoPick (the Vent button shows the company Quick Order would pick)');}
 
 (async()=>{const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const VP={phone:{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true},land:{viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true},desk:{viewport:{width:1280,height:800}}};
@@ -55,21 +32,21 @@ sec('Vent button on the drill picture -> tap -> confirm -> Vent (Quick Order rou
  const st=await E(p,()=>{const z=window.__sizeup;return{on:z.VT.on,bar:getComputedStyle(document.querySelector('#vtBar')).display,strip:getComputedStyle(document.querySelector('#updStrip')).display,msg:document.querySelector('#vtBar .vtmsg').textContent,
    n:document.querySelectorAll('#vtLayer .vto').length,roof:!!document.querySelector('#vtLayer .vtroof'),fab:getComputedStyle(document.querySelector('#ventFab')).display,badges:[...document.querySelectorAll('#sideTabs button[data-side]')].map(b=>b.dataset.side+(b.querySelector('.vtn')||{}).textContent).join(' ')};});
  ok(st.on&&st.bar==='flex'&&st.strip==='none'&&st.fab==='none','pick mode: bar replaces the update strip, Vent button hidden');ok(/Tap a window, door or the roof/.test(st.msg),'bar: '+st.msg);
- ok(st.n===8&&st.roof,`Side A: 8 outlined openings and the roof band (${st.n})`);ok(st.badges==='A8 B5 C9 D3',`side-tab badges ${st.badges}`);ok(await label(p),'training label visible in pick mode');
+ ok(st.n===8&&st.roof,`Side A: 8 outlined openings and the roof band (${st.n})`);ok(st.badges==='A8 B5 C8 D3',`side-tab badges ${st.badges}`);ok(await label(p),'training label visible in pick mode');
  // outlines sit on the openings
  const al=await E(p,()=>{const z=window.__sizeup;const s=document.querySelector('#stage').getBoundingClientRect();return[...document.querySelectorAll('#vtLayer .vto')].every(e=>{const o=z.A.B.openings.find(o=>o.id===e.dataset.id);const c=z.sceneToClient(o.x,o.y);const r=e.getBoundingClientRect();return Math.abs(r.left+r.width/2-c.x)<1.5&&Math.abs(r.top+r.height/2-c.y)<1.5;});});
  ok(al,'each outline is centred on its opening');
  // first look at Side C costs walk time like any side switch
  const t0=await E(p,()=>window.__sizeup.A.S.t);await tapEl(p,'#sideTabs [data-side="C"]');const t1=await E(p,()=>window.__sizeup.A.S.t);
- ok(await E(p,()=>window.__sizeup.VT.on&&document.querySelectorAll('#vtLayer .vto').length===9),'Side C: still picking, 9 openings incl. the hall window');ok(t1>t0,'first look at Side C still costs 360 walk time');
- ok(await E(p,()=>!!document.querySelector('#vtLayer .vto[data-id="w2h"]')),'hall window outlined on Side C');
+ ok(await E(p,()=>window.__sizeup.VT.on&&document.querySelectorAll('#vtLayer .vto').length===8),'Side C: still picking, 8 openings (no hall window)');ok(t1>t0,'first look at Side C still costs 360 walk time');
+ ok(await E(p,()=>!document.querySelector('#vtLayer .vto[data-id="w2h"]')),'the Side C hall window is not in the picker');
  await tapAt(p,await ctr(p,'w2s'));let sh=await sheet(p);
  ok(sh.on&&sh.title==='Bedroom 4 window, Side C'&&/Floor 2 · closed/.test(sh.sub),`sheet: ${sh.title} / ${sh.sub}`);ok(sh.meth.join()==='hvent'&&sh.methOn==='hvent','How: horizontal vent only');
  const auto=await E(p,()=>window.__sizeup.vtAuto('hvent',window.__sizeup.A.B.openings.find(o=>o.id==='w2s')));
  ok(sh.cos.find(c=>c.on).id===auto&&sh.cos.find(c=>c.on).sm==='soonest',`Who: the company Quick Order would send (${auto}) is picked and marked soonest`);
  ok(sh.cos.some(c=>c.id==='M1'&&c.dis&&/ladder/.test(c.sm)),'medic greyed out: needs a ladder for a floor-2 window');ok(sh.go==='Vent'&&!sh.goDis&&sh.foot,'Vent button ready, training label in the sheet');
  const g=await E(p,()=>{const e=document.querySelector('#vtLayer .vto.sel').getBoundingClientRect();return{b:e.bottom,dim:document.querySelector('#dim').classList.contains('on'),n:document.querySelectorAll('#vtLayer.has .vto:not(.sel)').length};});
- ok(g.b<sh.top&&!g.dim,`the sheet leaves the tapped window in view (window bottom ${Math.round(g.b)}, sheet top ${Math.round(sh.top)}), no dimming`);ok(g.n===8,'other outlines fade');
+ ok(g.b<sh.top&&!g.dim,`the sheet leaves the tapped window in view (window bottom ${Math.round(g.b)}, sheet top ${Math.round(sh.top)}), no dimming`);ok(g.n===7,'other outlines fade');
  await tapEl(p,'#sh-vt .vtgo');const a=await lastAct(p);
  ok(a.kind==='vent'&&a.type==='horizontal'&&a.opening==='w2s'&&!a.co,'Vent sends the Quick Order order (kind vent, no company)');
  ok(await E(p,auto=>window.__sizeup.A.S.tasks.some(t=>t.kind==='hvent'&&t.opening==='w2s'&&t.co===auto),auto),'the model gave it to the same company');
@@ -77,9 +54,9 @@ sec('Vent button on the drill picture -> tap -> confirm -> Vent (Quick Order rou
  // the assigned opening shows its company next time
  await tapEl(p,'#ventFab');ok(await E(p,()=>{const e=document.querySelector('#vtLayer .vto[data-id="w2s"]');return e&&e.classList.contains('asg')&&/L1|E|R/.test(e.textContent);}),'assigned window outlined green with the company');
  // change the company
- await tapAt(p,await ctr(p,'w2h'));sh=await sheet(p);ok(sh.title==='Floor 2 hallway window, Side C','hall window sheet: '+sh.title);
+ await tapAt(p,await ctr(p,'w2r'));sh=await sheet(p);ok(sh.title==='Primary bedroom window, Side C','Side C primary-bedroom window sheet: '+sh.title);
  const other=sh.cos.find(c=>!c.on&&!c.dis);await tapEl(p,`#sh-vt [data-co="${other.id}"]`);sh=await sheet(p);ok(sh.cos.find(c=>c.on).id===other.id,'tap another company to change it');
- await tapEl(p,'#sh-vt .vtgo');const b=await lastAct(p);ok(b.kind==='assign'&&b.co===other.id&&b.task==='hvent'&&b.opening==='w2h',`changed company: assigned to ${other.id} (${JSON.stringify(b)})`);
+ await tapEl(p,'#sh-vt .vtgo');const b=await lastAct(p);ok(b.kind==='assign'&&b.co===other.id&&b.task==='hvent'&&b.opening==='w2r',`changed company: assigned to ${other.id} (${JSON.stringify(b)})`);
  // close and cancel
  await tapEl(p,'#ventFab');await tapAt(p,await ctr(p,'w1k'));await tapEl(p,'#sh-vt [data-close]');ok(await E(p,()=>window.__sizeup.VT.on&&!window.__sizeup.VT.sel&&!document.querySelector('#vtLayer.has')),'closing the sheet keeps picking, nothing selected');
  await tapEl(p,'#vtBar .vtx');ok(await E(p,()=>!window.__sizeup.VT.on&&!document.querySelector('#vtLayer .vto')&&!document.querySelector('#ventFab').hidden),'Cancel leaves pick mode');
@@ -145,12 +122,12 @@ sec('List fallback and sides with no picture');
  await tapEl(p,'#sh-vtlist [data-o="rdL"]');const sh=await sheet(p);ok(sh.on&&sh.title==='Store door, Side C'&&sh.meth.join()==='hvent','rear store door from the list: '+sh.title);
  await tapEl(p,'#sh-vt .vtgo');const a=await lastAct(p);ok(a.kind==='vent'&&a.opening==='rdL','vented from the list');ok(p.errs.length===0,'no page errors '+p.errs.join(' | '));await p.close();}
 {const p=await drill('phone');await p.evaluate(()=>window.__sizeup.vtEnter(null,null));const t0=await E(p,()=>window.__sizeup.A.S.t);
- await tapEl(p,'#vtBar .vtlistb');ok(await E(p,()=>[...document.querySelectorAll('#sh-vtlist [data-o]')].length===26),'house list: all 25 openings + roof');
- await tapEl(p,'#sh-vtlist [data-o="w2h"]');let r=await E(p,()=>({side:window.__sizeup.A.side,t:window.__sizeup.A.S.t,on:document.querySelector('#sh-vt').classList.contains('on')}));
+ await tapEl(p,'#vtBar .vtlistb');ok(await E(p,()=>[...document.querySelectorAll('#sh-vtlist [data-o]')].length===25),'house list: all 24 openings + roof');
+ await tapEl(p,'#sh-vtlist [data-o="w2r"]');let r=await E(p,()=>({side:window.__sizeup.A.side,t:window.__sizeup.A.S.t,on:document.querySelector('#sh-vt').classList.contains('on')}));
  ok(r.side==='A'&&r.t===t0&&r.on,'list pick on a side not yet walked: no side switch, no 360 time, sheet opens');
- await p.evaluate(()=>{const z=window.__sizeup;z.closeSheet();z.setSide('C');z.setSide('A');z.syncUI();});await tapEl(p,'#vtBar .vtlistb');await tapEl(p,'#sh-vtlist [data-o="w2h"]');
- r=await E(p,()=>({side:window.__sizeup.A.side,sel:document.querySelector('#vtLayer .vto.sel')&&document.querySelector('#vtLayer .vto.sel').dataset.id}));ok(r.side==='C'&&r.sel==='w2h','walked side: list switches to Side C and highlights the window');
- ok(await E(p,()=>[...document.querySelector('#ventSel').options].some(o=>o.value==='h:w2h')),'Quick Order list still there and includes the hall window');ok(p.errs.length===0,'no page errors');await p.close();}
+ await p.evaluate(()=>{const z=window.__sizeup;z.closeSheet();z.setSide('C');z.setSide('A');z.syncUI();});await tapEl(p,'#vtBar .vtlistb');await tapEl(p,'#sh-vtlist [data-o="w2r"]');
+ r=await E(p,()=>({side:window.__sizeup.A.side,sel:document.querySelector('#vtLayer .vto.sel')&&document.querySelector('#vtLayer .vto.sel').dataset.id}));ok(r.side==='C'&&r.sel==='w2r','walked side: list switches to Side C and highlights the window');
+ ok(await E(p,()=>[...document.querySelector('#ventSel').options].some(o=>o.value==='h:w2r')&&![...document.querySelector('#ventSel').options].some(o=>o.value==='h:w2h')),'Quick Order list still there, includes the Side C bedroom window, and has no hall window');ok(p.errs.length===0,'no page errors');await p.close();}
 
 sec('command practice with tactical objectives: hand back to the company row');
 {const p=await drill('phone','house',{command:{on:true,sub:{tlo:true},set:{},terms:{}}});await tapEl(p,'#tabbar [data-pane="units"]');await tapEl(p,'.corow2[data-co="L1"] .cohead');await tapEl(p,'.corow2[data-co="L1"] .copanel [data-k="hvent"]');

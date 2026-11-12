@@ -89,6 +89,7 @@ function placeBits(n){if(n===4){const vb=$('#viewbar');vb.appendChild(BITS.chips
   else{for(const k of ['chips','tabs','leg','toast'])if(BITS[k].parentNode!==stage)stage.appendChild(BITS[k]);}}
 window.__sizeup.photoRect=()=>{const c=cv.getBoundingClientRect();return{x:c.left+rect.x,y:c.top+rect.y,w:rect.w,h:rect.h,canvas:{x:c.left,y:c.top,w:c.width,h:c.height}};};
 window.__sizeup.sceneToClient=(x,y)=>{const V=curView(),c=cv.getBoundingClientRect();return{x:c.left+rect.x+x/V.W*rect.w,y:c.top+rect.y+y/V.H*rect.h};};
+window.__sizeup.clientToScene=(cx,cy)=>{const c=cv.getBoundingClientRect();return toScene(cx-c.left,cy-c.top);};
 function curVis(){if(!A.S||A.screen<3)return null;if(A.visT!==A.S.t||A.visSide!==A.side){A.vis=SizeupVisual.build(A.S,A.B,M,A.side);A.visT=A.S.t;A.visSide=A.side;}return A.vis;}
 function setTexture(){const V=curView();const im=sideImg(A.side);if(R&&im&&V&&V.has)R.setImage(im,V.W,V.H);syncSide();}
 function warm(sec){if(R){R.clear();const v=curVis();if(v)R.prewarm(sec,v);}}

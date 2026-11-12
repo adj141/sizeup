@@ -8,13 +8,8 @@ const scn=o=>({sceneId:'house',origin:o.origin||'liv',fuel:'modern',preburn:o.pr
 sec('model/visual: hidden-side plumes start at the floor they come from');
 {const S=M.create(BLD.house,scn({}));M.run(S,450);const v=V.build(S,BLD.house,M,'D');const eaveY=BLD.house.views.D.eaves[0].y;const f1=BLD.house.views.D.floors.find(f=>f.f==='1').y0;
  const rear=v.emitters.filter(e=>e.kind==='rear'&&e.key!=='rbehind');ok(rear.length>0,'side D at 7:30 (floor 1 only): around-the-corner plumes from the floor-1 windows');
- /* Oct 29: the Side C floor-2 hall window (w2h) is now modelled; in this floor-1 fire the open stair heats hall2 and its glass fails, so a 2nd-floor plume
-    around the corner is now justified (same rule as the 10:30 check below). The floor-1 plumes must still start low and sit outside the corner. */
- const lo=rear.filter(e=>/lo$/.test(e.key)),hi=rear.filter(e=>/hi$/.test(e.key));
- ok(lo.length>0&&lo.every(e=>e.y>=f1-1),'all floor-1 plumes start at floor-1 height ('+lo.map(e=>Math.round(e.y)).join(',')+') not at the 2nd-floor eave ('+eaveY+')');
- const f2fail=Object.values(S.o).filter(o=>o.type==='window'&&o.state==='failed'&&BLD.house.zones.find(z=>z.id===o.zone).floor==='2'&&(o.side==='C'||o.side==='A'));
- ok(!hi.length||f2fail.length>0,'any 2nd-floor plume comes from a failed 2nd-floor window ('+f2fail.map(o=>o.id).join(',')+')');
- const bx=BLD.house.views.D.bldg;ok(lo.every(e=>e.x<bx.x0||e.x>bx.x1),'floor-1 plumes rise just outside the building corner, not over the roof');
+ ok(rear.every(e=>e.y>=f1-1),'all floor-1 plumes start at floor-1 height ('+rear.map(e=>Math.round(e.y)).join(',')+') not at the 2nd-floor eave ('+eaveY+')');
+ const bx=BLD.house.views.D.bldg;ok(rear.every(e=>e.x<bx.x0||e.x>bx.x1),'they rise just outside the building corner, not over the roof');
  M.run(S,180);const v2=V.build(S,BLD.house,M,'D');ok(v2.emitters.some(e=>e.kind==='rear'&&e.y>=eaveY&&e.y<f1),'once upper-floor windows fail (10:30) a 2nd-floor plume is justified and drawn (Oct 22: it starts at 2nd-floor window height and rises past the eave corner)');
  const S0=M.create(BLD.house,scn({}));M.run(S0,250);ok(!V.build(S0,BLD.house,M,'D').emitters.some(e=>e.kind==='rear'),'4:10, nothing failed yet: no hidden-side plume at all');
  // Side A unaffected for the 'behind' plume

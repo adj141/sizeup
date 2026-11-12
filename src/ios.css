@@ -430,7 +430,13 @@ body.vtpick .vtbar{display:flex}
 #sh-vt .vtrooms button.on{background:#0a84ff}
 #sh-vt .vtwarn{color:var(--orange);font-size:13px;padding:4px 16px 0}
 .vtfoot{text-align:center;color:var(--sec);font-size:11px;padding:4px 0 0}
-#sh-vt.sheet{max-height:58vh}
+#sh-vt.sheet{max-height:68vh}
 #sh-vtlist .vtl{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;padding:6px 16px;color:#fff;font-size:15px;text-align:left}
 #sh-vtlist .vtl small{color:var(--sec);font-size:12px;margin-left:8px;white-space:nowrap}
 @media (orientation:landscape) and (max-width:959px){.vtbar{order:1;flex:1 1 0;margin:0 12px 0 0;min-height:34px}}
+/* Roof hole (Nov 12) */
+#rhLayer{position:absolute;inset:0;pointer-events:none;z-index:5}
+#rhLayer .rhlab{position:absolute;transform:translate(-50%,-100%);background:rgba(0,0,0,.72);color:#fff;font:600 11px -apple-system,system-ui,sans-serif;padding:3px 7px;border-radius:8px;white-space:nowrap}
+#rhLayer .rhlab b{color:#ffb340}#rhLayer .rhlab span{opacity:.7}
+#sh-vt .rhnote{margin:2px 16px 8px;padding:7px 10px;border-radius:10px;background:rgba(255,159,10,.12);color:#ffd28a;font-size:12px;line-height:1.3}
+#sh-vt .rhnote b{color:#ffd28a}

@@ -3,7 +3,8 @@
    company, same routing as Quick Order) and a company's Horizontal / Vertical vent task (that company). Tap an opening or the roof band on the
    picture, then confirm in a small sheet. A List button keeps a word list for sides with no picture. Only methods the app already has are offered
    (horizontal vent, vertical vent, PPV at the entry, door control, force the garage door, fan off); no new tactics. Same scope as app.js. */
-const VT={on:false,co:null,fixed:false,k:null,sel:null,meth:null,room:null,pick:null};
+const VT={on:false,co:null,fixed:false,k:null,sel:null,meth:null,room:null,pick:null,size:'4x4',tap:null};
+const vtFmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 const vtZ=id=>(A.B.zones.find(z=>z.id===id)||{name:id}).name,vtShort=id=>vtZ(id).replace(/\s*\(.*\)$/,'');
 const vtState=o=>((A.S&&A.S.o[o.id])||{}).state||'closed',vtOpen=o=>!['closed','controlled'].includes(vtState(o));
 const vtFloor=o=>{const z=A.B.zones.find(z=>z.id===o.zone);return o.level==='B'||(z&&z.floor==='B')?'Basement':z?'Floor '+z.floor:'';};
@@ -50,7 +51,7 @@ function vtBadges(){$$('#sideTabs button[data-side]').forEach(b=>{let e=b.queryS
   const n=VT.on?vtSideOps(b.dataset.side).length:0;const t=n?String(n):'';if(e.textContent!==t)e.textContent=t;});}
 // snap to the nearest opening within 22 px of its outline (outlines are small on a phone), else the roof band
 const VT_SNAP=22;
-function vtHit(px,py){const rb=vtRoofBox();const inRoof=(m,b)=>rb&&px>=rb.l-m&&px<=rb.l+rb.w+m&&py>=rb.t-6&&py<=rb.t+rb.h+b;const roof={roof:true,id:'roof',side:A.side,px};
+function vtHit(px,py){const rb=vtRoofBox();const inRoof=(m,b)=>rb&&px>=rb.l-m&&px<=rb.l+rb.w+m&&py>=rb.t-6&&py<=rb.t+rb.h+b;const roof={roof:true,id:'roof',side:A.side,px,py};
   // a company sent to vertical vent: the roof only; to horizontal vent: openings only
   if(VT.k==='vvent')return inRoof(10,14)?roof:null;
   let best=null,bd=1e9;for(const o of vtSideOps(A.side)){const b=vtOBox(o);const d=Math.hypot(Math.max(b.l-px,0,px-(b.l+b.w)),Math.max(b.t-py,0,py-(b.t+b.h)));if(d<bd){bd=d;best=o;}}
@@ -64,6 +65,9 @@ function vtRoomAt(px){const rs=vtRooms();if(px==null)return(rs.find(z=>z.id===A.
     const d=px<b.l?b.l-px:px>b.l+b.w?px-(b.l+b.w):0;if(d<bd){bd=d;best=z;}}
   return best&&bd<12?best.id:(rs.find(z=>z.attic)||rs[0]||{}).id;}
 function vtPick(o){VT.sel=o;const ms=vtMethods(o);VT.meth=(ms.find(m=>m[0]===VT.k)||ms[0])[0];VT.room=o.roof?vtRoomAt(o.px):null;
+  if(o.roof&&o.px!=null&&o.py!=null&&window.__sizeup.clientToScene){const st=stage.getBoundingClientRect();VT.tap=Object.assign({side:o.side},window.__sizeup.clientToScene(st.left+o.px,st.top+o.py));}
+  else if(o.roof)VT.tap=null;
+  if(o.roof&&!VT.size)VT.size='4x4';
   if(!VT.fixed)VT.co=null;vtSheet();openSheet('vt');vtDraw();}
 /* ---- the confirm sheet ---- */
 function vtCos(k,o){const S=A.S;if(vtNoCo(k))return[];return S.cos.filter(c=>!M.canDo(c,k)).sort((a,b)=>a.arriveAt-b.arriveAt);}
@@ -75,6 +79,9 @@ function vtSheet(){const o=VT.sel,S=A.S;if(!o)return;const k=VT.meth;const ms=vt
     const sm=hard?why:why==='busy'?'busy':S.t<c.arriveAt?'on arrival':c.id===auto?'soonest':`${M.freeCrew(S,c)} free`;
     return`<button data-co="${esc(c.id)}" class="${on?'on':''}"${hard?' disabled':''} aria-pressed="${on}">${esc(c.id)}<small>${esc(sm)}</small></button>`;}).join('');
   const rooms=o.roof?`<div class="sech">Over</div><div class="vtrooms">${vtRooms().map(z=>`<button data-room="${z.id}" class="${VT.room===z.id?'on':''}">${esc(vtShort(z.id))}</button>`).join('')}</div>`:'';
+  const st=A.S&&A.S.set||{};const cutA=Math.round((st.vertical||300)*(st.aerialFactor||.8)),cutG=st.vertical||300;
+  const size=o.roof?`<div class="sech">Hole size</div><div class="vtrooms vtsize">${[['4x4','4×4 ft'],['4x8','4×8 ft']].map(([v,lab])=>`<button data-size="${v}" class="${(VT.size||'4x4')===v?'on':''}">${lab}</button>`).join('')}</div>`:'';
+  const rhnote=o.roof?`<div class="rhnote"><b>${(VT.size||'4x4')==='4x8'?'4×8':'4×4'} ft</b> hole: about <b>${vtFmt(cutA)}</b> from the aerial, ${vtFmt(cutG)} off ground ladders (TV). Without water, the hole adds air: expect more fire, not less.</div>`:'';
   const pw=vtPower(o)&&k==='hvent';const busy=ch.co&&vtWhy(S.cos.find(c=>c.id===ch.co),k,o)==='busy';
   const lab=open?'Already open':pw?'Can’t vent from outside':k==='doorcontrol'?'Door control':k==='fanoff'?'Fan off':k==='dcoff'?'Release door control':busy?'Reassign and vent':'Vent';
   const dis=open||pw||(!vtNoCo(k)&&!ch.co);
@@ -82,9 +89,9 @@ function vtSheet(){const o=VT.sel,S=A.S;if(!o)return;const k=VT.meth;const ms=vt
    ${rooms}<div class="sech">How</div><div class="sec"><div class="list">${ms.map(m=>`<button class="row vtm${k===m[0]?' on':''}" data-m="${m[0]}"${open?' disabled':''}>${esc(m[1])}<small>${esc(m[2])}</small></button>`).join('')}</div></div>
    ${vtNoCo(k)?'':`<div class="sech">Who</div><div class="vtco">${cob||'<span class="muted tiny">No company on this assignment can do this.</span>'}</div>`}
    ${pw?`<div class="vtwarn">Overhead power lines on Side ${o.side}: no ladder goes up on this side, so this window can’t be vented from outside (teaching rule).</div>`:''}
-   ${!dis||open||pw?'':`<div class="vtwarn">No company is free for this right now. Pick one to reassign, or release a task first.</div>`}
+   ${size}${rhnote}${!dis||open||pw?'':`<div class="vtwarn">No company is free for this right now. Pick one to reassign, or release a task first.</div>`}
    <button class="cta vtgo"${dis?' disabled':''}>${lab}</button><div class="vtfoot">Training prototype · not for operational use</div>`;}
-function vtGo(){const o=VT.sel,k=VT.meth,S=A.S;if(!o)return;const ch=vtChosen();const tgt=o.roof?{zone:VT.room}:k==='hvent'||k==='forcegarage'?{opening:o.id}:{};
+function vtGo(){const o=VT.sel,k=VT.meth,S=A.S;if(!o)return;const ch=vtChosen();const tgt=o.roof?{zone:VT.room,size:VT.size||'4x4',...(VT.tap?{tap:VT.tap}:{})}:k==='hvent'||k==='forcegarage'?{opening:o.id}:{};
   if(k==='fanoff'){vtExit();order({kind:'vent',type:'none'});return;}
   if(k==='dcoff'){vtExit();order({kind:'doorcontrol',on:false});return;}
   // Vent button with the auto pick kept: exactly what Quick Order sends (the model picks the soonest unit)
@@ -97,6 +104,7 @@ function vtGo(){const o=VT.sel,k=VT.meth,S=A.S;if(!o)return;const ch=vtChosen();
 $('#sh-vt').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m&&!m.disabled){VT.meth=m.dataset.m;if(!VT.fixed)VT.co=null;vtSheet();return;}
   const c=e.target.closest('[data-co]');if(c&&!c.disabled){VT.co=c.dataset.co;vtSheet();return;}
   const r=e.target.closest('[data-room]');if(r){VT.room=r.dataset.room;vtSheet();return;}
+  const sz=e.target.closest('[data-size]');if(sz){VT.size=sz.dataset.size;vtSheet();return;}
   if(e.target.closest('.vtgo')){vtGo();return;}
   if(e.target.closest('[data-close]'))setTimeout(vtDraw,0);});
 /* ---- List fallback (sides with no picture, or when the outlines are too small) ---- */
@@ -111,13 +119,34 @@ $('#sh-vtlist').addEventListener('click',e=>{const b=e.target.closest('[data-o]'
   if(o.side!==A.side&&sideHas(o.side)&&(o.side==='A'||A.S.walked[o.side]!=null))setSide(o.side);vtPick(o);});
 /* ---- entering and leaving ---- */
 function vtCan(){return A.screen===4&&!!A.S&&!A.finished&&!!A.B;}
-function vtEnter(co,k){if(!vtCan())return;VT.on=true;VT.co=co||null;VT.fixed=!!co;VT.k=k||null;VT.sel=null;if(A.coOpen){A.coOpen=null;renderCompanies();}closeSheet();dimSync();
+function vtEnter(co,k){if(!vtCan())return;VT.on=true;VT.co=co||null;VT.fixed=!!co;VT.k=k||null;VT.sel=null;VT.tap=null;VT.size='4x4';if(A.coOpen){A.coOpen=null;renderCompanies();}closeSheet();dimSync();
   const sc=$('#s4 .left');if(sc&&getComputedStyle(sc).position==='static')stage.scrollIntoView({block:'nearest'});else scrollTo({top:0});vtDraw();}
 function vtExit(){if(!VT.on&&!VT.sel)return;VT.on=false;VT.sel=null;if(SHEET==='vt'||SHEET==='vtlist')closeSheet();vtDraw();}
 $('#vtBar').addEventListener('click',e=>{if(e.target.closest('.vtlistb'))vtList();if(e.target.closest('.vtx'))vtExit();});
 $('#ventFab').addEventListener('click',e=>{e.stopPropagation();VT.on?vtExit():vtEnter(null,null);});
 function vtSync(){if(VT.on&&!vtCan())vtExit();const f=$('#ventFab');const sh=vtCan()&&!VT.on;if(f.hidden===sh)f.hidden=!sh;if(VT.on)vtDraw();}
-{const _b=renderBoard;renderBoard=function(){_b();vtSync();};const _w=show;show=function(n){_w(n);vtSync();};const _s=syncUI;syncUI=function(){_s();vtSync();};
+
+/* Roof-hole drawing (Nov 12, R4-R6): a dashed outline and countdown while the saw crew cuts (TV),
+   then a dark hole at the tapped spot on the near slope; smoke and flame come from that spot (visual.js).
+   On the far side the column rises behind the ridge and the hole is not drawn on that slope. */
+function rhLayer(){let L=$('#rhLayer');if(!L){L=document.createElement('div');L.id='rhLayer';L.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:5';stage.appendChild(L);}return L;}
+function rhPoly(sp,wf,hf){const P=(dx,dy)=>window.__sizeup.sceneToClient(sp.x+dx,sp.y+dy);const st=stage.getBoundingClientRect();const w=34*wf,h=13*hf,k=6;
+  return[P(-w+k,-h),P(w+k,-h),P(w-k,h),P(-w-k,h)].map(p=>`${(p.x-st.left).toFixed(1)},${(p.y-st.top).toFixed(1)}`).join(' ');}
+function rhInfo(){const S=A.S;if(!S)return null;const open=Object.values(S.o).find(o=>o.type==='roof'&&o.dyn&&!o.burn&&o.state!=='closed');
+  const t=(S.tasks||[]).find(x=>x.kind==='vvent'&&!x.done)||null;
+  if(!open&&!t)return null;const size=(open&&open.size)||(t&&t.size)||'4x4';const spots=(open&&open.spots)||(t&&t.spots)||M.roofHoleSpots(A.B,(open&&open.tap)||(t&&t.tap),(open&&open.over)||(t&&t.zone));
+  return{open:!!open,size,spots,t0:t?t.start:(open&&open.openedAt),dur:t?t.end-t.start:0,t};}
+function rhDraw(){const L=rhLayer();if(!A.S||A.screen!==4||!sideHas(A.side)){if(L._h){L.innerHTML='';L._h='';}L.hidden=true;return;}
+  const info=rhInfo();if(!info){if(L._h){L.innerHTML='';L._h='';}L.hidden=true;return;}
+  const sp=info.spots&&info.spots[A.side];if(!sp){if(L._h){L.innerHTML='';L._h='';}L.hidden=true;return;}L.hidden=false;
+  const st=stage.getBoundingClientRect(),wf=info.size==='4x8'?2:1;let h='';
+  if(sp.hole&&!info.open&&info.t0!=null){const left=info.t0+info.dur-A.S.t;const started=A.S.t>=info.t0;const c=window.__sizeup.sceneToClient(sp.x,sp.y);
+    h+=`<svg width="100%" height="100%" style="position:absolute;inset:0"><polygon points="${rhPoly(sp,wf,1)}" fill="none" stroke="#ff9f0a" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
+    const lx=Math.min(st.width-110,Math.max(110,c.x-st.left));
+    h+=`<div class="rhlab" style="left:${lx}px;top:${c.y-st.top-12}px">${started?`Saw crew cutting · <b>${vtFmt(left)}</b> left`:'Crew going to the roof'} <span>(TV)</span></div>`;}
+  if(sp.hole&&info.open){h+=`<svg width="100%" height="100%" style="position:absolute;inset:0"><polygon points="${rhPoly(sp,wf*1.25,1.3)}" fill="rgba(20,12,8,.55)"/><polygon points="${rhPoly(sp,wf,1)}" fill="#0b0807" stroke="#3a2a20" stroke-width="1.5"/></svg>`;}
+  if(L._h!==h){L.innerHTML=h;L._h=h;}}
+{const _b=renderBoard;renderBoard=function(){_b();vtSync();rhDraw();};const _w=show;show=function(n){_w(n);vtSync();};const _s=syncUI;syncUI=function(){_s();vtSync();};
  if(window.ResizeObserver)new ResizeObserver(()=>{if(VT.on)vtDraw();}).observe(stage);addEventListener('resize',()=>{if(VT.on)setTimeout(vtDraw,50);});}
 window.__sizeup.renderBoard=renderBoard;window.__sizeup.syncUI=syncUI;window.__sizeup.show=show;
-Object.assign(window.__sizeup,{VT,vtEnter,vtExit,vtPick,vtHit,vtTitle,vtMethods,vtAll,vtSideOps,vtRooms,vtAuto,vtOBox,vtRoofBox,vtList,VT_SNAP});
+Object.assign(window.__sizeup,{VT,vtEnter,vtExit,vtPick,vtHit,vtTitle,vtMethods,vtAll,vtSideOps,vtRooms,vtAuto,vtOBox,vtRoofBox,vtList,VT_SNAP,rhDraw,rhInfo});

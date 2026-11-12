@@ -72,6 +72,23 @@ const GLOOK={on:true}; // Oct 22b: gap seepage at intact glass reads at most Mod
    are described for fires in the attic [FSRI-ATTIC]. A room fire therefore shows at the eaves only once its smoke has reached the attic
    (ceiling leakage or burn-through) and built up there. EATTIC.on=false restores the pre-Oct-26 push (older regression suites). */
 const EATTIC={on:true};
+/* Nov 12 2026 (ROOFV, AJ): a cut roof hole. Cited: FSRI vertical ventilation study (Kerber 2013) [FSRI-VV, FSRI-VVR]
+   and the FSRI attic study [FSRI-ATTIC]. Teaching values (TV) are marked. ROOFV.on=false restores the pre-Nov-12
+   roof-vent timing (the existing VFO clock is unchanged when a roof is opened).
+   R1: hole over the fire, with an inlet (a door or garage) open and no water on the fire: the room flashes and
+     flame shows at the hole in 15-30 s (Exp 5: 15 s between roof vent and flashover; Exp 6: less than 30 s).
+   R2: hole away from the fire: the fire room takes more than 3 min to flash (Exp 10: more than 3 min, about 4 min).
+     The room under the hole may flash if fire is pulled along the flow path (FSRI concern about fuels in the path;
+     Exp 9 and 10 did not ignite the room under the hole).
+   R3: 4x4 (default) or 4x8; neither size slowed growth without water [FSRI-VVR].
+   R4: cut time 4:00 from the aerial, 5:00 off ground ladders. TV: FSRI did not time roof cuts (they used pre-built
+     hinged openings). These already match DEF_SET.vertical=300 and aerialFactor=.8.
+   R7: opening the roof and pushing the ceiling extends fire into the attic [FSRI-VV: "When the vent is opened and
+     the ceiling is pushed, the fire will extend into the attic space."]. */
+const ROOFV={on:true,
+  overMin:15,overMax:30,       // R1: seconds after a vent over the fire [FSRI-VV Exp 5/6]
+  remoteMin:180,remoteMax:240, // R2: seconds after a remote vent [FSRI-VV Exp 10: more than 3 min, ~4 min]
+  atticPull:.06};              // TV: extra heat into the attic through a pushed ceiling under an open roof vent (R7; FSRI gives no time)
 const GAPS={on:true}; // Oct 22 smoke fixes: gap-smoke cap (openingVis), light gap seepage and upper-floor corner plume anchor (visual.js); on=false restores the pre-Oct-22 behaviour for older regression suites // on=false restores the pre-Oct-14 rule (older regression suites)
 /* Attic fire (Oct 19 2026, see FIRE-MODEL.md "Attic fires"). Cited: FSRI attic study [FSRI-ATTIC]: attic fires grew to ventilation-limited
    in about 5 min (Table 7.1; 7:45 and 8:00 in Exps 3A/4A); the natural soffit/ridge/gable vents cannot support fuel-limited burning, but the
@@ -117,7 +134,8 @@ const TASK={kdHold:10,rekindleDry:600,rekindleDryExt:120,noFireShutdown:20,lowTa
   gpm:150};
 /* Editable TEACHING VALUES for task times and distances (not SOP, not FSRI). Each drill carries its own copy in scn.settings. */
 const DEF_SET={stretchBase:35,stretchPerFt:.08,perFloor:30,charge:15,reposition:30,layBase:45,layPerFt:.15,hookup:45,
-  horizontal:15,vertical:300,aerialFactor:.8,ppv:60,searchBase:60,searchPerFloor:120,secondaryFactor:1.3,pullCeiling:30,ladder:45,rit:60,lights:90,rehab:60,forceGarage:60,
+  horizontal:15,vertical:300,aerialFactor:.8, // R4 TV: 5:00 off ground ladders, 4:00 from the aerial (FSRI did not time roof cuts)
+  ppv:60,searchBase:60,searchPerFloor:120,secondaryFactor:1.3,pullCeiling:30,ladder:45,rit:60,lights:90,rehab:60,forceGarage:60,
   setback:50,hydrantDist:400,roomRun:25,floorRun:20,sideRunBD:40,sideRunC:80,
   refStaff:4,shortStaff:.15,cold:1.2,heatPer10:.1,heatCap:.3,
   // multi-side / 360 (teaching values): first look at each other side, fence in the way of a stretch, exposure protection set-up, flame time before an unprotected exposure ignites
@@ -194,6 +212,33 @@ function viewOf(B,side){side=side||'A';const V=(B.views||{})[side]||{};const on=
   const mid=(V.bldg.x0+V.bldg.x1)/2;
   return{...B,side,has:true,W:V.W,H:V.H,img:V.img,illustrated:!!V.illustrated,floors:V.floors,bldg:V.bldg,eaves:V.eaves||[],eaveVents:V.eaveVents||[],ridge:V.ridge,roofSpots:V.roofSpots||{},hideZones:V.hideZones||[],zx:V.zx,
     zones:B.zones.map(z=>{const c=V.zc&&V.zc[z.id]!=null?V.zc[z.id]:mid;return{...z,x0:c-70,x1:c+70};}),openings:ops,stories:V.stories||B.stories,desc:V.desc||''};}
+
+/* A crew-cut roof hole (not a burn-through): where it is drawn on each side's picture.
+   On the tapped side the hole sits at the tap (R5). On the far side the column rises behind the ridge
+   and the hole itself is not drawn on that slope (R6). On a gable end (B/D) the column sits at the peak,
+   offset toward the slope the hole is on. If there was no tap (Quick Order, a list pick), the default
+   roof spot for that room on Side A is used as the tap. */
+function roofHoleSpots(B,tap,over){
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const view=s=>s==='A'?B:(B.views||{})[s];
+  const usable=s=>{const V=view(s);return V&&(s==='A'||V.W)&&V.ridge&&(V.bldg||B.bldg);};
+  const opp={A:'C',C:'A',B:'D',D:'B'};
+  let srcSide=(tap&&tap.side&&usable(tap.side))?tap.side:'A';
+  let srcPt=tap&&tap.x!=null&&tap.y!=null?{x:+tap.x,y:+tap.y}:null;
+  if(!srcPt){const V=view(srcSide)||B;const spots=(V&&V.roofSpots)||B.roofSpots||{};srcPt=spots[over]||spots.attic||(B.roofSpots||{})[over]||(B.roofSpots||{}).attic||null;srcSide='A';}
+  const out={};
+  if(!srcPt)return out;
+  const holeOnA=(()=>{if(srcSide==='A')return true;if(srcSide==='C')return false;const V=view(srcSide);if(!V||!V.ridge)return srcSide!=='C';const mid=(V.ridge.x0+V.ridge.x1)/2;return srcSide==='B'?srcPt.x>=mid:srcPt.x<=mid;})();
+  for(const s of ['A','B','C','D']){if(!usable(s))continue;const V=view(s),ridge=V.ridge,bldg=V.bldg||B.bldg;
+    if(s===srcSide){out[s]={x:srcPt.x,y:srcPt.y,hole:true};continue;}
+    if(s===opp[srcSide]){const srcB=(view(srcSide).bldg)||B.bldg;const t=(srcPt.x-srcB.x0)/Math.max(1,srcB.x1-srcB.x0);const x=bldg.x0+(bldg.x1-bldg.x0)*(1-t);out[s]={x:clamp(x,ridge.x0-10,ridge.x1+10),y:ridge.y+6,hole:false};continue;}
+    const mid=(ridge.x0+ridge.x1)/2;const dir=s==='B'?(holeOnA?1:-1):(holeOnA?-1:1);
+    out[s]={x:mid+dir*28,y:ridge.y+4,hole:false};}
+  return out;}
+function roofVents(S){return Object.values(S.o).filter(o=>o.type==='roof'&&o.dyn&&!o.burn&&o.state!=='closed');}
+function roofInletOpen(S){return Object.values(S.o).some(o=>(o.type==='door'||o.type==='garage')&&o.state==='open');}
+function roofWorking(S,z){return z&&z.ign&&!z.out&&(z.vl||z.vfo||z.T>=.4||z.q>=.3||z.flashed);}
+function roofJit(S,min,max,key){S._roofJit=S._roofJit||{};if(S._roofJit[key]==null){const r=S.rndV||(S.rndV=rng(((S.scn.seed||1)^0x27d4eb2d)>>>0));S._roofJit[key]=Math.round(min+(max-min)*r());}return S._roofJit[key];}
 
 function create(B,scn){
   const R=rng(scn.seed||1);
@@ -417,7 +462,9 @@ function doAction0(S,a){const F=front(S);const fdo=F&&S.o[F.id];
     else{const b=autoPick(S,kind,c=>freeCrew(S,c)>=TASKDEF[kind].need&&ladderOk(c)?true:null);c=b&&b.c;
       if(!c){ev(S,'note',`No company available for ${TASKDEF[kind].label.toLowerCase()}: ${S.cos.some(x=>!canDo(x,kind))?'the companies that can do it are committed':'no company on the assignment '+(TASKDEF[kind].why||'can do it')}.`,{busy:true});break;}}
     if(kind==='hvent'){if(!S.o[a.opening])break;const t=addTask(S,c,'hvent',{opening:a.opening},base(c),`Horizontal vent: ${oname(S,a.opening)}`);ev(S,'order',`Horizontal ventilation ordered: ${oname(S,a.opening)} (${c.name}${t.start>S.t?', on arrival':''}).`);}
-    else if(kind==='vvent'){const t=addTask(S,c,'vvent',{zone:a.zone},base(c),`Vertical vent over ${zname(S,a.zone)}`);ev(S,'order',`Vertical ventilation ordered over ${zname(S,a.zone)} (${c.name}${c.eq.aerial?', from the aerial':', off ground ladders'}; about ${fmtS(t.end-S.t)}; roof operations take time).`,{src:'FSRI-VV'});}
+    else if(kind==='vvent'){const size=a.size==='4x8'?'4x8':'4x4';const tap=a.tap&&a.tap.x!=null?{side:a.tap.side||'A',x:+a.tap.x,y:+a.tap.y}:null;const spots=roofHoleSpots(S.B,tap,a.zone);
+      const t=addTask(S,c,'vvent',{zone:a.zone,size,tap,spots},base(c),`Vertical vent over ${zname(S,a.zone)}`);
+      ev(S,'order',`Vertical ventilation ordered over ${zname(S,a.zone)} (${c.name}${c.eq.aerial?', from the aerial':', off ground ladders'}; ${size} ft hole, about ${fmtS(base(c))} to cut (TV)${t.start>S.t?', starting when '+c.name+' arrives':''}; roof operations take time).`,{src:'FSRI-VV'});}
     else{const t=addTask(S,c,'ppv',{},base(c),'PPV fan at the entry');openEntry('the fan',t.start);ev(S,'order',`PPV/PPA fan ordered at the entry door (${c.name}).`,{src:'FSRI-PPV'});}
     break;}
   case 'search':{if(S.strategy==='Defensive'){ev(S,'note','Primary search not started: strategy is defensive.');break;}
@@ -460,7 +507,7 @@ function doAction0(S,a){const F=front(S);const fdo=F&&S.o[F.id];
   case '_open':openEntryNow(S,a.why);break;
   case '_task':{const t=S.tasks.find(t=>t.id===a.task);if(!t||!t.active)break;const c=coById(S,t.co);t.done=true;t.doneAt=S.t;if(!CONT[t.kind])t.active=false;
     if(t.kind==='hvent'){const o=S.o[t.opening];if(o&&(o.state==='closed'||o.state==='controlled')){o.state=o.type==='window'?'failed':'open';ev(S,'vent',`${oname(S,t.opening)} vented (${c.name}).`);S.flags.vents=(S.flags.vents||[]);S.flags.vents.push({t:S.t,kind:'horizontal',zone:o.zone,opening:t.opening});}}
-    else if(t.kind==='vvent')doAction(S,{kind:'_roofdone',zone:t.zone,by:c.name});
+    else if(t.kind==='vvent')doAction(S,{kind:'_roofdone',zone:t.zone,by:c.name,size:t.size,tap:t.tap,spots:t.spots});
     else if(t.kind==='ppv')doAction(S,{kind:'_fanon',by:c.name});
     else if(t.kind==='doorcontrol'){S.doorControl=true;if(fdo&&fdo.state!=='closed')fdo.state='controlled';}
     else if(t.kind==='supply'){const to=coById(S,t.to);to.supplied=true;to.supplyBy=null;if(t.mode==='reverse')c.supplied=true;S.water.supply=true;
@@ -475,12 +522,13 @@ function doAction0(S,a){const F=front(S);const fdo=F&&S.o[F.id];
     else if(t.kind==='rehab'){S.rehab=true;ev(S,'order',`${c.name}: rehab is set up (crews recover faster in the heat).`);}
     break;}
   case '_roofdone':{let zid=a.zone;const z=S.B.zones.find(z=>z.id===zid);let target=zid;
-    if(!z.attic&&!isTop(S,zid)){const top=S.B.zones.find(q=>q.floor===String(S.B.stories)&&q.x0<=(z.x0+z.x1)/2&&q.x1>=(z.x0+z.x1)/2&&!q.hidden);target=top?top.id:zid;}
-    const id='roof:'+target;S.o[id]={id,state:'open',zone:target,type:'roof',side:'Roof',dyn:true,fail:0,failAt:1e9};
+    if(z&&!z.attic&&!isTop(S,zid)){const top=S.B.zones.find(q=>q.floor===String(S.B.stories)&&q.x0<=(z.x0+z.x1)/2&&q.x1>=(z.x0+z.x1)/2&&!q.hidden);target=top?top.id:zid;}
+    const id='roof:'+target;const size=a.size==='4x8'?'4x8':'4x4';const tap=a.tap&&a.tap.x!=null?{side:a.tap.side||'A',x:+a.tap.x,y:+a.tap.y}:null;const spots=a.spots||roofHoleSpots(S.B,tap,target);
+    S.o[id]={id,state:'open',zone:target,type:'roof',side:'Roof',dyn:true,fail:0,failAt:1e9,size,tap,spots,openedAt:S.t,over:target};
     // pushing the ceiling below a roof vent opens the void space [FSRI-VV 4.7]
     for(const cid in S.c){const c=S.c[cid];if(c.type==='ceiling'&&((c.a===target&&c.b==='attic')||(c.b===target&&c.a==='attic')))c.state='breached';}
-    S.o[id].over=target;if(target!=='attic')S.o[id].zone=S.z.attic?'attic':target;
-    ev(S,'vent',`Roof opened over ${zname(S,target)}; ceiling pushed below it${a.by?' ('+a.by+')':''}.`,{src:'FSRI-VV'});S.flags.vents=(S.flags.vents||[]);S.flags.vents.push({t:S.t,kind:'vertical',zone:target});break;}
+    if(target!=='attic')S.o[id].zone=S.z.attic?'attic':target;
+    ev(S,'vent',`Roof opened over ${zname(S,target)} (${size} ft); ceiling pushed below it${a.by?' ('+a.by+')':''}.`,{src:'FSRI-VV'});S.flags.vents=(S.flags.vents||[]);S.flags.vents.push({t:S.t,kind:'vertical',zone:target,size});break;}
   case '_fanon':S.fan={on:true,at:F.id};ev(S,'vent',`Fan running at the entry door (positive pressure)${a.by?' ('+a.by+')':''}.`,{src:'FSRI-PPV'});S.flags.vents=(S.flags.vents||[]);S.flags.vents.push({t:S.t,kind:'ppv'});break;
   // instructor injects
   case 'fail':{const o=S.o[a.opening];if(o){o.state=o.type==='window'?'failed':'open';ev(S,'inject',`${oname(S,a.opening)} ${o.type==='window'?'fails':'is opened'}.`);}break;}
@@ -606,6 +654,10 @@ function step(S){const dt=1;
     if(S.fan&&S.fan.on){dT*=1.6;}
     const wa=dT>0?wz[c.a]:wz[c.b];if(wa){dT*=1+.45*wa;ds*=1;} // wind-driven push along the flow path (magnitude is a simplification)
     dT=clamp(dT,wa?-.045:-.03,wa?.045:.03);Bz.T+=dT/Bz.vf*.9;A.T-=dT/A.vf*.25;}
+  // R7: a roof vent with the ceiling pushed pulls heat and fire into the attic [FSRI-VV; TV rate, FSRI gives no time]
+  if(ROOFV.on){const att=S.z.attic;for(const o of roofVents(S)){const u=o.over&&zs[o.over];if(!att||!u||!u.ign||u.out||u.T<=att.T)continue;
+    const d=Math.min(.025,(u.T-att.T)*ROOFV.atticPull);att.T+=d/att.vf;u.T=Math.max(0,u.T-d/u.vf*.12);
+    const ds=Math.min(.02,Math.max(0,u.s-att.s)*ROOFV.atticPull*1.2);att.s=clamp(att.s+ds/att.vf,0,1);u.s=clamp(u.s-ds/u.vf,0,1);}}
   // vertical chases (pipe, cable and vent penetrations): smoke from a basement that has caught fire reaches the attic slowly, so eaves can show
   // light smoke later [NIOSH 2018-154 reports eave smoke in NIST/UL basement experiments in non-balloon-frame houses; the rate is a teaching value]
   {const at=S.B.zones.find(z=>z.attic);if(at)for(const bz of S.B.zones){if(bz.floor!=='B')continue;const b=zs[bz.id],a=zs[at.id];if(!b.ign||b.s<=a.s)continue;
@@ -695,9 +747,23 @@ function step(S){const dt=1;
    the hot layer climbs (quadratic ramp to 1.0, the fast rise of HV08 Figs 463-464); at the end the room flashes over. Water on the room,
    wet contents, the new air taken away again, or too little fuel cancel it; a later vent starts a new clock. Below-grade rooms keep the Oct 14
    basement rules; attics have their own (no flashover); legacy contents keep the natural model. */
+function applyRoofVfo(S,z,id,airNow,w){
+  if(!ROOFV.on||z.flashed||!roofInletOpen(S)||w>0||z.wet>.3||z.fuel<VFO.fuel)return false;
+  const rvs=roofVents(S);if(!rvs.length)return false;
+  const over=rvs.find(o=>o.over===id);const fire=roofWorking(S,z)||(z.ign&&!z.out&&(z.vl||z.vfo));
+  if(over&&(fire||z.ign&&!z.out)){const t0=over.openedAt!=null?over.openedAt:S.t;const d=roofJit(S,ROOFV.overMin,ROOFV.overMax,'over:'+over.id+':'+id);
+    if(z.vlAt==null){z.vlAt=S.t;z.air0=airNow;}
+    if(!z.vfo||z.vfo.roof!=='over')z.vfo={t0,at:t0+d,T0:z.T,by:over.id,roof:'over'};
+    return true;}
+  if(z.ign&&!z.out&&!over){const rv=rvs[0];const t0=rv.openedAt!=null?rv.openedAt:S.t;const d=roofJit(S,ROOFV.remoteMin,ROOFV.remoteMax,'remote:'+rv.id+':'+id);
+    if(z.vlAt==null){z.vlAt=S.t;z.air0=airNow;}
+    if(!z.vfo||z.vfo.roof!=='remote')z.vfo={t0,at:t0+d,T0:z.vfo?z.vfo.T0:z.T,by:rv.id,roof:'remote'};
+    return true;}
+  return false;}
 function vfoStep(S,z,id,airNow,w,M){
   if(z.flashed||z.attic||z.floor==='B'||M!==FUEL.modern)return;
   if(z.vl&&z.vlAt==null){z.vlAt=S.t;z.air0=airNow;}
+  const roofed=ROOFV.on&&applyRoofVfo(S,z,id,airNow,w);
   if(z.vlAt==null)return;
   const vented=airNow-z.air0>=VFO.dA,blocked=w>0||z.wet>.3||z.fuel<VFO.fuel;
   if(!z.vfo){if(!vented||blocked)return;
@@ -705,10 +771,10 @@ function vfoStep(S,z,id,airNow,w,M){
     const d=Math.round(clamp(VFO.base*z.vf*j,VFO.min,VFO.max));
     const by=Object.values(S.o).filter(o=>o.state!=='closed'&&o.state!=='controlled').sort((a,b)=>(b.zone===id)-(a.zone===id))[0];
     z.vfo={t0:S.t,at:S.t+d,T0:z.T,by:by?by.id:null};return;}
-  if(!vented||blocked){z.vfoCancel=(z.vfoCancel||0)+1;z.vfo=null;return;}
+  if(!vented||blocked){if(!(roofed&&!blocked)){z.vfoCancel=(z.vfoCancel||0)+1;z.vfo=null;return;}}
   const f=clamp((S.t-z.vfo.t0)/Math.max(1,z.vfo.at-z.vfo.t0),0,1);z.T=Math.max(z.T,z.vfo.T0+(1-z.vfo.T0)*f*f);
   if(S.t>=z.vfo.at){z.T=Math.max(z.T,1);z.flashed=true;z.tFlash=S.t;z.vfoAt=S.t-z.vfo.t0;
-    ev(S,'flashover',`Flashover: ${zname(S,id)}.`,{zone:id,src:'FSRI-HV08',vfo:true,after:S.t-z.vfo.t0,by:z.vfo.by});z.vfo=null;}}
+    ev(S,'flashover',`Flashover: ${zname(S,id)}.`,{zone:id,src:z.vfo.roof?'FSRI-VV':'FSRI-HV08',vfo:true,after:S.t-z.vfo.t0,by:z.vfo.by,roof:z.vfo.roof||undefined});z.vfo=null;}}
 function connOf(S,zid){for(const cid in S.c){const c=S.c[cid];if(c.type==='door'&&(c.a===zid||c.b===zid))return cid;}return null;}
 function snap(S){const o=S.scn.origin,z=S.z[o];return{t:S.t,q:+z.q.toFixed(3),T:+z.T.toFixed(3),s:+z.s.toFixed(3),vl:z.vl,fl:z.flashed};}
 function run(S,sec){for(let i=0;i<sec;i++)step(S);}
@@ -766,6 +832,8 @@ function openingVis(S){const out={};const own=S._own||airMap(S).own;const bp=bld
        Only the reading changes: the drawn colour (rgb) and drawn density (drawDen) are the fire's own, so the picture is unchanged.
        SEEP.on=false restores the Oct 22 reading (density and colour uncapped). */
     let flame=0;if(open&&z.ign&&!z.out){if(z.flashed&&z.q>.7)flame=clamp(z.q*.6,0,1.2);else if(z.q>.6&&o.type!=='door')flame=(z.q-.6)*.8;}
+    // a cut roof hole also vents the room under it: flame at the hole once that room flashes (R1/R5; FSRI-VV Exp 5: flames began to exit the roof at flashover)
+    if(open&&o.type==='roof'&&o.over&&S.z[o.over]&&o.over!==o.zone){const u=S.z[o.over];if(u.ign&&!u.out&&(u.flashed||u.T>=1))flame=Math.max(flame,clamp(Math.max(u.q,u.T)*.65,0,1.2));}
     if(o.type==='door'&&open&&!z.flashed)flame*=.3;
     if(z.water>0)flame*=.25;
     const glow=z.ign&&!z.out?clamp(z.q*1.1,0,1.2):0;
@@ -987,6 +1055,6 @@ function cmdAfterAssign(S,a,before){const C=S.cmd;if(!C)return;const n=S.tasks.l
   const kind=a.task||a.kind;const fit={backup:['line'],supply:['supply'],relief:['line','search1','search2'],ems:['rehab']};
   for(const r of C.cans){if(r.acted!=null||!r.need)continue;if(r.need==='assign'?r.co===co:(fit[r.need]||[]).includes(kind)){r.acted=S.t;break;}}}
 
-return{autoPick,EATTIC,GLOOK,SEEP,UGLASS,VFO,ATTIC,atticU,atticRules,atticSmokeWhere,BGLASS,GAPS,STRUCT,CHASE_K,belowGrade,CMD_SET,CMD_SUB,CMD_TERMS,TASK_OBJ,cmdCfg,cmdTruth,gradeIRR,cmdGated,seenSides,SIDES,feats,viewOf,findings,checkFollowup,FIND,FIND_RE,openStair,vlPush,DEF_SET,PRESETS,TASKDEF,CO_TYPES,CONT,newCompany,eqDefault,preDefault,coStatus,freeCrew,crewUsed,canDo,bcInCommand,hoseNeed,lineTimes,coTasks,diaTxt,coById,occByTime,OCC_P,bldgPressure,create,step,run,act,lineSpec,lineReach,stageOf,smokeOf,openingVis,eavesVis,summary,flowPath,FUEL,TASK,VOLN,VELN,DENN,SMOKE_RGB,airMap,front,zname,oname};
+return{autoPick,EATTIC,GLOOK,SEEP,UGLASS,VFO,ROOFV,roofHoleSpots,roofVents,ATTIC,atticU,atticRules,atticSmokeWhere,BGLASS,GAPS,STRUCT,CHASE_K,belowGrade,CMD_SET,CMD_SUB,CMD_TERMS,TASK_OBJ,cmdCfg,cmdTruth,gradeIRR,cmdGated,seenSides,SIDES,feats,viewOf,findings,checkFollowup,FIND,FIND_RE,openStair,vlPush,DEF_SET,PRESETS,TASKDEF,CO_TYPES,CONT,newCompany,eqDefault,preDefault,coStatus,freeCrew,crewUsed,canDo,bcInCommand,hoseNeed,lineTimes,coTasks,diaTxt,coById,occByTime,OCC_P,bldgPressure,create,step,run,act,lineSpec,lineReach,stageOf,smokeOf,openingVis,eavesVis,summary,flowPath,FUEL,TASK,VOLN,VELN,DENN,SMOKE_RGB,airMap,front,zname,oname};
 })();
 if(typeof module!=='undefined')module.exports=SizeupModel;
