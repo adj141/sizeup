@@ -16,7 +16,19 @@ All fire, smoke, glow, soot and window-interior effects are **procedural**: WebG
 
 ## Code
 
-All application code (`src/*.js`, `src/*.css`, `src/body.html`, `build.py`) was written for this project. It uses no external libraries. Tests use `playwright-core` (Apache-2.0), which is a test-only dev dependency and is not shipped.
+All application code (`src/*.js`, `src/*.css`, `src/body.html`, `build.py`) was written for this project. The finder loads ONNX Runtime Web from `models/ort/` at run time (MIT; not embedded in `index.html`). Tests use `playwright-core` (Apache-2.0), which is a test-only dev dependency and is not shipped.
+
+
+## On-device window and door finder (Nov 26)
+
+The uploaded photo never leaves the device. A separate model file, not embedded in `index.html`, is loaded from the same site:
+
+| Asset | Source | License |
+|---|---|---|
+| `models/archivision-yolov8n-seg.onnx` (~12.7 MB) | ArchiVision YOLOv8n-seg (TanTan2025), https://huggingface.co/TanTan2025/archivision-yolo | **MIT** |
+| `models/ort/` (ONNX Runtime Web 1.21.1, WASM) | https://github.com/microsoft/onnxruntime | **MIT** |
+
+If the model cannot be fetched (for example opening a standalone HTML file over `file://`), the app falls back to a built-in edge/line method for the eave and grade, and snaps a tap to the glass rectangle under it. No third-party runtime is shipped inside `index.html`.
 
 ## Fire-behavior sources (UL FSRI)
 

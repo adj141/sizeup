@@ -1,0 +1,6 @@
+# Local mockups, screenshots, and photo assets — keep untracked
+assets/
+mockups/
+screens/
+__pycache__/
+*.pyc

@@ -108,7 +108,7 @@ function toScene(cx,cy){const V=curView();return{x:(cx-rect.x)/rect.w*V.W,y:(cy-
 function drawOverlay(){const c=octx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,ov.width,ov.height);if(!A.B)return;const B=curView();if(!B||!B.has)return;const k=rect.w/B.W*dpr;c.setTransform(k,0,0,k,rect.x*dpr,rect.y*dpr);const U=B.H/800;
   const markRect=(o,col,dash)=>{c.setLineDash(dash?[8*U,6*U]:[]);c.strokeStyle=col;c.lineWidth=3*U/Math.max(.6,k*B.W/1200/ (B.W/1200));c.lineWidth=Math.max(2*U,2/k);c.strokeRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);c.setLineDash([]);};
   if(A.screen===2&&A.side!=='A'){drawSideMarks(c,B,k,U);const o=A.originPt;if(o&&o.side===A.side){const r=20*U;c.lineWidth=5*U;c.strokeStyle='#fff';c.beginPath();c.arc(o.x,o.y,r,0,7);c.stroke();}}
-  if(A.screen===2&&A.side==='A'){if(B.id==='photo'){const mk=A.photoMarks;c.setLineDash([10*U,8*U]);c.lineWidth=Math.max(2/k,2*U);c.strokeStyle='#ffb300';c.beginPath();c.moveTo(0,mk.eave);c.lineTo(B.W,mk.eave);c.stroke();c.strokeStyle='#90caf9';c.beginPath();c.moveTo(0,mk.grade);c.lineTo(B.W,mk.grade);c.stroke();c.setLineDash([]);
+  if(A.screen===2&&A.side==='A'){if(B.id==='photo'&&!(typeof recHideOverlay==='function'&&recHideOverlay())){const mk=A.photoMarks;c.setLineDash([10*U,8*U]);c.lineWidth=Math.max(2/k,2*U);c.strokeStyle='#ffb300';c.beginPath();c.moveTo(0,mk.eave);c.lineTo(B.W,mk.eave);c.stroke();c.strokeStyle='#90caf9';c.beginPath();c.moveTo(0,mk.grade);c.lineTo(B.W,mk.grade);c.stroke();c.setLineDash([]);
       c.font=`${Math.round(16*U)}px sans-serif`;c.fillStyle='#ffb300';c.fillText('EAVE',8*U,mk.eave-6*U);c.fillStyle='#90caf9';c.fillText('GRADE',8*U,mk.grade-6*U);
       B.floors.filter(f=>/^\d+$/.test(f.f)).forEach(f=>{c.fillStyle='rgba(255,255,255,.75)';c.fillText('F'+f.f,B.W-40*U,(f.y0+f.y1)/2);});
       B.openings.filter(o=>!o.hidden).forEach(o=>markRect(o,o.type==='door'?'#90caf9':'#ffb300',false));drawFeatures(c,B,'A',U);}
@@ -136,7 +136,7 @@ $$('.sample').forEach(b=>b.onclick=()=>{const B=BUILDINGS[b.dataset.sample];useB
 async function loadPhoto(file){if(!file)return;$('#fileErr').textContent='';try{let src;
   try{src=await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){src=await loadImg(URL.createObjectURL(file));}
   const k=Math.min(1,1400/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-  A.photoData=c.toDataURL('image/jpeg',.85);const im=await loadImg(A.photoData);A.photoMarks=defaultMarks(c.width,c.height,2);A.sidePhotos={};A.sideImgs={};useBuilding(photoBuilding(c.width,c.height,A.photoMarks),im);A.markMode='window';A.originSet=false;syncUI();}
+  A.photoData=c.toDataURL('image/jpeg',.85);const im=await loadImg(A.photoData);A.photoMarks=defaultMarks(c.width,c.height,2);A.sidePhotos={};A.sideImgs={};useBuilding(photoBuilding(c.width,c.height,A.photoMarks),im);A.markMode='origin';A.originSet=false;syncUI();if(typeof recAfterUpload==='function')await recAfterUpload();}
   catch(e){console.error(e);$('#fileErr').textContent='Could not read that image. Try a JPG or PNG.';}}
 ['#fileCam','#fileUpload'].forEach(id=>$(id).addEventListener('change',e=>{loadPhoto(e.target.files[0]);e.target.value='';}));
 
@@ -155,7 +155,7 @@ function zoneAt(x,y){const B=curView();if(!B||B.has===false||!B.floors)return nu
   const c=B.zones.filter(z=>z.floor===f&&!z.hidden);if(!c.length)return B.zones[0].id;c.sort((a,b)=>Math.abs((a.x0+a.x1)/2-x)-Math.abs((b.x0+b.x1)/2-x));return(c.find(z=>x>=z.x0&&x<=z.x1)||c[0]).id;}
 function onTap(cx,cy){if(!A.B)return;{const V=curView();if(!V||V.has===false)return;} // no picture of this side: nothing to tap (Oct 26)
   if(cx<rect.x||cx>rect.x+rect.w||cy<rect.y||cy>rect.y+rect.h)return;const p=toScene(cx,cy);
-  if(A.screen===2){if(A.side!=='A'&&A.B.id==='photo'&&A.markMode!=='origin'){sideMarkTap(p);return;}
+  if(A.screen===2){if(typeof recOnTap==='function'&&recOnTap(p))return;if(A.side!=='A'&&A.B.id==='photo'&&A.markMode!=='origin'){sideMarkTap(p);return;}
     if(A.B.id==='photo'&&A.markMode!=='origin'&&FEATS[A.markMode]){featTap(A.photoMarks,p,curView());rebuildPhoto();return;}
     if(A.B.id==='photo'&&A.markMode!=='origin'){const mk=A.photoMarks;const bh=(mk.grade-mk.eave)/mk.stories;
       if(A.markMode==='eave')mk.eave=Math.round(Math.min(p.y,mk.grade-40));else if(A.markMode==='grade')mk.grade=Math.round(Math.max(p.y,mk.eave+40));
@@ -530,6 +530,6 @@ document.addEventListener('keydown',e=>{if(A.screen!==4||$('#modal').classList.c
 (async()=>{await initSamples();syncUI();requestAnimationFrame(loop);
   const emb=document.getElementById('sizeup-scenario');if(emb){try{await loadScenario(JSON.parse(emb.textContent));}catch(e){console.error(e);$('#fileErr').textContent='Embedded drill could not be loaded.';}}
   window.__sizeup.ready=true;})();
-Object.assign(window.__sizeup,{zoneAt,setSide,curView,findingsNow:()=>M.findings(A.S),syncUI,rebuild,advance,order,debrief,scenarioObj,scenarioHTML,loadScenario,truthCalls,summary,exportPNG,buildInjects,smokeText,openShare,layout});
+Object.assign(window.__sizeup,{zoneAt,setSide,curView,findingsNow:()=>M.findings(A.S),syncUI,rebuild,advance,order,debrief,scenarioObj,scenarioHTML,loadScenario,truthCalls,summary,exportPNG,buildInjects,smokeText,openShare,layout,photoBuilding,defaultMarks,loadPhoto});
 
 })();

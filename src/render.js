@@ -53,7 +53,7 @@ void main(){vec2 p=v*u_size;vec3 base=texture2D(u_img,v).rgb;vec3 col=base*u_amb
      inside=mix(glass,behind+glass*.15,clamp(g*.75*(1.-P.y*.5),0.,.8));
      float sh=smoothstep(.3,0.,abs(q.x*.55-q.y*.85+.15))*(.07+.05*P.y)*(1.-mun);inside+=sh*(u_amb+u_flood*.3);
      vec3 frame=base*(u_amb+u_flood*.4)*(1.-P.y*.22)+light*.3*u_gk;inside=mix(inside,frame,mun);}
-   float edge=smoothstep(1.,.9,max(abs(q.x),abs(q.y)));col=mix(col,inside,edge);}
+   float edge=smoothstep(1.,.74,max(abs(q.x),abs(q.y)));col=mix(col,inside,edge);} // Nov 26: soft feather (was 1.,.9 hard box)
 
  // fog / precipitation haze: scatters the fire glow into a halo
  float fg=u_fog*(.8+.2*(1.-v.y));col=mix(col,u_fogc+light*.35*u_gk,fg);

@@ -1,0 +1,4 @@
+ArchiVision YOLOv8n-seg (TanTan2025/archivision-yolo)
+Source: https://huggingface.co/TanTan2025/archivision-yolo
+License: MIT
+Exported to ONNX for on-device use in SizeUp. Not embedded in index.html.

@@ -1,6 +1,10 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.11.26',date:'Nov 26, 2026',title:'Finding the windows',items:[
+  'After you upload a photo of a house, the tool finds windows and doors and draws light outlines for you to check. You can remove, add or resize them, then press Looks right.',
+  'Smoke and fire now show only inside the openings you confirmed, with soft edges, so a missed mark no longer paints a black box on the siding or trees.',
+  'The photo stays on your phone. If the finder cannot load, you can still place the eave and grade and mark openings by hand.']},
  {v:'2026.11.12',date:'Nov 12, 2026',title:'A hole in the roof',items:[
   'When you order a vertical vent, you see the hole being cut where you tapped, then smoke and flame coming out of it. From the back of the house the column rises behind the ridge.',
   'A hole over the fire, with a door open and no water, flashes the room and shows flame at the hole in about 15–30 seconds (UL FSRI). A hole away from the fire takes more than 3 minutes. Pick a 4×4 or 4×8 ft hole; neither slows the fire without water.',

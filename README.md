@@ -73,5 +73,5 @@ Image and source credits are in [CREDITS.md](CREDITS.md).
 
 ## Files
 
-- `index.html`: the complete app in one file. It works offline, with no server needed.
+- `index.html`: the complete app in one file. It works offline, with no server needed. After you upload a photo, an on-device finder can suggest windows and doors; the model lives in `models/` (not inside `index.html`) and needs to be served over HTTP (GitHub Pages or a local server). Opening a standalone copy over `file://` uses the built-in eave/grade fallback instead.
 - `src/` and `build.py`: the source pieces. `python3 build.py` rebuilds `index.html`. The build expects an `assets/` folder with `house.jpg`, `mixed.jpg` and the sample house side views `house-b.jpg`, `house-c.jpg`, `house-d.jpg`; those images are already embedded in `index.html`.

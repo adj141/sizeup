@@ -6,7 +6,7 @@ r = lambda n: (src / n).read_text()
 b64 = lambda n: 'data:image/jpeg;base64,' + base64.b64encode((root / 'assets' / n).read_bytes()).decode()
 assets = f"window.SIZEUP_ASSETS={{house:'{b64('house.jpg')}',mixed:'{b64('mixed.jpg')}','house-b':'{b64('house-b.jpg')}','house-c':'{b64('house-c.jpg')}','house-d':'{b64('house-d.jpg')}'}};"
 app = r('app.js'); cut = app.rstrip().rfind('})();')
-app = app[:cut] + '\n/* ---- dispatch.js (same scope as app.js) ---- */\n' + r('dispatch.js') + '\n/* ---- sides.js (same scope as app.js) ---- */\n' + r('sides.js') + '\n/* ---- command.js (same scope as app.js) ---- */\n' + r('command.js') + '\n/* ---- changelog.js + shell.js (same scope; iOS-style shell, Oct 21) ---- */\n' + r('changelog.js') + '\n' + r('shell.js') + '\n/* ---- vent.js (same scope; tap to vent, Oct 29) ---- */\n' + r('vent.js') + '\n' + app[cut:]
+app = app[:cut] + '\n/* ---- dispatch.js (same scope as app.js) ---- */\n' + r('dispatch.js') + '\n/* ---- sides.js (same scope as app.js) ---- */\n' + r('sides.js') + '\n/* ---- command.js (same scope as app.js) ---- */\n' + r('command.js') + '\n/* ---- changelog.js + shell.js (same scope; iOS-style shell, Oct 21) ---- */\n' + r('changelog.js') + '\n' + r('shell.js') + '\n/* ---- vent.js (same scope; tap to vent, Oct 29) ---- */\n' + r('vent.js') + '\n/* ---- recognize.js (same scope; on-device window/door finder, Nov 26) ---- */\n' + r('recognize.js') + '\n' + app[cut:]
 stamp = hashlib.sha1((app + r('base.css') + r('extra.css') + r('ios.css') + r('body.html')).encode()).hexdigest()[:7]
 build = f"window.SIZEUP_BUILD={{hash:'{stamp}'}};"
 js = '\n'.join([assets, build] + [r(n) for n in ['sources.js', 'buildings.js', 'model.js', 'render.js', 'visual.js']] + [app])
