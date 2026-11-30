@@ -1,6 +1,6 @@
 /* Window/door recognition (Nov 26): on-device ArchiVision YOLO via ONNX Runtime Web,
    with a classical-vision fallback. Photos never leave the device. */
-const REC={CONF:0.35,mode:null,ops:[],sel:-1,eave:0,grade:0,undo:[],timing:null,session:null,status:'idle',ready:null,forceClassical:false};
+const REC={CONF:0.35,mode:null,ops:[],sel:-1,eave:0,grade:0,undo:[],redo:[],add:false,zoom:1,cx:null,cy:null,timing:null,session:null,status:'idle',ready:null,forceClassical:false};
 const REC_NAMES={0:'window',1:'door',2:'column',3:'wall',4:'beam'};
 
 function recBase(){try{const u=new URL('.',location.href);let s=u.href;if(!s.endsWith('/'))s+='/';return s;}catch(e){return './';}}
@@ -146,7 +146,9 @@ async function recRun(){
   return {eave,grade,ops,timing};
 }
 
-/* ---------- UI (matches the Nov 14 approved mockup) ---------- */
+/* ---------- UI (Nov 29 Check openings: Add, zoom, Delete, Undo/Redo) ---------- */
+function recActive(){return A.screen===2&&(REC.mode==='sug'||REC.mode==='find'||REC.mode==='fire');}
+
 function recEnsureUI(){
   if(REC.ui)return REC.ui;
   if(!document.getElementById('recCss')){
@@ -158,7 +160,7 @@ function recEnsureUI(){
 body.szrec-find .recfind{display:flex}
 .recspin{width:22px;height:22px;border:2.5px solid rgba(255,255,255,.25);border-top-color:#64d2ff;border-radius:50%;animation:recsp .8s linear infinite;flex:none}
 @keyframes recsp{to{transform:rotate(360deg)}}
-.recbar{display:none;padding:10px 16px 16px;gap:8px;flex-direction:column}
+.recbar{display:none;padding:8px 16px 12px;gap:8px;flex-direction:column}
 body.szrec-sug .recbar,body.szrec-fire .recbar{display:flex}
 body.szrec-sug #markCtl,body.szrec-sug #storiesCtl,body.szrec-sug #markRow,
 body.szrec-find #markCtl,body.szrec-find #storiesCtl,body.szrec-find #markRow,
@@ -171,53 +173,82 @@ body.szrec-sug #ventFab,body.szrec-find #ventFab,body.szrec-fire #ventFab,
 body.szrec-sug .sinfo,body.szrec-find .sinfo,body.szrec-fire .sinfo{display:none!important}
 body.szrec-sug #toDial,body.szrec-find #toDial{visibility:hidden;position:absolute}
 body.szrec-fire #toDial{visibility:hidden}
-.recmsg{font-size:14px;color:var(--sec);font-weight:400;text-align:center;line-height:1.35}
-.recmsg b{color:#fff;font-weight:600}
-.recrow{display:flex;align-items:center;gap:10px}
-.recrow .cta{flex:1}
-.recundo{background:none;border:0;color:var(--sec);font:inherit;font-size:15px;font-weight:600;padding:8px 6px;min-width:52px}
-.rectime{font-size:11px;color:var(--ter);text-align:center}
-.recnote{font-size:11px;color:var(--ter);text-align:center;padding-top:2px;background:none;border:0;width:100%}
+body.szrec-sug #stage,body.szrec-find #stage,body.szrec-fire #stage{touch-action:none}
+.recstat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:18px}
+.recstat b,#recMsg{font-size:15px;font-weight:600;color:#fff;text-align:left;line-height:1.3;flex:1}
+.rectime,#recTime{font-size:12px;color:var(--sec);white-space:nowrap;text-align:right;flex:none}
+.rectools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.recsel{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}.recsel .recseg{width:100%}.recsel .rectools{justify-content:flex-end}
+.recbtn{min-height:44px;min-width:44px;border-radius:12px;padding:0 14px;font:inherit;font-weight:600;font-size:16px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#2c2c2e;color:#fff;border:0}
+.recbtn.recadd{background:#0a84ff;color:#fff;flex:1}
+.recbtn.recadd.on{background:#0050c7;box-shadow:inset 0 0 0 2px #7ab8ff}
+.recbtn.recghost{background:transparent;color:#fff;padding:0;font-size:20px}
+.recbtn.recghost[disabled]{opacity:.35}
+.recbtn.recdel{background:#3a1a19;color:#ff7b73;padding:0 12px}
+.recseg{display:flex;flex:1;background:#2c2c2e;border-radius:10px;padding:2px;min-height:44px}
+.recseg button{flex:1;border:0;background:none;border-radius:8px;font:inherit;font-size:14px;font-weight:600;color:#ddd;min-height:40px}
+.recseg button.on{background:#ffcc00;color:#000}
+.recseg.door button.on{background:#64d2ff}
+.recseg.garage button.on{background:#bf5af2;color:#fff}
+.recrow .cta,#recGo{flex:none;width:100%}
+.recnote{font-size:11px;color:var(--sec);text-align:center;padding:2px 0 0;background:none;border:0;width:100%;min-height:24px}
 .reclines{position:absolute;inset:0;z-index:6;pointer-events:none}
-.recline{position:absolute;left:0;right:0;height:22px;margin-top:-11px;cursor:ns-resize;pointer-events:auto}
-.recline i{position:absolute;left:0;right:0;top:10px;height:0;border-top:2px dashed #ffb300;box-shadow:0 0 0 .5px rgba(0,0,0,.4)}
+.recline{position:absolute;left:0;right:0;height:44px;margin-top:-22px;cursor:ns-resize;pointer-events:auto;touch-action:none}
+.recline i{position:absolute;left:0;right:0;top:21px;height:0;border-top:2px dashed #ffb300;box-shadow:0 0 0 .5px rgba(0,0,0,.4)}
 .recline.grade i{border-top-color:#90caf9}
-.recline span{position:absolute;left:8px;top:-2px;font-size:11px;font-weight:700;color:#ffb300;text-shadow:0 1px 2px #000}
+.recline span{position:absolute;right:8px;left:auto;top:4px;font-size:11px;font-weight:700;color:#ffb300;text-shadow:0 1px 2px #000}
 .recline.grade span{color:#90caf9}
-#recLayer{position:absolute;inset:0;z-index:7}
-.reco{position:absolute;border:1.6px solid rgba(255,204,0,.9);border-radius:3px;background:rgba(255,204,0,.10);
+#recLayer{position:absolute;inset:0;z-index:7;touch-action:none}
+.reco{position:absolute;border:1.8px solid rgba(255,204,0,.92);border-radius:3px;background:rgba(255,204,0,.10);
   box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:auto}
-.reco.door{border-color:rgba(100,210,255,.9);background:rgba(100,210,255,.10)}
-.reco.garage{border-color:rgba(191,90,242,.9);background:rgba(191,90,242,.10)}
-.reco .tg{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:10px;font-weight:700;
-  background:#ffcc00;color:#000;border-radius:5px;padding:0 5px;line-height:15px;white-space:nowrap;pointer-events:auto;cursor:pointer}
-.reco.door .tg{background:#64d2ff}
-.reco.garage .tg{background:#bf5af2;color:#fff}
-.reco.sel{border-width:2.5px;box-shadow:0 0 0 3px rgba(255,159,10,.85),0 0 12px rgba(255,159,10,.55);background:rgba(255,159,10,.16);z-index:2}
-.reco .h{position:absolute;width:14px;height:14px;border-radius:3px;background:#fff;border:1.5px solid #ff9f0a;
-  box-shadow:0 0 0 1px rgba(0,0,0,.35);display:none;pointer-events:auto;touch-action:none}
+.reco.door{border-color:rgba(100,210,255,.92);background:rgba(100,210,255,.10)}
+.reco.garage{border-color:rgba(191,90,242,.92);background:rgba(191,90,242,.10)}
+.reco.draft{border:2px solid #fff;background:rgba(255,255,255,.08);box-shadow:0 0 0 1px rgba(255,69,58,.4);pointer-events:none}
+.reco.sel{border-width:2.5px;border-color:#ff9f0a;background:rgba(255,159,10,.16);box-shadow:0 0 0 3px rgba(255,159,10,.8),0 0 14px rgba(255,159,10,.45);z-index:2}
+.reco .h{position:absolute;width:22px;height:22px;border-radius:6px;background:#fff;border:2px solid #ff9f0a;
+  box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.4);display:none;pointer-events:auto;touch-action:none;z-index:8}
 .reco.sel .h{display:block}
-.reco .h.tl{left:-7px;top:-7px;cursor:nwse-resize}.reco .h.tr{right:-7px;top:-7px;cursor:nesw-resize}
-.reco .h.bl{left:-7px;bottom:-7px;cursor:nesw-resize}.reco .h.br{right:-7px;bottom:-7px;cursor:nwse-resize}
+.reco .h::after{content:"";position:absolute;inset:-11px}
+.reco .h.tl{left:-11px;top:-11px;cursor:nwse-resize}.reco .h.tr{right:-11px;top:-11px;cursor:nesw-resize}
+.reco .h.bl{left:-11px;bottom:-11px;cursor:nesw-resize}.reco .h.br{right:-11px;bottom:-11px;cursor:nwse-resize}
+.reczoom{position:absolute;right:10px;bottom:10px;z-index:8;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:600;padding:5px 9px;border-radius:12px;pointer-events:none;display:none}
+.reczoom.on{display:block}
+.recaddhint{position:absolute;left:10px;right:10px;bottom:10px;z-index:8;background:rgba(0,0,0,.72);color:#fff;font-size:14px;font-weight:600;padding:10px 12px;border-radius:12px;text-align:center;pointer-events:none;display:none}
+body.szrec-add .recaddhint{display:block}
+body.szrec-add .reczoom{bottom:54px}
+.recloupe{position:absolute;width:128px;height:128px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 8px 20px rgba(0,0,0,.45);overflow:hidden;z-index:12;pointer-events:none;background:#111;display:none}
+.recloupe.on{display:block}
+.recloupe canvas{display:block;width:128px;height:128px}
+.recloupe .cross{position:absolute;inset:0}
+.recloupe .cross::before,.recloupe .cross::after{content:"";position:absolute;background:rgba(255,69,58,.9)}
+.recloupe .cross::before{left:50%;top:18%;bottom:18%;width:1.5px;transform:translateX(-50%)}
+.recloupe .cross::after{top:50%;left:18%;right:18%;height:1.5px;transform:translateY(-50%)}
 `;document.head.appendChild(st);}
-  const stage=$('#stage');
+  const stageEl=$('#stage');
   const find=document.createElement('div');find.className='recfind';find.innerHTML='<div class="recspin" aria-hidden="true"></div><span>Finding windows…</span>';
-  if(stage)stage.appendChild(find);
+  if(stageEl)stageEl.appendChild(find);
   const bar=document.createElement('div');bar.className='recbar';bar.innerHTML=`
-    <div class="recmsg" id="recMsg"></div>
-    <div class="recrow"><button type="button" class="recundo" id="recUndo">Undo</button><button type="button" class="cta" id="recGo">Looks right</button></div>
-    <div class="rectime" id="recTime"></div>
+    <div class="recstat"><b id="recMsg"></b><span class="rectime" id="recTime"></span></div>
+    <div class="rectools" id="recTools"></div>
+    <button type="button" class="cta" id="recGo">Looks right</button>
     <button type="button" class="recnote" id="recNote" data-info="openings">Training prototype · not for operational use</button>`;
   const pane=$('#s2 .pane2')||$('#s2');
   if(pane&&$('#toDial')&&$('#toDial').parentNode===pane)pane.insertBefore(bar,$('#toDial'));else pane.appendChild(bar);
   const lines=document.createElement('div');lines.className='reclines';lines.id='recLines';
   const layer=document.createElement('div');layer.id='recLayer';
-  if(stage){stage.appendChild(lines);stage.appendChild(layer);}
+  const zoom=document.createElement('div');zoom.className='reczoom';zoom.id='recZoom';
+  const hint=document.createElement('div');hint.className='recaddhint';hint.id='recAddHint';hint.textContent='Draw a box, or tap the glass';
+  const loupe=document.createElement('div');loupe.className='recloupe';loupe.id='recLoupe';loupe.innerHTML='<canvas width="128" height="128"></canvas><div class="cross"></div>';
+  if(stageEl){stageEl.appendChild(lines);stageEl.appendChild(layer);stageEl.appendChild(zoom);stageEl.appendChild(hint);stageEl.appendChild(loupe);}
   $('#recGo').onclick=()=>recPrimary();
-  $('#recUndo').onclick=()=>recUndo();
   layer.addEventListener('pointerdown',recPointerDown);
   lines.addEventListener('pointerdown',recLineDown);
-  REC.ui={find,bar,lines,layer};
+  if(stageEl)stageEl.addEventListener('pointerdown',recStagePointerDown,true);
+  addEventListener('pointermove',recPointerMove,{passive:false});
+  addEventListener('pointerup',recPointerUp);
+  addEventListener('pointercancel',recPointerUp);
+  REC.ui={find,bar,lines,layer,zoom,hint,loupe};
+  recBindTools();
   return REC.ui;
 }
 
@@ -233,60 +264,124 @@ function recDraw(){
     ui.lines.innerHTML=`<div class="recline" data-line="eave" style="top:${ey}px"><i></i><span>EAVE</span></div>
                         <div class="recline grade" data-line="grade" style="top:${gy}px"><i></i><span>GRADE</span></div>`;
   }else ui.lines.innerHTML='';
-  if(REC.mode!=='sug'&&REC.mode!=='fire'){ui.layer.innerHTML='';return;}
+  if(REC.mode!=='sug'&&REC.mode!=='fire'){ui.layer.innerHTML='';recPaintChrome();return;}
   let h='';
   REC.ops.forEach((o,i)=>{
     const b=recBoxOf(o);
-    const lab=o.type==='garage'?'Garage':o.type==='door'?'Door':'Window';
-    const tag=(REC.mode==='sug'&&REC.sel===i)?`<span class="tg" data-act="type">${lab}</span>`:'';
     const handles=REC.mode==='sug'?`<i class="h tl" data-h="tl"></i><i class="h tr" data-h="tr"></i><i class="h bl" data-h="bl"></i><i class="h br" data-h="br"></i>`:'';
-    h+=`<div class="reco ${o.type}${REC.sel===i&&REC.mode==='sug'?' sel':''}" data-i="${i}" style="left:${b.l}px;top:${b.t}px;width:${Math.max(4,b.w)}px;height:${Math.max(4,b.h)}px">${tag}${handles}</div>`;
+    h+=`<div class="reco ${o.type}${REC.sel===i&&REC.mode==='sug'?' sel':''}" data-i="${i}" style="left:${b.l}px;top:${b.t}px;width:${Math.max(4,b.w)}px;height:${Math.max(4,b.h)}px">${handles}</div>`;
   });
+  if(REC.draft){
+    const x0=Math.min(REC.draft.x1,REC.draft.x2),y0=Math.min(REC.draft.y1,REC.draft.y2);
+    const x1=Math.max(REC.draft.x1,REC.draft.x2),y1=Math.max(REC.draft.y1,REC.draft.y2);
+    const b=recBoxOf({x:(x0+x1)/2,y:(y0+y1)/2,w:x1-x0,h:y1-y0});
+    h+=`<div class="reco draft" style="left:${b.l}px;top:${b.t}px;width:${Math.max(2,b.w)}px;height:${Math.max(2,b.h)}px"></div>`;
+  }
   ui.layer.innerHTML=h;
   ui.layer.style.pointerEvents=REC.mode==='sug'?'auto':'none';
+  recPaintChrome();
 }
 
-function recPushUndo(){REC.undo.push({ops:REC.ops.map(o=>({...o})),eave:REC.eave,grade:REC.grade,sel:REC.sel});if(REC.undo.length>40)REC.undo.shift();}
-function recUndo(){const s=REC.undo.pop();if(!s)return;REC.ops=s.ops;REC.eave=s.eave;REC.grade=s.grade;REC.sel=s.sel;recDraw();recFillMsg();}
-function recCountParts(){const nW=REC.ops.filter(o=>o.type==='window').length,nD=REC.ops.filter(o=>o.type==='door').length,nG=REC.ops.filter(o=>o.type==='garage').length;
-  const p=[];if(nW)p.push(nW+' window'+(nW===1?'':'s'));if(nD)p.push(nD+' door'+(nD===1?'':'s'));if(nG)p.push(nG+' garage door'+(nG===1?'':'s'));return p;}
+function recPaintChrome(){
+  const ui=REC.ui;if(!ui)return;
+  const z=REC.zoom||1;
+  if(ui.zoom){if(z>1.04&&(REC.mode==='sug'||REC.mode==='fire')){ui.zoom.textContent=z.toFixed(1)+'\u00d7';ui.zoom.classList.add('on');}else ui.zoom.classList.remove('on');}
+}
+
+function recPushUndo(){
+  REC.undo.push({ops:REC.ops.map(o=>({...o})),eave:REC.eave,grade:REC.grade,sel:REC.sel});
+  if(REC.undo.length>40)REC.undo.shift();
+  REC.redo=[];
+}
+function recUndo(){const s=REC.undo.pop();if(!s)return;
+  REC.redo.push({ops:REC.ops.map(o=>({...o})),eave:REC.eave,grade:REC.grade,sel:REC.sel});
+  REC.ops=s.ops;REC.eave=s.eave;REC.grade=s.grade;REC.sel=s.sel;REC.add=false;REC.draft=null;
+  recDraw();recFillMsg();recFillTools();}
+function recRedo(){const s=REC.redo.pop();if(!s)return;
+  REC.undo.push({ops:REC.ops.map(o=>({...o})),eave:REC.eave,grade:REC.grade,sel:REC.sel});
+  REC.ops=s.ops;REC.eave=s.eave;REC.grade=s.grade;REC.sel=s.sel;REC.add=false;REC.draft=null;
+  recDraw();recFillMsg();recFillTools();}
+function recCountLine(){const nW=REC.ops.filter(o=>o.type==='window').length,nD=REC.ops.filter(o=>o.type==='door').length,nG=REC.ops.filter(o=>o.type==='garage').length;
+  const p=[];if(nW)p.push(nW+' window'+(nW===1?'':'s'));if(nD)p.push(nD+' door'+(nD===1?'':'s'));if(nG)p.push(nG+' garage'+(nG===1?'':'s'));return p.length?p.join(', '):'No openings';}
 function recTimeText(){const t=REC.timing;if(!t)return'';
   if(t.source==='onnx'){const s=(t.inferMs/1000).toFixed(t.inferMs>=1000?1:2);return `Found in ${s} s on this device`;}
   return t.err?'Finder unavailable — eave and grade suggested. Mark openings by hand.':'Suggested eave and grade. Mark openings by hand.';}
 
 function recFillMsg(){
-  const recGo=$('#recGo'),recMsg=$('#recMsg'),recNote=$('#recNote'),recTime=$('#recTime'),recUndoBtn=$('#recUndo');
+  const recGo=$('#recGo'),recMsg=$('#recMsg'),recNote=$('#recNote'),recTime=$('#recTime');
   const h1=$('#s2 h1.large');
-  if(REC.mode==='find'){if(h1)h1.textContent='Your photo';if(recTime)recTime.textContent='';return;}
+  if(REC.mode==='find'){if(h1)h1.textContent='Your photo';if(recTime)recTime.textContent='';if(recMsg)recMsg.textContent='';return;}
   if(REC.mode==='sug'){
     if(h1)h1.textContent='Check openings';
-    {const parts=recCountParts();recMsg.innerHTML=parts.length?`<b>${parts.join(', ')} found.</b> Tap a box to remove it. Tap empty glass to add one. Drag a corner to adjust.`:`<b>No openings found.</b> Tap glass to add one. Drag the eave and grade if you need to.`;}
-    recGo.textContent='Looks right';recGo.hidden=false;if(recUndoBtn)recUndoBtn.hidden=false;
-    recNote.textContent='Training prototype · not for operational use';
-    if(recTime)recTime.textContent=recTimeText();
+    if(recMsg)recMsg.textContent=REC.add?'Add an opening':recCountLine();
+    if(recGo){recGo.textContent='Looks right';recGo.hidden=false;}
+    if(recNote)recNote.textContent='Training prototype · not for operational use';
+    if(recTime)recTime.textContent=REC.add&&(REC.zoom||1)>1.04?((REC.zoom||1).toFixed(1)+'\u00d7'):recTimeText();
   }else if(REC.mode==='fire'){
     if(h1)h1.textContent='Fire origin';
-    recMsg.innerHTML='<b>Tap the fire room</b> on the photo, then continue.';
-    recGo.textContent='Continue';recGo.hidden=false;if(recUndoBtn)recUndoBtn.hidden=true;
-    recNote.textContent='Training prototype · not for operational use';
+    if(recMsg)recMsg.textContent='Tap the fire room on the photo, then continue.';
+    if(recGo){recGo.textContent='Continue';recGo.hidden=false;}
+    if(recNote)recNote.textContent='Training prototype · not for operational use';
     if(recTime)recTime.textContent='';
   }
 }
 
+function recBindTools(){}
+function recFillTools(){
+  const el=$('#recTools');if(!el)return;
+  if(REC.mode!=='sug'){el.innerHTML='';return;}
+  if(REC.add){
+    el.innerHTML=`<button type="button" class="recbtn recadd on" id="recAdd">+ Add</button>
+      <button type="button" class="recbtn" id="recCancel">Cancel</button>
+      <button type="button" class="recbtn recghost" id="recUndo" title="Undo" ${REC.undo.length?'':'disabled'}>↶</button>
+      <button type="button" class="recbtn recghost" id="recRedo" title="Redo" ${REC.redo.length?'':'disabled'}>↷</button>`;
+  }else if(REC.sel>=0){
+    const typ=(REC.ops[REC.sel]||{}).type||'window';
+    el.innerHTML=`<div class="recsel">
+      <div class="recseg ${typ}" id="recType">
+        <button type="button" data-t="window" class="${typ==='window'?'on':''}">Window</button>
+        <button type="button" data-t="door" class="${typ==='door'?'on':''}">Door</button>
+        <button type="button" data-t="garage" class="${typ==='garage'?'on':''}">Garage</button>
+      </div>
+      <div class="rectools">
+        <button type="button" class="recbtn recghost" id="recUndo" title="Undo" ${REC.undo.length?'':'disabled'}>↶</button>
+        <button type="button" class="recbtn recghost" id="recRedo" title="Redo" ${REC.redo.length?'':'disabled'}>↷</button>
+        <button type="button" class="recbtn recdel" id="recDelete">Delete</button>
+      </div>
+    </div>`;
+  }else{
+    el.innerHTML=`<button type="button" class="recbtn recadd" id="recAdd">+ Add</button>
+      <button type="button" class="recbtn recghost" id="recUndo" title="Undo" ${REC.undo.length?'':'disabled'}>↶</button>
+      <button type="button" class="recbtn recghost" id="recRedo" title="Redo" ${REC.redo.length?'':'disabled'}>↷</button>`;
+  }
+  const add=$('#recAdd');if(add)add.onclick=()=>recEnterAdd();
+  const can=$('#recCancel');if(can)can.onclick=()=>recCancelAdd();
+  const un=$('#recUndo');if(un)un.onclick=()=>recUndo();
+  const re=$('#recRedo');if(re)re.onclick=()=>recRedo();
+  const del=$('#recDelete');if(del)del.onclick=()=>recDeleteSel();
+  const typ=$('#recType');if(typ)typ.onclick=e=>{const b=e.target.closest('button[data-t]');if(b)recSetType(b.dataset.t);};
+}
+
+function recEnterAdd(){if(REC.mode!=='sug')return;REC.add=true;REC.sel=-1;REC.draft=null;document.body.classList.add('szrec-add');recFillMsg();recFillTools();recDraw();}
+function recCancelAdd(){REC.add=false;REC.draft=null;REC.g=null;document.body.classList.remove('szrec-add');recHideLoupe();recFillMsg();recFillTools();recDraw();}
+function recDeleteSel(){if(REC.sel<0)return;recPushUndo();REC.ops.splice(REC.sel,1);REC.sel=-1;recDraw();recFillMsg();recFillTools();}
+function recSetType(t){const o=REC.ops[REC.sel];if(!o||o.type===t)return;recPushUndo();o.type=t;recDraw();recFillMsg();recFillTools();}
+
 function recSetMode(m){
   REC.mode=m;
+  if(m!=='sug'){REC.add=false;document.body.classList.remove('szrec-add');}
   recEnsureUI();
   document.body.classList.toggle('szrec-find',m==='find');
   document.body.classList.toggle('szrec-sug',m==='sug');
   document.body.classList.toggle('szrec-fire',m==='fire');
-  recFillMsg();recDraw();
+  recFillMsg();recFillTools();recDraw();
 }
 
 function recClear(){
-  REC.mode=null;REC.sel=-1;
-  document.body.classList.remove('szrec-find','szrec-sug','szrec-fire');
+  REC.mode=null;REC.sel=-1;REC.add=false;REC.draft=null;REC.g=null;recHideLoupe();
+  document.body.classList.remove('szrec-find','szrec-sug','szrec-fire','szrec-add');
   const ov=$('#ov');if(ov)ov.classList.remove('rechide');
-  if(REC.ui){REC.ui.lines.innerHTML='';REC.ui.layer.innerHTML='';}
+  if(REC.ui){REC.ui.lines.innerHTML='';REC.ui.layer.innerHTML='';if(REC.ui.zoom)REC.ui.zoom.classList.remove('on');}
   const h1=$('#s2 h1.large');if(h1&&A.screen===2)h1.textContent='Fire Origin';
 }
 
@@ -311,46 +406,244 @@ function recPrimary(){if(REC.mode==='sug')recLooksRight();else if(REC.mode==='fi
 
 function recClientToScene(cx,cy){return window.__sizeup.clientToScene(cx,cy);}
 
+/* ----- facade crop, pinch-zoom, pan ----- */
+function recFacadeBox(W,H){
+  W=W||((curView()||A.B||{}).W||1200);H=H||((curView()||A.B||{}).H||800);
+  const ops=REC.ops||[],eave=REC.eave||H*.25,grade=REC.grade||H*.86;
+  let x0,x1,y0,y1;
+  if(ops.length){
+    x0=Math.min(...ops.map(o=>o.x-o.w/2));x1=Math.max(...ops.map(o=>o.x+o.w/2));
+    y0=Math.min(eave,...ops.map(o=>o.y-o.h/2));y1=Math.max(grade,...ops.map(o=>o.y+o.h/2));
+  }else{
+    x0=W*.10;x1=W*.92;y0=Math.max(0,eave-H*.10);y1=Math.min(H,grade+H*.06);
+  }
+  const mx=Math.max(8,(x1-x0)*.08+W*.02),my=Math.max(8,(y1-y0)*.10+H*.02);
+  return {x0:Math.max(0,x0-mx),y0:Math.max(0,y0-my),x1:Math.min(W,x1+mx),y1:Math.min(H,y1+my)};
+}
+function recAvailH(){
+  const tb=document.querySelector('.topbar'),steps=document.querySelector('#steps'),h1=$('#s2 h1.large'),bar=document.querySelector('.recbar');
+  const top=(tb?tb.offsetHeight:44)+(steps&&getComputedStyle(steps).display!=='none'?steps.offsetHeight:0)+(h1?h1.offsetHeight:52);
+  const bot=(bar&&REC.mode!=='find'?bar.offsetHeight:24)+20;
+  return Math.max(200,Math.min(innerHeight*.58,innerHeight-top-bot));
+}
+function recBaseFit(w,h,fac){return Math.min(w/Math.max(8,fac.x1-fac.x0),h/Math.max(8,fac.y1-fac.y0));}
+function recApplyRect(W,H,w,h,fac){
+  fac=fac||recFacadeBox(W,H);
+  const fit=recBaseFit(w,h,fac);
+  const z=Math.max(1,REC.zoom||1);
+  const sc=fit*z;
+  if(REC.cx==null)REC.cx=(fac.x0+fac.x1)/2;
+  if(REC.cy==null)REC.cy=(fac.y0+fac.y1)/2;
+  const viewW=w/sc,viewH=h/sc;
+  if(viewW<W)REC.cx=Math.min(W-viewW/2,Math.max(viewW/2,REC.cx));else REC.cx=W/2;
+  if(viewH<H)REC.cy=Math.min(H-viewH/2,Math.max(viewH/2,REC.cy));else REC.cy=H/2;
+  rect={x:w/2-REC.cx*sc,y:h/2-REC.cy*sc,w:W*sc,h:H*sc};
+}
+function recResetView(){REC.zoom=1;REC.cx=null;REC.cy=null;}
+function recSeedZoom(w,h,fac){
+  const contain=recBaseFit(w,h,fac);
+  const cover=Math.max(w/Math.max(8,fac.x1-fac.x0),h/Math.max(8,fac.y1-fac.y0));
+  REC.zoom=Math.max(1,Math.min(1.8,cover/contain||1));
+  REC.cx=(fac.x0+fac.x1)/2;REC.cy=(fac.y0+fac.y1)/2;
+}
+function recLayout(){
+  if(!recActive())return false;
+  const w=stage.clientWidth||300;
+  const B=curView(),W=B&&B.has?B.W:(A.B?A.B.W:1200),H=B&&B.has?B.H:(A.B?A.B.H:800);
+  const tb=document.querySelector('.topbar');if(tb)document.documentElement.style.setProperty('--tb',tb.offsetHeight+'px');
+  const avail=recAvailH();
+  const fac=recFacadeBox(W,H);
+  const natH=Math.round((fac.y1-fac.y0)*w/Math.max(8,fac.x1-fac.x0));
+  const h=Math.round(Math.max(220,Math.min(avail,Math.max(natH,Math.min(avail,innerWidth>=960?avail:Math.max(280,natH))))));
+  stage.style.height=h+'px';
+  dpr=Math.min(devicePixelRatio||1,1.6);
+  for(const c of [cv,ov]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+  if(REC.cx==null)recSeedZoom(w,h,fac);
+  recApplyRect(W,H,w,h,fac);
+  return true;
+}
+function recSetView(v){
+  if(!v)return recResetView();
+  if(v.zoom!=null)REC.zoom=Math.max(1,Math.min(6,+v.zoom));
+  if(v.cx!=null)REC.cx=+v.cx;if(v.cy!=null)REC.cy=+v.cy;
+  if(recActive()){layout();recDraw();recFillMsg();}
+}
+function recView(){
+  const V=curView()||A.B||{};
+  return {zoom:REC.zoom||1,cx:REC.cx,cy:REC.cy,rect:{x:rect.x,y:rect.y,w:rect.w,h:rect.h},facade:recFacadeBox(V.W,V.H),stage:{w:stage.clientWidth,h:stage.clientHeight}};
+}
+function recKeepUnder(clientX,clientY,scene,zoom0,startMid,newMid){
+  const V=curView()||A.B,W=V.W,H=V.H,w=stage.clientWidth,h=stage.clientHeight,fac=recFacadeBox(W,H);
+  const st=$('#stage').getBoundingClientRect();
+  const mid={x:newMid.x-st.left,y:newMid.y-st.top};
+  const fit=recBaseFit(w,h,fac);
+  REC.zoom=Math.max(1,Math.min(6,zoom0));
+  const sc=fit*REC.zoom;
+  REC.cx=scene.x-(mid.x-w/2)/sc;
+  REC.cy=scene.y-(mid.y-h/2)/sc;
+  recApplyRect(W,H,w,h,fac);
+}
+
+/* ----- loupe ----- */
+function recShowLoupe(clientX,clientY,sx,sy){
+  const ui=REC.ui;if(!ui||!ui.loupe)return;
+  const st=$('#stage').getBoundingClientRect();
+  const S=128,mag=2.2;
+  let lx=clientX-st.left-S/2,ly=clientY-st.top-S-24;
+  lx=Math.max(4,Math.min(st.width-S-4,lx));
+  ly=Math.max(4,Math.min(st.height-S-4,ly<4?clientY-st.top+24:ly));
+  ui.loupe.style.left=lx+'px';ui.loupe.style.top=ly+'px';ui.loupe.classList.add('on');
+  const c=ui.loupe.querySelector('canvas');if(!c||!A.img)return;
+  const ctx=c.getContext('2d');
+  const photoPerCss=(curView()||A.B).W/rect.w;
+  const src=S/mag*photoPerCss;
+  ctx.fillStyle='#111';ctx.fillRect(0,0,S,S);
+  ctx.drawImage(A.img,sx-src/2,sy-src/2,src,src,0,0,S,S);
+}
+function recHideLoupe(){if(REC.ui&&REC.ui.loupe)REC.ui.loupe.classList.remove('on');}
+
+function recMissBox(x,y){
+  const sc=rect.w/((curView()||A.B).W||1);
+  const w=Math.max(16,Math.round(32/Math.max(.05,sc))),h=Math.max(16,Math.round(36/Math.max(.05,sc)));
+  return {type:'window',x:Math.round(x),y:Math.round(y),w,h,conf:0,snapped:false};
+}
+
+function recCommitAdd(p,from,to){
+  recPushUndo();
+  let o;
+  if(to&&from&&(Math.abs(to.x-from.x)>8||Math.abs(to.y-from.y)>8)){
+    const x0=Math.min(from.x,to.x),y0=Math.min(from.y,to.y),x1=Math.max(from.x,to.x),y1=Math.max(from.y,to.y);
+    const w=Math.max(8,x1-x0),h=Math.max(8,y1-y0);
+    o={type:'window',x:Math.round(x0+w/2),y:Math.round(y0+h/2),w:Math.round(w),h:Math.round(h),conf:0,snapped:false,drawn:true};
+  }else{
+    const canvas=recPhotoCanvas();
+    const snap=canvas?recSnap(canvas,p.x,p.y,REC.eave,REC.grade,A.photoMarks&&A.photoMarks.stories):null;
+    o=(snap&&snap.snapped)?snap:recMissBox(p.x,p.y);
+  }
+  REC.ops.push(o);REC.sel=REC.ops.length-1;REC.add=false;REC.draft=null;
+  document.body.classList.remove('szrec-add');
+  recHideLoupe();recDraw();recFillMsg();recFillTools();
+}
+
+/* ----- pointers ----- */
+REC._pts=new Map();
+function recPtsMid(){const a=[...REC._pts.values()];if(!a.length)return{x:0,y:0};return{x:a.reduce((s,p)=>s+p.x,0)/a.length,y:a.reduce((s,p)=>s+p.y,0)/a.length};}
+function recPtsDist(){const a=[...REC._pts.values()];if(a.length<2)return 0;const dx=a[0].x-a[1].x,dy=a[0].y-a[1].y;return Math.hypot(dx,dy);}
+
+function recStagePointerDown(e){
+  if(!recActive())return;
+  if(e.pointerType==='touch'||e.pointerType==='pen'||e.isPrimary===false||REC._pts.size>=1){
+    REC._pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  }
+}
+
 function recPointerDown(e){
+  if(REC.mode!=='sug'&&REC.mode!=='fire')return;
+  REC._pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(REC._pts.size>=2){
+    const mid=recPtsMid();
+    REC.g={kind:'pinch',zoom0:REC.zoom||1,dist0:Math.max(8,recPtsDist()),scene:recClientToScene(mid.x,mid.y)};
+    REC.draft=null;recHideLoupe();
+    e.preventDefault();e.stopPropagation();return;
+  }
   if(REC.mode!=='sug')return;
   const t=e.target;
-  if(t.dataset&&t.dataset.act==='type'){e.preventDefault();e.stopPropagation();recPushUndo();const o=REC.ops[REC.sel];if(o){o.type=o.type==='window'?'door':o.type==='door'?'garage':'window';recDraw();recFillMsg();}return;}
   if(t.dataset&&t.dataset.h){e.preventDefault();e.stopPropagation();recStartResize(e,t.dataset.h);return;}
   const box=t.closest&&t.closest('.reco');
   const p=recClientToScene(e.clientX,e.clientY);
-  if(box){e.preventDefault();e.stopPropagation();const i=+box.dataset.i;if(REC.sel===i){recPushUndo();REC.ops.splice(i,1);REC.sel=-1;recDraw();recFillMsg();}else{REC.sel=i;recDraw();}return;}
-  // tap empty: add, snapped to glass
+  if(box&&!box.classList.contains('draft')){
+    e.preventDefault();e.stopPropagation();
+    const i=+box.dataset.i;
+    if(REC.add){REC.add=false;document.body.classList.remove('szrec-add');}
+    REC.sel=i;recDraw();recFillTools();recFillMsg();
+    REC.g={kind:'move',i,start:p,orig:{...REC.ops[i]},moved:false,pushed:false};
+    return;
+  }
+  if(!REC.add){
+    if(REC.sel>=0){REC.sel=-1;recDraw();recFillTools();recFillMsg();}
+    e.preventDefault();e.stopPropagation();return;
+  }
   e.preventDefault();e.stopPropagation();
-  recPushUndo();
-  const canvas=recPhotoCanvas();
-  const o=canvas?recSnap(canvas,p.x,p.y,REC.eave,REC.grade,A.photoMarks&&A.photoMarks.stories):{type:'window',x:p.x,y:p.y,w:40,h:30,conf:0};
-  REC.ops.push(o);REC.sel=REC.ops.length-1;recDraw();recFillMsg();
+  REC.g={kind:'draw',start:p,from:p,sx:e.clientX,sy:e.clientY};
+  REC.draft={x1:p.x,y1:p.y,x2:p.x,y2:p.y};recDraw();
+  recShowLoupe(e.clientX,e.clientY,p.x,p.y);
 }
 
 function recStartResize(e,corner){
-  const i=REC.sel;if(i<0)return;recPushUndo();
+  const i=REC.sel;if(i<0)return;
   const o=REC.ops[i];
   const start=recClientToScene(e.clientX,e.clientY);
-  const orig={...o};
-  const move=ev=>{
-    const p=recClientToScene(ev.clientX,ev.clientY);
+  REC.g={kind:'resize',i,corner,start,orig:{...o},pushed:false};
+  recShowLoupe(e.clientX,e.clientY,start.x,start.y);
+}
+
+function recPointerMove(e){
+  if(REC._pts.has(e.pointerId))REC._pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(REC.g&&REC.g.kind==='pinch'||(REC._pts.size>=2&&recActive())){
+    if(!(REC.g&&REC.g.kind==='pinch')&&REC._pts.size>=2){
+      const mid=recPtsMid();
+      REC.g={kind:'pinch',zoom0:REC.zoom||1,dist0:Math.max(8,recPtsDist()),scene:recClientToScene(mid.x,mid.y)};
+    }
+    if(REC.g&&REC.g.kind==='pinch'&&REC._pts.size>=2){
+      e.preventDefault();
+      const mid=recPtsMid(),dist=recPtsDist();
+      const z=REC.g.zoom0*(dist/REC.g.dist0);
+      recKeepUnder(mid.x,mid.y,REC.g.scene,z,null,mid);
+      recDraw();
+    }
+    return;
+  }
+  if(!REC.g)return;
+  const p=recClientToScene(e.clientX,e.clientY);
+  if(REC.g.kind==='resize'){
+    if(!REC.g.pushed){recPushUndo();REC.g.pushed=true;}
+    const o=REC.ops[REC.g.i],orig=REC.g.orig,start=REC.g.start,corner=REC.g.corner;
     const dx=p.x-start.x,dy=p.y-start.y;
     let x0=orig.x-orig.w/2,y0=orig.y-orig.h/2,x1=orig.x+orig.w/2,y1=orig.y+orig.h/2;
     if(corner.includes('l'))x0=Math.min(x1-8,x0+dx);if(corner.includes('r'))x1=Math.max(x0+8,x1+dx);
     if(corner.includes('t'))y0=Math.min(y1-8,y0+dy);if(corner.includes('b'))y1=Math.max(y0+8,y1+dy);
     o.x=(x0+x1)/2;o.y=(y0+y1)/2;o.w=x1-x0;o.h=y1-y0;recDraw();
-  };
-  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);recFillMsg();};
-  addEventListener('pointermove',move);addEventListener('pointerup',up);
+    recShowLoupe(e.clientX,e.clientY,p.x,p.y);
+  }else if(REC.g.kind==='move'){
+    const dx=p.x-REC.g.start.x,dy=p.y-REC.g.start.y;
+    if(!REC.g.moved&&Math.hypot(dx,dy)<6)return;
+    if(!REC.g.pushed){recPushUndo();REC.g.pushed=true;}
+    REC.g.moved=true;
+    const o=REC.ops[REC.g.i],orig=REC.g.orig;
+    o.x=orig.x+dx;o.y=orig.y+dy;recDraw();
+  }else if(REC.g.kind==='draw'){
+    REC.draft={x1:REC.g.start.x,y1:REC.g.start.y,x2:p.x,y2:p.y};recDraw();
+    recShowLoupe(e.clientX,e.clientY,p.x,p.y);
+  }
+}
+
+function recPointerUp(e){
+  if(REC._pts.has(e.pointerId))REC._pts.delete(e.pointerId);
+  if(REC.g&&REC.g.kind==='pinch'){
+    if(REC._pts.size<2)REC.g=null;
+    recHideLoupe();return;
+  }
+  if(!REC.g){recHideLoupe();return;}
+  const g=REC.g;REC.g=null;
+  if(g.kind==='draw'){
+    const p=recClientToScene(e.clientX,e.clientY);
+    const css=Math.hypot((e.clientX-(g.sx||e.clientX)),(e.clientY-(g.sy||e.clientY)));
+    recCommitAdd(p,g.start,css>10?p:null);
+  }else{
+    recHideLoupe();recFillMsg();recFillTools();
+  }
 }
 
 function recLineDown(e){
   if(REC.mode!=='sug'&&REC.mode!=='fire')return;
+  if(REC._pts.size>=1||e.pointerType==='touch'&&!e.isPrimary)return;
   const line=e.target.closest&&e.target.closest('[data-line]');if(!line)return;
-  e.preventDefault();e.stopPropagation();recPushUndo();
+  e.preventDefault();e.stopPropagation();
+  recPushUndo();
   const key=line.dataset.line;
-  const move=ev=>{const p=recClientToScene(ev.clientX,ev.clientY);if(key==='eave')REC.eave=Math.round(Math.min(p.y,REC.grade-40));else REC.grade=Math.round(Math.max(p.y,REC.eave+40));recDraw();};
-  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);};
+  REC.g={kind:'line',key};
+  const move=ev=>{if(REC.g&&REC.g.kind==='line'){const p=recClientToScene(ev.clientX,ev.clientY);if(key==='eave')REC.eave=Math.round(Math.min(p.y,REC.grade-40));else REC.grade=Math.round(Math.max(p.y,REC.eave+40));recDraw();}};
+  const up=()=>{if(REC.g&&REC.g.kind==='line')REC.g=null;removeEventListener('pointermove',move);removeEventListener('pointerup',up);};
   addEventListener('pointermove',move);addEventListener('pointerup',up);
 }
 
@@ -366,8 +659,8 @@ function recSyncChrome(){
 function recOnTap(p){
   if(!REC.mode||A.screen!==2)return false;
   if(REC.mode==='find')return true;
-  if(REC.mode==='sug')return true; // layer handles it
-  return false; // fire: let origin tap proceed
+  if(REC.mode==='sug')return true;
+  return false;
 }
 
 function recHideOverlay(){return REC.mode==='find'||REC.mode==='sug'||REC.mode==='fire';}
@@ -378,33 +671,32 @@ function recWaitDone(){return recDone||Promise.resolve(REC);}
 async function recAfterUpload(){
   recEnsureUI();
   recDone=new Promise(r=>{recDoneResolve=r;});
+  recResetView();REC.add=false;REC.sel=-1;REC.undo=[];REC.redo=[];REC.draft=null;
   recSetMode('find');
   const minWait=new Promise(r=>setTimeout(r,500));
   let result;
   try{result=await recRun();}catch(e){const c=recPhotoCanvas();const L=c?recClassicalLines(c):{eave:A.photoMarks.eave,grade:A.photoMarks.grade};
     result={eave:L.eave,grade:L.grade,ops:[],timing:{ok:false,source:'classical',loadMs:0,inferMs:0,totalMs:0,n:0,err:String(e&&e.message||e)}};}
   await minWait;
-  REC.eave=result.eave;REC.grade=result.grade;REC.ops=result.ops.slice();REC.sel=-1;REC.undo=[];REC.timing=result.timing;
-  recApplyMarks(); // keep building in sync (openings confirmed only after Looks right — still apply so eave/grade exist)
-  // Wait: applying openings before Looks right would confirm them early if the user hits Continue somehow.
-  // We apply eave/grade/openings into photoMarks for preview geometry, but interiors are not painted until screen 3+.
-  // Looks right is what leaves Check openings. If they never confirm, they shouldn't reach drill with unconfirmed marks...
-  // Actually the approved flow requires Looks right before fire room. Do not leave openings in photoMarks until Looks right,
-  // so a skipped confirm can't paint interiors. Keep eave/grade in marks for the building envelope.
+  REC.eave=result.eave;REC.grade=result.grade;REC.ops=result.ops.slice();REC.sel=-1;REC.undo=[];REC.redo=[];REC.timing=result.timing;REC.add=false;
+  recResetView();
+  recApplyMarks();
   A.photoMarks.eave=REC.eave;A.photoMarks.grade=REC.grade;A.photoMarks.openings=[];
   A.B=photoBuilding(A.B.W,A.B.H,A.photoMarks);buildRoomSel();A.S=null;setTexture();
-  recSetMode('sug');syncUI();
+  recSetMode('sug');layout();syncUI();
   if(recDoneResolve)recDoneResolve(REC);
 }
 
-// wrap existing helpers (same scope; inserted after shell.js)
 {const _s=syncUI;syncUI=function(){_s();recSyncChrome();};window.__sizeup.syncUI=syncUI;
  const _w=show;show=function(n){if(n!==2&&REC.mode)recClear();_w(n);};window.__sizeup.show=show;}
 
 window.__sizeup.Recognize={
   get mode(){return REC.mode;},get ops(){return REC.ops;},get timing(){return REC.timing;},get status(){return REC.status;},
+  get add(){return REC.add;},
   CONF:REC.CONF,REC,
   afterUpload:recAfterUpload,waitDone:recWaitDone,run:recRun,classical:recClassicalLines,snap:recSnap,
-  looksRight:recLooksRight,setMode:recSetMode,undo:recUndo,clear:recClear,draw:recDraw,loadModel:recLoadModel,
+  looksRight:recLooksRight,setMode:recSetMode,undo:recUndo,redo:recRedo,clear:recClear,draw:recDraw,loadModel:recLoadModel,
+  enterAdd:recEnterAdd,cancelAdd:recCancelAdd,deleteSel:recDeleteSel,setType:recSetType,
+  view:recView,setView:recSetView,resetView:recResetView,layout:recLayout,facade:recFacadeBox,missBox:recMissBox,
   forceClassical(v){REC.forceClassical=!!v;}
 };

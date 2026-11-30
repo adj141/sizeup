@@ -1,6 +1,9 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.11.29',date:'Nov 29, 2026',title:'Easier to mark openings',items:[
+  'To add a missed window or door, press Add, then draw a box around the glass or tap it. Pinch the photo to zoom and slide with two fingers to pan. A second tap no longer deletes a mark — press Delete, or use Undo and Redo.',
+  'Check openings now opens zoomed in on the house, with larger handles, so a missed opening is easier to mark and adjust. Drag a corner or the box itself to fix the outline.']},
  {v:'2026.11.26',date:'Nov 26, 2026',title:'Finding the windows',items:[
   'After you upload a photo of a house, the tool finds windows and doors and draws light outlines for you to check. You can remove, add or resize them, then press Looks right.',
   'Smoke and fire now show only inside the openings you confirmed, with soft edges, so a missed mark no longer paints a black box on the siding or trees.',

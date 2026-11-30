@@ -63,6 +63,7 @@ window.__sizeup.R=()=>R;
 function layout(){const w=stage.clientWidth||300,B=curView(),W=B&&B.has?B.W:(A.B?A.B.W:1200),H=B&&B.has?B.H:(A.B?A.B.H:800),wide=innerWidth>=960;
   const tb=document.querySelector('.topbar');if(tb)document.documentElement.style.setProperty('--tb',tb.offsetHeight+'px');
   if(A.screen===4){const f=fit4(w,B,W,H,wide);stage.style.height=f.h+'px';dpr=Math.min(devicePixelRatio||1,1.6);for(const c of [cv,ov]){c.width=Math.round(w*dpr);c.height=Math.round(f.h*dpr);}rect=f.rect;return;}
+  if(typeof recLayout==='function'&&recLayout())return;
   let maxH=A.screen===4?(wide?innerHeight*(A.mode==='crew'?.78:.6):innerHeight*.32):(wide?innerHeight*.72:innerHeight*.48);
   const h=Math.round(Math.max(wide?0:Math.min(240,maxH),Math.min(w*H/W,Math.max(220,maxH)))); // a very wide side picture is letterboxed on a phone so the overlays fit
   stage.style.height=h+'px';dpr=Math.min(devicePixelRatio||1,1.6); // Oct 19: this statement had been swallowed by the comment above since 4a1b5fc (stage height unset, render at 1x on phones)

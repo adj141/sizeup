@@ -109,9 +109,11 @@ function startServer(dir,port){return new Promise((res,rej)=>{
     });
     ok(box.n===n0,'all suggestions are drawn');
     await p.mouse.click(box.x,box.y);await p.waitForTimeout(150);
-    await p.mouse.click(box.x,box.y);await p.waitForTimeout(200);
+    const selected=await p.evaluate(()=>window.__sizeup.Recognize.REC.sel>=0&&!!document.querySelector('#recDelete'));
+    ok(selected,'first tap selects the opening and shows Delete');
+    await p.locator('#recDelete').click();await p.waitForTimeout(200);
     const n1=await p.evaluate(()=>window.__sizeup.Recognize.ops.length);
-    ok(n1===n0-1,'tap an outline twice (select, then remove) drops it');
+    ok(n1===n0-1,'Delete removes the selected opening');
     await p.locator('#recUndo').click();await p.waitForTimeout(200);
     const n2=await p.evaluate(()=>window.__sizeup.Recognize.ops.length);
     ok(n2===n0,'Undo restores the removed opening');
@@ -190,7 +192,7 @@ function startServer(dir,port){return new Promise((res,rej)=>{
     ok(st.src==='classical','falls back to classical when the model cannot be fetched');
     ok(st.n===0,'no ONNX boxes are invented on file://');
     ok(/Finder unavailable|Suggested eave/.test(st.time),'fallback is explained in the timing line');
-    ok(/No openings found/.test(st.msg),'empty-state copy tells the user to add openings');
+    ok(/No openings/.test(st.msg),'empty-state copy tells the user to add openings');
     ok(st.go==='Looks right','Looks right is still the main action');
     ok(st.eave>0&&st.grade>st.eave,'classical eave and grade were placed');
     // tap to add an opening on a 2nd-floor window area
@@ -198,9 +200,14 @@ function startServer(dir,port){return new Promise((res,rej)=>{
       const z=window.__sizeup;const c=z.sceneToClient(z.A.B.W*0.28,z.A.B.H*0.35);
       return c;
     });
+    const beforeAdd=await p.evaluate(()=>window.__sizeup.Recognize.ops.length);
+    await p.mouse.click(tap.x,tap.y);await p.waitForTimeout(200);
+    const noAdd=await p.evaluate(()=>window.__sizeup.Recognize.ops.length);
+    ok(noAdd===beforeAdd,'a tap outside Add mode does not add an opening');
+    await p.locator('#recAdd').click();await p.waitForTimeout(150);
     await p.mouse.click(tap.x,tap.y);await p.waitForTimeout(250);
     const added=await p.evaluate(()=>window.__sizeup.Recognize.ops.length);
-    ok(added===1,'tap empty glass on the fallback screen adds an opening');
+    ok(added===1,'tap empty glass in Add mode adds an opening');
     await p.locator('#recGo').click();await p.waitForTimeout(250);
     const fire=await p.evaluate(()=>({mode:window.__sizeup.Recognize.mode,n:window.__sizeup.A.photoMarks.openings.length}));
     ok(fire.mode==='fire'&&fire.n===1,'Looks right confirms the hand-marked opening');
