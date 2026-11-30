@@ -196,9 +196,28 @@ body.szrec-sug #stage,body.szrec-find #stage,body.szrec-fire #stage{touch-action
 .recline{position:absolute;left:0;right:0;height:44px;margin-top:-22px;cursor:ns-resize;pointer-events:auto;touch-action:none}
 .recline i{position:absolute;left:0;right:0;top:21px;height:0;border-top:2px dashed #ffb300;box-shadow:0 0 0 .5px rgba(0,0,0,.4)}
 .recline.grade i{border-top-color:#90caf9}
-.recline span{position:absolute;right:8px;left:auto;top:4px;font-size:11px;font-weight:700;color:#ffb300;text-shadow:0 1px 2px #000}
+.recline span{position:absolute;right:42px;left:auto;top:4px;font-size:11px;font-weight:700;color:#ffb300;text-shadow:0 1px 2px #000}
 .recline.grade span{color:#90caf9}
 #recLayer{position:absolute;inset:0;z-index:7;touch-action:none}
+#recLines{z-index:8}
+.recline{pointer-events:none}
+.recline .recknob{position:absolute;right:6px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:16px;
+  background:#ffb300;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 4px rgba(0,0,0,.4);
+  pointer-events:auto;touch-action:none;z-index:9}
+.recline .recknob::before{content:"";position:absolute;left:9px;right:9px;top:11px;height:2px;background:rgba(0,0,0,.4);border-radius:1px;
+  box-shadow:0 5px 0 rgba(0,0,0,.4)}
+.recline .recknob::after{content:"";position:absolute;inset:-10px}
+.recline.grade .recknob{background:#90caf9}
+.recline span{right:42px}
+#recZctl{position:absolute;left:8px;bottom:8px;z-index:9;display:none;flex-direction:row;gap:6px}
+body.szrec-sug #recZctl,body.szrec-fire #recZctl{display:flex}
+body.szrec-add #recZctl{bottom:8px}
+body.szrec-add .recaddhint{bottom:58px}
+#recZctl button{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:10px;border:0;
+  background:rgba(0,0,0,.72);color:#fff;font:700 22px/1 -apple-system,system-ui,sans-serif;
+  display:grid;place-items:center;padding:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#recZctl #recZfit{font-size:12px;letter-spacing:.02em}
+body.szrec-sug,body.szrec-fire,body.szrec-find{overscroll-behavior:none}
 .reco{position:absolute;border:1.8px solid rgba(255,204,0,.92);border-radius:3px;background:rgba(255,204,0,.10);
   box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:auto}
 .reco.door{border-color:rgba(100,210,255,.92);background:rgba(100,210,255,.10)}
@@ -239,15 +258,30 @@ body.szrec-add .reczoom{bottom:54px}
   const zoom=document.createElement('div');zoom.className='reczoom';zoom.id='recZoom';
   const hint=document.createElement('div');hint.className='recaddhint';hint.id='recAddHint';hint.textContent='Draw a box, or tap the glass';
   const loupe=document.createElement('div');loupe.className='recloupe';loupe.id='recLoupe';loupe.innerHTML='<canvas width="128" height="128"></canvas><div class="cross"></div>';
-  if(stageEl){stageEl.appendChild(lines);stageEl.appendChild(layer);stageEl.appendChild(zoom);stageEl.appendChild(hint);stageEl.appendChild(loupe);}
+  const zctl=document.createElement('div');zctl.id='recZctl';zctl.className='reczctl';
+  zctl.innerHTML=`<button type="button" id="recZin" aria-label="Zoom in">+</button>
+      <button type="button" id="recZout" aria-label="Zoom out">−</button>
+      <button type="button" id="recZfit" aria-label="Fit photo in view">Fit</button>`;
+  if(stageEl){stageEl.appendChild(lines);stageEl.appendChild(layer);stageEl.appendChild(zoom);stageEl.appendChild(hint);stageEl.appendChild(zctl);stageEl.appendChild(loupe);}
   $('#recGo').onclick=()=>recPrimary();
+  const recZin=$('#recZin'),recZout=$('#recZout'),recZfit=$('#recZfit');
+  if(recZin)recZin.onclick=e=>{e.preventDefault();e.stopPropagation();recZoomBy(1.25);};
+  if(recZout)recZout.onclick=e=>{e.preventDefault();e.stopPropagation();recZoomBy(1/1.25);};
+  if(recZfit)recZfit.onclick=e=>{e.preventDefault();e.stopPropagation();recFit();};
   layer.addEventListener('pointerdown',recPointerDown);
-  lines.addEventListener('pointerdown',recLineDown);
-  if(stageEl)stageEl.addEventListener('pointerdown',recStagePointerDown,true);
+  lines.addEventListener('pointerdown',recPointerDown);
+  if(stageEl){
+    stageEl.addEventListener('pointerdown',recStagePointerDown,true);
+    stageEl.addEventListener('touchstart',recGuardTouch,{passive:false});
+    stageEl.addEventListener('touchmove',recGuardTouch,{passive:false});
+  }
   addEventListener('pointermove',recPointerMove,{passive:false});
   addEventListener('pointerup',recPointerUp);
   addEventListener('pointercancel',recPointerUp);
-  REC.ui={find,bar,lines,layer,zoom,hint,loupe};
+  addEventListener('gesturestart',recGuardGesture,{passive:false});
+  addEventListener('gesturechange',recGuardGesture,{passive:false});
+  addEventListener('gestureend',recGuardGesture,{passive:false});
+  REC.ui={find,bar,lines,layer,zoom,hint,loupe,zctl};
   recBindTools();
   return REC.ui;
 }
@@ -261,8 +295,8 @@ function recDraw(){
   const ov=$('#ov');if(ov)ov.classList.toggle('rechide',REC.mode==='sug'||REC.mode==='find');
   if(REC.mode==='sug'||REC.mode==='fire'){
     const ey=recLineY(REC.eave),gy=recLineY(REC.grade);
-    ui.lines.innerHTML=`<div class="recline" data-line="eave" style="top:${ey}px"><i></i><span>EAVE</span></div>
-                        <div class="recline grade" data-line="grade" style="top:${gy}px"><i></i><span>GRADE</span></div>`;
+    ui.lines.innerHTML=`<div class="recline" data-line="eave" style="top:${ey}px"><i></i><span>EAVE</span><b class="recknob" data-line="eave" role="slider" aria-label="Move eave line"></b></div>
+                        <div class="recline grade" data-line="grade" style="top:${gy}px"><i></i><span>GRADE</span><b class="recknob" data-line="grade" role="slider" aria-label="Move grade line"></b></div>`;
   }else ui.lines.innerHTML='';
   if(REC.mode!=='sug'&&REC.mode!=='fire'){ui.layer.innerHTML='';recPaintChrome();return;}
   let h='';
@@ -286,6 +320,10 @@ function recPaintChrome(){
   const ui=REC.ui;if(!ui)return;
   const z=REC.zoom||1;
   if(ui.zoom){if(z>1.04&&(REC.mode==='sug'||REC.mode==='fire')){ui.zoom.textContent=z.toFixed(1)+'\u00d7';ui.zoom.classList.add('on');}else ui.zoom.classList.remove('on');}
+  const zin=$('#recZin'),zout=$('#recZout'),zfit=$('#recZfit');
+  if(zin)zin.disabled=z>=REC_ZMAX-0.01;
+  if(zout)zout.disabled=z<=REC_ZMIN+0.01;
+  if(zfit)zfit.disabled=Math.abs(z-1)<0.03;
 }
 
 function recPushUndo(){
@@ -464,7 +502,7 @@ function recLayout(){
 }
 function recSetView(v){
   if(!v)return recResetView();
-  if(v.zoom!=null)REC.zoom=Math.max(1,Math.min(6,+v.zoom));
+  if(v.zoom!=null)REC.zoom=Math.max(REC_ZMIN,Math.min(REC_ZMAX,+v.zoom));
   if(v.cx!=null)REC.cx=+v.cx;if(v.cy!=null)REC.cy=+v.cy;
   if(recActive()){layout();recDraw();recFillMsg();}
 }
@@ -477,7 +515,7 @@ function recKeepUnder(clientX,clientY,scene,zoom0,startMid,newMid){
   const st=$('#stage').getBoundingClientRect();
   const mid={x:newMid.x-st.left,y:newMid.y-st.top};
   const fit=recBaseFit(w,h,fac);
-  REC.zoom=Math.max(1,Math.min(6,zoom0));
+  REC.zoom=Math.max(REC_ZMIN,Math.min(REC_ZMAX,zoom0));
   const sc=fit*REC.zoom;
   REC.cx=scene.x-(mid.x-w/2)/sc;
   REC.cy=scene.y-(mid.y-h/2)/sc;
@@ -530,6 +568,50 @@ REC._pts=new Map();
 function recPtsMid(){const a=[...REC._pts.values()];if(!a.length)return{x:0,y:0};return{x:a.reduce((s,p)=>s+p.x,0)/a.length,y:a.reduce((s,p)=>s+p.y,0)/a.length};}
 function recPtsDist(){const a=[...REC._pts.values()];if(a.length<2)return 0;const dx=a[0].x-a[1].x,dy=a[0].y-a[1].y;return Math.hypot(dx,dy);}
 
+function recGuardTouch(e){
+  if(!recActive())return;
+  const t=e.target;
+  if(t&&t.closest&&(t.closest('#recZctl')||t.closest('.recbar')||t.closest('.recbtn')||t.closest('#recGo')))return;
+  if(!(t&&t.closest&&t.closest('#stage')))return;
+  // Do not cancel a one-finger touchstart: that also kills the tap/click (Add, boxes).
+  // Block two-finger browser zoom and any touchmove scroll on the photo.
+  if(e.type==='touchstart'&&!(e.touches&&e.touches.length>=2))return;
+  e.preventDefault();
+}
+function recGuardGesture(e){if(recActive())e.preventDefault();}
+
+const REC_ZMIN=1,REC_ZMAX=5;
+function recZoomBy(factor){
+  const st=$('#stage').getBoundingClientRect();
+  const mid={x:st.left+st.width/2,y:st.top+st.height/2};
+  const scene=recClientToScene(mid.x,mid.y);
+  recKeepUnder(mid.x,mid.y,scene,(REC.zoom||1)*factor,null,mid);
+  recDraw();recFillMsg();recPaintChrome();
+}
+function recFit(){
+  const V=curView()||A.B,fac=recFacadeBox(V.W,V.H);
+  REC.zoom=REC_ZMIN;REC.cx=(fac.x0+fac.x1)/2;REC.cy=(fac.y0+fac.y1)/2;
+  if(recActive()){layout();recDraw();recFillMsg();recPaintChrome();}
+}
+
+function recLineHit(e){
+  const t=e.target;
+  if(t&&t.closest){const kn=t.closest('.recknob');if(kn&&kn.dataset.line)return kn.dataset.line;}
+  if(REC.add)return null; // in Add mode a tap near the line still adds a box, unless it hits the knob
+  const s=$('#stage')&&$('#stage').getBoundingClientRect();if(!s)return null;
+  if(e.clientX<s.left||e.clientX>s.right||e.clientY<s.top||e.clientY>s.bottom)return null;
+  const ey=s.top+recLineY(REC.eave),gy=s.top+recLineY(REC.grade);
+  const band=24; // 48 CSS px, comfortably over 44 pt
+  const de=Math.abs(e.clientY-ey),dg=Math.abs(e.clientY-gy);
+  if(de<=band&&de<=dg)return 'eave';
+  if(dg<=band)return 'grade';
+  return null;
+}
+function recStartLine(e,key){
+  e.preventDefault();e.stopPropagation();
+  REC.g={kind:'line',key,startY:e.clientY,pushed:false};
+}
+
 function recStagePointerDown(e){
   if(!recActive())return;
   if(e.pointerType==='touch'||e.pointerType==='pen'||e.isPrimary===false||REC._pts.size>=1){
@@ -546,27 +628,36 @@ function recPointerDown(e){
     REC.draft=null;recHideLoupe();
     e.preventDefault();e.stopPropagation();return;
   }
-  if(REC.mode!=='sug')return;
-  const t=e.target;
-  if(t.dataset&&t.dataset.h){e.preventDefault();e.stopPropagation();recStartResize(e,t.dataset.h);return;}
-  const box=t.closest&&t.closest('.reco');
-  const p=recClientToScene(e.clientX,e.clientY);
-  if(box&&!box.classList.contains('draft')){
+  if(REC.mode==='sug'){
+    const t=e.target;
+    if(t.dataset&&t.dataset.h){e.preventDefault();e.stopPropagation();recStartResize(e,t.dataset.h);return;}
+    const box=t.closest&&t.closest('.reco');
+    if(box&&!box.classList.contains('draft')){
+      e.preventDefault();e.stopPropagation();
+      const i=+box.dataset.i;
+      if(REC.add){REC.add=false;document.body.classList.remove('szrec-add');}
+      REC.sel=i;recDraw();recFillTools();recFillMsg();
+      REC.g={kind:'move',i,start:recClientToScene(e.clientX,e.clientY),orig:{...REC.ops[i]},moved:false,pushed:false};
+      return;
+    }
+  }
+  const line=recLineHit(e);
+  if(line){recStartLine(e,line);return;}
+  if(REC.mode==='sug'&&REC.add){
     e.preventDefault();e.stopPropagation();
-    const i=+box.dataset.i;
-    if(REC.add){REC.add=false;document.body.classList.remove('szrec-add');}
-    REC.sel=i;recDraw();recFillTools();recFillMsg();
-    REC.g={kind:'move',i,start:p,orig:{...REC.ops[i]},moved:false,pushed:false};
+    const p=recClientToScene(e.clientX,e.clientY);
+    REC.g={kind:'draw',start:p,from:p,sx:e.clientX,sy:e.clientY};
+    REC.draft={x1:p.x,y1:p.y,x2:p.x,y2:p.y};recDraw();
+    recShowLoupe(e.clientX,e.clientY,p.x,p.y);
     return;
   }
-  if(!REC.add){
-    if(REC.sel>=0){REC.sel=-1;recDraw();recFillTools();recFillMsg();}
-    e.preventDefault();e.stopPropagation();return;
+  if(REC.sel>=0){REC.sel=-1;recDraw();recFillTools();recFillMsg();}
+  if((REC.zoom||1)>REC_ZMIN+0.02){
+    e.preventDefault();e.stopPropagation();
+    REC.g={kind:'pan',sx:e.clientX,sy:e.clientY,cx:REC.cx,cy:REC.cy};
+    return;
   }
   e.preventDefault();e.stopPropagation();
-  REC.g={kind:'draw',start:p,from:p,sx:e.clientX,sy:e.clientY};
-  REC.draft={x1:p.x,y1:p.y,x2:p.x,y2:p.y};recDraw();
-  recShowLoupe(e.clientX,e.clientY,p.x,p.y);
 }
 
 function recStartResize(e,corner){
@@ -579,7 +670,7 @@ function recStartResize(e,corner){
 
 function recPointerMove(e){
   if(REC._pts.has(e.pointerId))REC._pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(REC.g&&REC.g.kind==='pinch'||(REC._pts.size>=2&&recActive())){
+  if((REC.g&&REC.g.kind==='pinch')||(REC._pts.size>=2&&recActive())){
     if(!(REC.g&&REC.g.kind==='pinch')&&REC._pts.size>=2){
       const mid=recPtsMid();
       REC.g={kind:'pinch',zoom0:REC.zoom||1,dist0:Math.max(8,recPtsDist()),scene:recClientToScene(mid.x,mid.y)};
@@ -614,6 +705,19 @@ function recPointerMove(e){
   }else if(REC.g.kind==='draw'){
     REC.draft={x1:REC.g.start.x,y1:REC.g.start.y,x2:p.x,y2:p.y};recDraw();
     recShowLoupe(e.clientX,e.clientY,p.x,p.y);
+  }else if(REC.g.kind==='line'){
+    if(!REC.g.pushed&&Math.abs(e.clientY-REC.g.startY)<3)return;
+    if(!REC.g.pushed){recPushUndo();REC.g.pushed=true;}
+    if(REC.g.key==='eave')REC.eave=Math.round(Math.min(p.y,REC.grade-40));
+    else REC.grade=Math.round(Math.max(p.y,REC.eave+40));
+    recDraw();
+  }else if(REC.g.kind==='pan'){
+    const V=curView()||A.B,w=stage.clientWidth,h=stage.clientHeight,fac=recFacadeBox(V.W,V.H);
+    const fit=recBaseFit(w,h,fac),sc=fit*(REC.zoom||1);
+    REC.cx=REC.g.cx-(e.clientX-REC.g.sx)/sc;
+    REC.cy=REC.g.cy-(e.clientY-REC.g.sy)/sc;
+    recApplyRect(V.W,V.H,w,h,fac);
+    recDraw();
   }
 }
 
@@ -621,7 +725,7 @@ function recPointerUp(e){
   if(REC._pts.has(e.pointerId))REC._pts.delete(e.pointerId);
   if(REC.g&&REC.g.kind==='pinch'){
     if(REC._pts.size<2)REC.g=null;
-    recHideLoupe();return;
+    recHideLoupe();recPaintChrome();recFillMsg();return;
   }
   if(!REC.g){recHideLoupe();return;}
   const g=REC.g;REC.g=null;
@@ -630,21 +734,8 @@ function recPointerUp(e){
     const css=Math.hypot((e.clientX-(g.sx||e.clientX)),(e.clientY-(g.sy||e.clientY)));
     recCommitAdd(p,g.start,css>10?p:null);
   }else{
-    recHideLoupe();recFillMsg();recFillTools();
+    recHideLoupe();recFillMsg();recFillTools();recPaintChrome();
   }
-}
-
-function recLineDown(e){
-  if(REC.mode!=='sug'&&REC.mode!=='fire')return;
-  if(REC._pts.size>=1||e.pointerType==='touch'&&!e.isPrimary)return;
-  const line=e.target.closest&&e.target.closest('[data-line]');if(!line)return;
-  e.preventDefault();e.stopPropagation();
-  recPushUndo();
-  const key=line.dataset.line;
-  REC.g={kind:'line',key};
-  const move=ev=>{if(REC.g&&REC.g.kind==='line'){const p=recClientToScene(ev.clientX,ev.clientY);if(key==='eave')REC.eave=Math.round(Math.min(p.y,REC.grade-40));else REC.grade=Math.round(Math.max(p.y,REC.eave+40));recDraw();}};
-  const up=()=>{if(REC.g&&REC.g.kind==='line')REC.g=null;removeEventListener('pointermove',move);removeEventListener('pointerup',up);};
-  addEventListener('pointermove',move);addEventListener('pointerup',up);
 }
 
 function recSyncChrome(){
@@ -698,5 +789,6 @@ window.__sizeup.Recognize={
   looksRight:recLooksRight,setMode:recSetMode,undo:recUndo,redo:recRedo,clear:recClear,draw:recDraw,loadModel:recLoadModel,
   enterAdd:recEnterAdd,cancelAdd:recCancelAdd,deleteSel:recDeleteSel,setType:recSetType,
   view:recView,setView:recSetView,resetView:recResetView,layout:recLayout,facade:recFacadeBox,missBox:recMissBox,
+  zoomBy:recZoomBy,fit:recFit,ZMIN:REC_ZMIN,ZMAX:REC_ZMAX,lineHit:recLineHit,
   forceClassical(v){REC.forceClassical=!!v;}
 };

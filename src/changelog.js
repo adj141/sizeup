@@ -1,6 +1,9 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.11.30',date:'Nov 30, 2026',title:'Eave, grade and zoom',items:[
+  'You can drag the eave and grade lines by the handle on the right, or anywhere along the dashed line.',
+  'Pinch with two fingers to zoom the photo, slide with two fingers to pan, or use the + / − and Fit buttons. When you are zoomed in, drag with one finger to move the photo.']},
  {v:'2026.11.29',date:'Nov 29, 2026',title:'Easier to mark openings',items:[
   'To add a missed window or door, press Add, then draw a box around the glass or tap it. Pinch the photo to zoom and slide with two fingers to pan. A second tap no longer deletes a mark — press Delete, or use Undo and Redo.',
   'Check openings now opens zoomed in on the house, with larger handles, so a missed opening is easier to mark and adjust. Drag a corner or the box itself to fix the outline.']},
