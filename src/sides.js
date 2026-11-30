@@ -29,9 +29,15 @@ function sideLive(side){const S=A.S,v=M.openingVis(S);const os=A.B.openings.filt
   if(sm.length){const d=v[sm[0].id];parts.push(`${M.VOLN[d.vol]} ${d.col} smoke from ${sm.map(o=>o.name+(v[o.id].state==='closed'?', around the gaps':'')).join(', ')}`);}
   if(e&&e.rate>.02)parts.push('Smoke at the eaves');if(!parts.length)parts.push(os.length?'Nothing showing from this side right now.':'No openings marked on this side.');return'From here: '+parts.join(' · ')+'.';}
 $('#sideTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-side]');if(b)setSide(b.dataset.side);});
-{let t0=null;stage.addEventListener('touchstart',e=>{if(e.touches.length===1)t0={x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()};},{passive:true});
+{let t0=null;stage.addEventListener('touchstart',e=>{
+  // A second finger is a pinch, not a side swipe — drop any pending one-finger start.
+  if(e.touches.length>=2){t0=null;return;}
+  if(e.touches.length===1)t0={x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()};},{passive:true});
  stage.addEventListener('touchend',e=>{if(!t0||!A.B||A.screen<2)return;const t=e.changedTouches[0];const dx=t.clientX-t0.x,dy=t.clientY-t0.y;const ok=Math.abs(dx)>60&&Math.abs(dy)<45&&performance.now()-t0.t<700;t0=null;
-   if(!ok)return;const i=SIDE_ORDER.indexOf(A.side);setSide(SIDE_ORDER[(i+(dx<0?1:3))%4]);},{passive:true});}
+   if(!ok)return;
+   // Check openings uses pinch/pan on the photo; don't steal that as a 360 side change.
+   if(typeof recActive==='function'&&recActive())return;
+   const i=SIDE_ORDER.indexOf(A.side);setSide(SIDE_ORDER[(i+(dx<0?1:3))%4]);},{passive:true});}
 /* ---------- builder marks on the viewed side (step 2 only) ---------- */
 function drawFeatures(c,V,side,U){for(const f of (A.B.features||[]).filter(f=>f.side===side&&f.w)){const col=FEAT_COL[f.type]||'#fff';c.setLineDash([6*U,5*U]);c.lineWidth=Math.max(2*U,2);c.strokeStyle=col;c.strokeRect(f.x-f.w/2,f.y-f.h/2,f.w,f.h);c.setLineDash([]);
   c.font=`700 ${Math.round(15*U)}px sans-serif`;const t=(FEATS[f.type]||f.type).toUpperCase();const tw=c.measureText(t).width;const ty=Math.max(16*U,f.y-f.h/2-6*U);c.fillStyle='rgba(0,0,0,.65)';c.fillRect(f.x-f.w/2,ty-15*U,tw+10*U,19*U);c.fillStyle=col;c.fillText(t,f.x-f.w/2+5*U,ty);}}

@@ -246,6 +246,121 @@ async function twoFingerPan(cdp,x,y,dx,dy,steps=5){
     await p.close();
   }
 
+  const SAMPLES=['house.jpg','mixed.jpg','house-b.jpg','house-c.jpg','house-d.jpg'];
+  // Measured glass/door/garage centers on house.jpg (image pixels); boxes must cover these.
+  const HOUSE_GLASS=[
+    {type:'window',x:348,y:192},{type:'window',x:449,y:192},
+    {type:'window',x:566,y:193},{type:'window',x:728,y:196},
+    {type:'door',x:560,y:360},{type:'garage',x:881,y:394}
+  ];
+  async function bootFile(name){
+    const p=await br.newPage(VP);
+    p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+    await p.goto(URL,{waitUntil:'domcontentloaded',timeout:60000});
+    await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready,{timeout:30000});
+    await p.locator('#fileUpload').setInputFiles(path.join(ROOT,'assets',name));
+    await p.waitForFunction(()=>window.__sizeup.Recognize&&window.__sizeup.Recognize.mode==='sug',{timeout:30000});
+    await p.waitForTimeout(200);
+    return p;
+  }
+  async function overlayDelta(p){
+    return p.evaluate(()=>{
+      const z=window.__sizeup,R=z.Recognize,stage=document.querySelector('#stage').getBoundingClientRect();
+      return R.ops.map((o,i)=>{
+        const a=z.sceneToClient(o.x-o.w/2,o.y-o.h/2),b=z.sceneToClient(o.x+o.w/2,o.y+o.h/2);
+        const el=document.querySelector('#recLayer .reco[data-i="'+i+'"]');
+        const r=el&&el.getBoundingClientRect();
+        return {type:o.type,
+          dL:r?((r.left-stage.left)-(a.x-stage.left)):999,
+          dT:r?((r.top-stage.top)-(a.y-stage.top)):999,
+          dW:r?(r.width-(b.x-a.x)):999,
+          dH:r?(r.height-(b.y-a.y)):999,
+          on:!!r};
+      });
+    });
+  }
+  async function glassHits(p,pts){
+    return p.evaluate(pts=>{
+      const z=window.__sizeup,R=z.Recognize,stage=document.querySelector('#stage').getBoundingClientRect();
+      return pts.map(pt=>{
+        const c=z.sceneToClient(pt.x,pt.y);
+        const boxes=[...document.querySelectorAll('#recLayer .reco')].map(el=>{
+          const r=el.getBoundingClientRect();
+          return {type:[...el.classList].find(k=>k==='window'||k==='door'||k==='garage'),
+            l:r.left,t:r.top,r:r.right,b:r.bottom};
+        });
+        const hit=boxes.find(b=>b.type===pt.type&&c.x>=b.l-1&&c.x<=b.r+1&&c.y>=b.t-1&&c.y<=b.b+1);
+        const vis=c.x>=stage.left-2&&c.x<=stage.right+2&&c.y>=stage.top-2&&c.y<=stage.bottom+2;
+        return {type:pt.type,x:pt.x,y:pt.y,vis,hit:!!hit,cx:c.x,cy:c.y};
+      });
+    },pts);
+  }
+
+  sec('alignment: overlays stay on the glass at fit and when zoomed');
+  {
+    const p=await bootFile('house.jpg');
+    const d0=await overlayDelta(p);
+    ok(d0.length>=5,'house.jpg produced opening boxes');
+    ok(d0.every(d=>d.on&&Math.abs(d.dL)<2&&Math.abs(d.dT)<2&&Math.abs(d.dW)<2&&Math.abs(d.dH)<2),
+      'default view: each box matches the photo coordinate mapping (max dT '+Math.max(...d0.map(d=>Math.abs(d.dT))).toFixed(1)+')');
+    const g0=await glassHits(p,HOUSE_GLASS);
+    const g0vis=g0.filter(g=>g.vis);
+    ok(g0vis.length>=4,'known second-floor windows / door / garage are on screen at the default crop');
+    ok(g0vis.every(g=>g.hit),'known glass centers sit inside the matching overlay boxes at the default crop');
+
+    await p.evaluate(()=>window.__sizeup.Recognize.fit());
+    await p.waitForTimeout(80);
+    const d1=await overlayDelta(p);
+    ok(d1.every(d=>d.on&&Math.abs(d.dL)<2&&Math.abs(d.dT)<2&&Math.abs(d.dW)<2&&Math.abs(d.dH)<2),'Fit: boxes still match the photo mapping');
+    const g1=await glassHits(p,HOUSE_GLASS);
+    ok(g1.every(g=>g.hit),'Fit: every known glass center is inside its overlay box');
+
+    await p.evaluate(()=>window.__sizeup.Recognize.setView({zoom:2.4}));
+    await p.waitForTimeout(80);
+    const d2=await overlayDelta(p);
+    ok(d2.every(d=>d.on&&Math.abs(d.dL)<2&&Math.abs(d.dT)<2&&Math.abs(d.dW)<2&&Math.abs(d.dH)<2),'zoomed: boxes still match the photo mapping');
+    const g2=await glassHits(p,HOUSE_GLASS);
+    const g2vis=g2.filter(g=>g.vis);
+    ok(g2vis.length>=1&&g2vis.every(g=>g.hit),'zoomed: visible known glass centers stay inside their boxes');
+    await p.close();
+  }
+
+  sec('alignment: boxes track the photo on all 5 sample houses');
+  {
+    for(const name of SAMPLES){
+      const p=await bootFile(name);
+      const d0=await overlayDelta(p);
+      const nWin=d0.filter(d=>d.type==='window').length;
+      ok(nWin>=1,name+': found at least one window');
+      ok(d0.every(d=>d.on&&Math.abs(d.dL)<2&&Math.abs(d.dT)<2),name+': default crop overlays match the photo mapping');
+      await p.evaluate(()=>window.__sizeup.Recognize.fit());
+      await p.waitForTimeout(80);
+      const d1=await overlayDelta(p);
+      ok(d1.every(d=>d.on&&Math.abs(d.dL)<2&&Math.abs(d.dT)<2),name+': Fit overlays match the photo mapping');
+      await p.close();
+    }
+  }
+
+  sec('Looks right is full width, aligned with the Add row, inside the viewport');
+  {
+    const p=await bootFile('house.jpg');
+    const st=await p.evaluate(()=>{
+      const go=document.querySelector('#recGo').getBoundingClientRect();
+      const tools=document.querySelector('#recTools').getBoundingClientRect();
+      const add=document.querySelector('#recAdd').getBoundingClientRect();
+      return {go:{l:go.left,r:go.right,w:go.width,t:go.top},
+        tools:{l:tools.left,r:tools.right,w:tools.width},
+        add:{l:add.left,t:add.top},
+        vw:window.innerWidth,vh:window.innerHeight};
+    });
+    ok(Math.abs(st.go.l-st.tools.l)<2,'Looks right left edge matches the Add row (go '+st.go.l.toFixed(1)+', tools '+st.tools.l.toFixed(1)+')');
+    ok(Math.abs(st.go.r-st.tools.r)<2,'Looks right right edge matches the Add row (go '+st.go.r.toFixed(1)+', tools '+st.tools.r.toFixed(1)+')');
+    ok(st.go.l>=0&&st.go.r<=st.vw+0.5,'Looks right stays inside the viewport (right '+st.go.r.toFixed(1)+' of '+st.vw+')');
+    ok(st.go.t>st.add.t,'Looks right sits below the Add row');
+    ok(Math.abs(st.go.l-st.add.l)<2,'Looks right left edge matches the + Add button');
+    await p.close();
+  }
+
   await br.close();
   srv.close();
   console.log(`PASS ${pass}  FAIL ${fail}`);

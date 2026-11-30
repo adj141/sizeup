@@ -160,7 +160,7 @@ function recEnsureUI(){
 body.szrec-find .recfind{display:flex}
 .recspin{width:22px;height:22px;border:2.5px solid rgba(255,255,255,.25);border-top-color:#64d2ff;border-radius:50%;animation:recsp .8s linear infinite;flex:none}
 @keyframes recsp{to{transform:rotate(360deg)}}
-.recbar{display:none;padding:8px 16px 12px;gap:8px;flex-direction:column}
+.recbar{display:none;padding:8px max(16px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));gap:8px;flex-direction:column}
 body.szrec-sug .recbar,body.szrec-fire .recbar{display:flex}
 body.szrec-sug #markCtl,body.szrec-sug #storiesCtl,body.szrec-sug #markRow,
 body.szrec-find #markCtl,body.szrec-find #storiesCtl,body.szrec-find #markRow,
@@ -190,7 +190,7 @@ body.szrec-sug #stage,body.szrec-find #stage,body.szrec-fire #stage{touch-action
 .recseg button.on{background:#ffcc00;color:#000}
 .recseg.door button.on{background:#64d2ff}
 .recseg.garage button.on{background:#bf5af2;color:#fff}
-.recrow .cta,#recGo{flex:none;width:100%}
+.recrow .cta,#recGo{flex:none;width:100%;margin:0}
 .recnote{font-size:11px;color:var(--sec);text-align:center;padding:2px 0 0;background:none;border:0;width:100%;min-height:24px}
 .reclines{position:absolute;inset:0;z-index:6;pointer-events:none}
 .recline{position:absolute;left:0;right:0;height:44px;margin-top:-22px;cursor:ns-resize;pointer-events:auto;touch-action:none}
@@ -498,6 +498,9 @@ function recLayout(){
   for(const c of [cv,ov]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
   if(REC.cx==null)recSeedZoom(w,h,fac);
   recApplyRect(W,H,w,h,fac);
+  // Overlays are DOM, not redrawn by the WebGL frame loop. Keep them in sync
+  // whenever layout changes the photo's rect (stage height, facade crop, resize).
+  if(REC.ui)recDraw();
   return true;
 }
 function recSetView(v){
@@ -774,7 +777,7 @@ async function recAfterUpload(){
   recApplyMarks();
   A.photoMarks.eave=REC.eave;A.photoMarks.grade=REC.grade;A.photoMarks.openings=[];
   A.B=photoBuilding(A.B.W,A.B.H,A.photoMarks);buildRoomSel();A.S=null;setTexture();
-  recSetMode('sug');layout();syncUI();
+  recSetMode('sug');layout();recDraw();syncUI();
   if(recDoneResolve)recDoneResolve(REC);
 }
 
