@@ -617,7 +617,7 @@ REC._touching=false;
 REC._fingers=0;
 
 function recResetInput(){
-  REC._touching=false;REC._fingers=0;
+  REC._touching=false;REC._fingers=0;REC._originTap=null;
   if(REC._mice)REC._mice.clear();
   REC.g=null;REC.draft=null;recHideLoupe();
 }
@@ -641,6 +641,7 @@ function recEvt(x,y,target,src){
 
 function recStartPinch(pts){
   const mid=recMid(pts);
+  REC._originTap=null;
   REC.g={kind:'pinch',zoom0:REC.zoom||1,dist0:Math.max(8,recDist(pts)),scene:recClientToScene(mid.x,mid.y)};
   REC.draft=null;recHideLoupe();
 }
@@ -656,7 +657,7 @@ function recEndPinch(pts){
   if(pts&&pts.length>=2){recMovePinch(pts);return;}
   // One finger still down and we are zoomed: hand off to pan. Do not snap the photo.
   if(pts&&pts.length===1&&(REC.zoom||1)>REC_ZMIN+0.02){
-    REC.g={kind:'pan',sx:pts[0].x,sy:pts[0].y,cx:REC.cx,cy:REC.cy};
+    REC.g={kind:'pan',sx:pts[0].x,sy:pts[0].y,cx:REC.cx,cy:REC.cy,moved:false};
   }else{
     REC.g=null;
   }
@@ -731,11 +732,17 @@ function recBeginOne(e){
   }
   if(REC.sel>=0){REC.sel=-1;recDraw();recFillTools();recFillMsg();}
   if((REC.zoom||1)>REC_ZMIN+0.02){
-    e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();
-    REC.g={kind:'pan',sx:e.clientX,sy:e.clientY,cx:REC.cx,cy:REC.cy};
+    // In Fire origin, a short tap must still set the room. Do not preventDefault
+    // on touchstart — that suppresses the canvas click on iOS Safari. Become a
+    // real pan only after the finger moves (see recMoveOne / recOnTouchMove).
+    if(REC.mode!=='fire'){e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();}
+    else REC._originTap={x:e.clientX,y:e.clientY};
+    REC.g={kind:'pan',sx:e.clientX,sy:e.clientY,cx:REC.cx,cy:REC.cy,moved:false};
     return;
   }
-  e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();
+  // A clean tap in Fire origin must reach #cv's click -> onTap.
+  if(REC.mode!=='fire'){e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();}
+  else REC._originTap={x:e.clientX,y:e.clientY};
 }
 
 function recMoveOne(e){
@@ -768,6 +775,9 @@ function recMoveOne(e){
     else REC.grade=Math.round(Math.max(p.y,REC.eave+40));
     recDraw();
   }else if(REC.g.kind==='pan'){
+    const ddx=e.clientX-REC.g.sx,ddy=e.clientY-REC.g.sy;
+    if(!REC.g.moved&&Math.hypot(ddx,ddy)<8)return;
+    REC.g.moved=true;REC._originTap=null;
     const V=curView()||A.B,w=stage.clientWidth,h=stage.clientHeight,fac=recFacadeBox(V.W,V.H);
     const fit=recBaseFit(w,h,fac),sc=fit*(REC.zoom||1);
     if(!isFinite(sc)||sc<=0||!isFinite(V.W)||!isFinite(V.H))return;
@@ -778,15 +788,33 @@ function recMoveOne(e){
   }
 }
 
+function recCommitOrigin(clientX,clientY){
+  if(REC.mode!=='fire'||A.screen!==2)return;
+  const el=$('#cv');if(!el||typeof onTap!=='function')return;
+  const r=el.getBoundingClientRect();
+  onTap(clientX-r.left,clientY-r.top);
+}
+function recMaybeOrigin(e){
+  const t=REC._originTap;REC._originTap=null;
+  if(!t||REC.mode!=='fire')return;
+  recCommitOrigin((e&&isFinite(e.clientX))?e.clientX:t.x,(e&&isFinite(e.clientY))?e.clientY:t.y);
+}
 function recEndOne(e){
   if(REC.g&&REC.g.kind==='pinch'){recEndPinch(null);return;}
-  if(!REC.g){recHideLoupe();return;}
+  if(!REC.g){
+    recHideLoupe();
+    recMaybeOrigin(e);
+    return;
+  }
   const g=REC.g;REC.g=null;
   if(g.kind==='draw'){
     const p=recClientToScene(e.clientX,e.clientY);
     const css=Math.hypot((e.clientX-(g.sx||e.clientX)),(e.clientY-(g.sy||e.clientY)));
     recCommitAdd(p,g.start,css>10?p:null);
+  }else if(g.kind==='pan'&&!g.moved){
+    recMaybeOrigin(e);
   }else{
+    REC._originTap=null;
     recHideLoupe();recFillMsg();recFillTools();recPaintChrome();
   }
 }
@@ -818,9 +846,11 @@ function recOnTouchMove(e){
   }
   if(recUiIgnore(e.target)&&!REC.g)return;
   if(REC.g){
-    e.preventDefault();
     const t=pts[0];if(!t)return;
     recMoveOne(recEvt(t.x,t.y,e.target,e));
+    // A still-stationary Fire-origin tap must not cancel the click.
+    if(REC.g&&REC.g.kind==='pan'&&!REC.g.moved)return;
+    e.preventDefault();
   }
 }
 function recOnTouchEnd(e){

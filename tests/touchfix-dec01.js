@@ -109,6 +109,55 @@ function firePointer(p, steps){
   async function runFor(br, name, hasCdp){
     const tag = (m)=>name+': '+m;
 
+    async function realTap(p,cdp,x,y){
+      if(cdp){
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:11,radiusX:8,radiusY:8,force:1}]});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      }else{
+        await p.touchscreen.tap(x,y);
+      }
+    }
+    async function originSpot(p){
+      return p.evaluate(()=>{
+        const z=window.__sizeup;
+        const stage=document.querySelector('#stage').getBoundingClientRect();
+        const x0=stage.left+20,x1=Math.min(stage.right,390)-20;
+        const y0=stage.top+40,y1=Math.min(stage.bottom,844)-90;
+        const blocked=(x,y)=>{
+          const el=document.elementFromPoint(x,y);
+          return !!(el&&el.closest&&(el.closest('#recZctl')||el.closest('#sideTabs')||el.closest('.recknob')||el.closest('.recbar')||el.closest('#recGo')));
+        };
+        const openings=(z.A.B.openings||[]).filter(o=>!o.hidden);
+        for(const o of openings){
+          const c=z.sceneToClient(o.x,o.y);
+          if(c.x>x0&&c.x<x1&&c.y>y0&&c.y<y1&&!blocked(c.x,c.y))return {x:c.x,y:c.y,via:'opening',zone:o.zone};
+        }
+        for(let y=y0;y<y1;y+=16)for(let x=x0;x<x1;x+=16){
+          if(blocked(x,y))continue;
+          return {x,y,via:'scan'};
+        }
+        return null;
+      });
+    }
+    async function originState(p){
+      return p.evaluate(()=>{
+        const A=window.__sizeup.A;
+        const room=(A.B.zones||[]).find(q=>q.id===((A.scn||{}).origin));
+        const toDial=document.querySelector('#toDial');
+        const recGo=document.querySelector('#recGo');
+        const title=(document.querySelector('#s2 h1.large')||{}).textContent;
+        const h1=(document.querySelector('#s3 h1.large')||document.querySelector('#s3 h1')||{}).textContent;
+        return {
+          mode:window.__sizeup.Recognize&&window.__sizeup.Recognize.mode,
+          screen:A.screen,originSet:!!A.originSet,origin:A.scn&&A.scn.origin,
+          room:room&&room.name,pt:A.originPt&&{x:A.originPt.x,y:A.originPt.y,side:A.originPt.side},
+          toDialOn:!!(toDial&&!toDial.disabled),
+          recGo:recGo&&recGo.textContent,title,s3:h1
+        };
+      });
+    }
+
+
     sec(name+' chrome: badge, tabs, +/−/Fit hit targets');
     {
       const p=await boot(br);
@@ -511,6 +560,123 @@ function firePointer(p, steps){
       ok(Math.abs(pan.end.cx-pan.mid.cx)<0.5&&Math.abs(pan.end.cy-pan.mid.cy)<0.5,tag('pan does not jump on finger lift'));
       ok(Math.abs(pan.end.zoom-pan.before.zoom)<0.01,tag('pan does not change zoom'));
       ok(pan.state.pts===0&&!pan.state.g,tag('idle after pan'));
+      await p.close();
+    }
+
+
+    sec(name+' Fire origin: Check openings -> Looks right -> real touch sets the fire room');
+    {
+      const p=await boot(br);
+      const cdp=hasCdp?await p.context().newCDPSession(p):null;
+      await p.click('#recGo');
+      await p.waitForTimeout(200);
+      const pre=await originState(p);
+      ok(pre.mode==='fire'&&/Fire origin/i.test(pre.title||''),tag('Looks right opens Fire origin (mode='+pre.mode+', title='+pre.title+')'));
+      ok(!pre.originSet&&!pre.toDialOn,tag('fire room is not set yet; Continue is disabled'));
+      await p.evaluate(()=>window.__sizeup.Recognize.fit&&window.__sizeup.Recognize.fit());
+      await p.waitForTimeout(80);
+      const spot=await originSpot(p);
+      ok(!!spot,tag('found a room on the photo to tap at fit'));
+      if(spot)await realTap(p,cdp,spot.x,spot.y);
+      await p.waitForTimeout(120);
+      const after=await originState(p);
+      ok(after.originSet,tag('a real touch at fit sets the fire origin (originSet='+after.originSet+', origin='+after.origin+')'));
+      ok(!!after.origin,tag('a fire room is selected ('+(after.room||after.origin)+')'));
+      ok(!!after.pt,tag('the origin marker is stored at the tap'));
+      ok(after.toDialOn,tag('Continue / to Conditions is enabled after the tap'));
+      await p.click('#recGo');
+      await p.waitForTimeout(200);
+      const cond=await originState(p);
+      ok(cond.screen===3,tag('Continue proceeds to Conditions (screen='+cond.screen+')'));
+      await p.close();
+    }
+
+    sec(name+' Fire origin: tap still works when zoomed; pinch and pan still work');
+    {
+      const p=await boot(br);
+      const cdp=hasCdp?await p.context().newCDPSession(p):null;
+      await p.click('#recGo');
+      await p.waitForTimeout(200);
+      await p.evaluate(()=>window.__sizeup.Recognize.setView({zoom:2.3}));
+      await p.waitForTimeout(100);
+      const z0=await p.evaluate(()=>window.__sizeup.Recognize.view().zoom);
+      ok(z0>1.5,tag('Fire origin is zoomed (z='+z0+')'));
+      const pre=await originState(p);
+      ok(!pre.originSet,tag('origin not set before the zoomed tap'));
+      const spot=await originSpot(p);
+      ok(!!spot,tag('found a room on the zoomed photo'));
+      if(spot)await realTap(p,cdp,spot.x,spot.y);
+      await p.waitForTimeout(120);
+      const after=await originState(p);
+      ok(after.originSet&&after.origin,tag('zoomed tap sets the fire room ('+(after.room||after.origin)+')'));
+      ok(after.toDialOn,tag('Continue is enabled after the zoomed tap'));
+      const zAfterTap=await p.evaluate(()=>window.__sizeup.Recognize.view().zoom);
+      ok(Math.abs(zAfterTap-z0)<0.05,tag('setting the origin does not change zoom'));
+
+      // pinch still works when zoomed in fire mode
+      const mid=await p.evaluate(()=>{
+        const s=document.querySelector('#stage').getBoundingClientRect();
+        return {x:s.left+s.width/2,y:s.top+s.height*0.45};
+      });
+      if(cdp){
+        const pts=d=>[{x:mid.x-d/2,y:mid.y,id:1,radiusX:8,radiusY:8,force:1},{x:mid.x+d/2,y:mid.y,id:2,radiusX:8,radiusY:8,force:1}];
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pts(80)});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pts(140)});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      }else{
+        await p.evaluate(({x,y})=>window.__szTouch.pinch(x,y,80,140,5),mid);
+      }
+      await p.waitForTimeout(80);
+      const zPinch=await p.evaluate(()=>window.__sizeup.Recognize.view().zoom);
+      ok(zPinch>zAfterTap+0.1,tag('two-finger pinch still zooms on Fire origin ('+zAfterTap+' → '+zPinch+')'));
+      const originHeld=await originState(p);
+      ok(originHeld.originSet&&originHeld.origin===after.origin,tag('pinch does not clear the fire room'));
+
+      // one-finger pan when zoomed
+      const pan=await p.evaluate(()=>{
+        const s=document.querySelector('#stage').getBoundingClientRect();
+        let x=s.left+s.width*0.55,y=s.top+s.height*0.6;
+        const before=window.__sizeup.Recognize.view();
+        const T=window.__szTouch;
+        T.fire('touchstart',[{id:4,x,y}],[{id:4,x,y}]);
+        T.fire('touchmove',[{id:4,x:x+36,y:y+20}]);
+        const mid=window.__sizeup.Recognize.view();
+        T.fire('touchend',[],[{id:4,x:x+36,y:y+20}]);
+        const end=window.__sizeup.Recognize.view();
+        const sc=before.rect.w/(window.__sizeup.A.B.W);
+        return {before,mid,end,sc,expectCx:before.cx-36/sc};
+      });
+      ok(Math.abs(pan.mid.cx-pan.expectCx)<8,tag('one-finger pan still moves the zoomed Fire origin photo'));
+      ok(Math.abs(pan.end.zoom-pan.mid.zoom)<0.05,tag('pan does not change zoom on Fire origin'));
+      await p.close();
+    }
+
+    sec(name+' sample building: tap where the fire starts');
+    {
+      const p=await br.newPage(VP);
+      p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+      await p.goto(URL,{waitUntil:'domcontentloaded',timeout:60000});
+      await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready,{timeout:30000});
+      await p.locator('.sample[data-sample="house"]').click();
+      await p.evaluate(()=>{const z=window.__sizeup;z.A.maxScreen=Math.max(z.A.maxScreen,2);z.show(2);});
+      await p.waitForTimeout(250);
+      const pre=await originState(p);
+      ok((pre.title||'').match(/Fire origin/i)||pre.screen===2,tag('sample house is on Fire origin (title='+pre.title+')'));
+      ok(!pre.mode,tag('sample house does not enter Check openings'));
+      ok(!pre.originSet,tag('sample house fire room is not set yet'));
+      const spot=await originSpot(p);
+      ok(!!spot,tag('found a room on the sample house photo'));
+      const cdp=hasCdp?await p.context().newCDPSession(p):null;
+      if(spot)await realTap(p,cdp,spot.x,spot.y);
+      await p.waitForTimeout(150);
+      const after=await originState(p);
+      ok(after.originSet&&after.origin,tag('a real touch on the sample house sets the fire room ('+(after.room||after.origin)+')'));
+      ok(!!after.pt,tag('sample house origin marker is stored'));
+      ok(after.toDialOn,tag('sample house can proceed to Conditions'));
+      await p.click('#toDial');
+      await p.waitForTimeout(200);
+      const cond=await originState(p);
+      ok(cond.screen===3,tag('sample house proceeds to Conditions (screen='+cond.screen+')'));
       await p.close();
     }
 

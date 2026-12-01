@@ -1,6 +1,8 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.12.01.2',date:'Dec 1, 2026',title:'Tap where the fire starts',items:[
+  'After you press Looks right, you can tap the photo to pick the room where the fire starts, including when you are zoomed in.']},
  {v:'2026.12.01',date:'Dec 1, 2026',title:'Taps and zoom on iPhone',items:[
   'Tapping a window, the + / − / Fit buttons, or Add now works the first time, even after you pinch to zoom.',
   'Pinch-zoom and one-finger drag stay under your fingers and no longer jump or get stuck when you lift a finger.',
