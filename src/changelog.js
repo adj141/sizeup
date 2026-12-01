@@ -1,6 +1,10 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.12.01',date:'Dec 1, 2026',title:'Taps and zoom on iPhone',items:[
+  'Tapping a window, the + / − / Fit buttons, or Add now works the first time, even after you pinch to zoom.',
+  'Pinch-zoom and one-finger drag stay under your fingers and no longer jump or get stuck when you lift a finger.',
+  'The zoom readout no longer covers the grade handle, and the A–D side tabs stay tappable while you check openings.']},
  {v:'2026.11.30',date:'Nov 30, 2026',title:'Eave, grade and zoom',items:[
   'You can drag the eave and grade lines by the handle on the right, or anywhere along the dashed line.',
   'Pinch with two fingers to zoom the photo, slide with two fingers to pan, or use the + / − and Fit buttons. When you are zoomed in, drag with one finger to move the photo.',

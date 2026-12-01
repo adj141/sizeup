@@ -92,7 +92,9 @@ async function twoFingerPan(cdp,x,y,dx,dy,steps=5){
         zinH:zin&&zin.getBoundingClientRect().height,
         zoutH:zout&&zout.getBoundingClientRect().height,
         zfitH:zfit&&zfit.getBoundingClientRect().height,
-        stageTA:getComputedStyle(document.querySelector('#stage')).touchAction
+        layerTA:getComputedStyle(document.querySelector('#recLayer')).touchAction,
+        linesTA:getComputedStyle(document.querySelector('#recLines')).touchAction,
+        zctlTA:getComputedStyle(document.querySelector('#recZctl')).touchAction
       };
     });
     ok(st.knob,'eave and grade have a visible grab knob');
@@ -101,7 +103,8 @@ async function twoFingerPan(cdp,x,y,dx,dy,steps=5){
     ok(/recknob|recline/.test(String(st.hitKnob)),'elementFromPoint on the eave knob hits the knob, not the recLayer ('+st.hitKnob+')');
     ok(st.zin&&st.zout&&st.zfit,'+ / − / Fit zoom buttons are on the screen');
     ok(st.zinH>=44&&st.zoutH>=44&&st.zfitH>=44,'zoom buttons are at least 44 pt');
-    ok(st.stageTA==='none','stage has touch-action:none so the page does not steal the pinch');
+    ok(st.layerTA==='none'&&st.linesTA==='none','photo overlays have touch-action:none so the page does not steal the pinch');
+    ok(st.zctlTA!=='none','+/−/Fit keep a non-none touch-action so taps stay responsive');
     await p.close();
   }
 
@@ -127,7 +130,15 @@ async function twoFingerPan(cdp,x,y,dx,dy,steps=5){
     const e2=await p.evaluate(()=>window.__sizeup.Recognize.REC.eave);
     const mid=await p.evaluate(()=>{
       const r=document.querySelector('.recline[data-line=eave]').getBoundingClientRect();
-      return {x:r.x+r.width*0.35,y:r.y+r.height/2};
+      const tabs=document.querySelector('#sideTabs')&&document.querySelector('#sideTabs').getBoundingClientRect();
+      const y=r.y+r.height/2;
+      // pick a point on the 44pt band that is not under the A–D tabs
+      let x=r.x+24;
+      if(tabs){
+        if(x>=tabs.left-8&&x<=tabs.right+8)x=tabs.left-16;
+        if(x<r.x+8)x=tabs.right+16;
+      }
+      return {x,y};
     });
     await touchDrag(cdp,mid.x,mid.y,mid.x,mid.y+46);
     await p.waitForTimeout(80);

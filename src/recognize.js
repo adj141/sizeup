@@ -173,7 +173,11 @@ body.szrec-sug #ventFab,body.szrec-find #ventFab,body.szrec-fire #ventFab,
 body.szrec-sug .sinfo,body.szrec-find .sinfo,body.szrec-fire .sinfo{display:none!important}
 body.szrec-sug #toDial,body.szrec-find #toDial{visibility:hidden;position:absolute}
 body.szrec-fire #toDial{visibility:hidden}
-body.szrec-sug #stage,body.szrec-find #stage,body.szrec-fire #stage{touch-action:none}
+body.szrec-sug #recLayer,body.szrec-find #recLayer,body.szrec-fire #recLayer,
+body.szrec-sug #recLines,body.szrec-find #recLines,body.szrec-fire #recLines{touch-action:none}
+body.szrec-sug #sideTabs,body.szrec-find #sideTabs,body.szrec-fire #sideTabs{z-index:10;touch-action:manipulation}
+body.szrec-sug #recZctl,body.szrec-find #recZctl,body.szrec-fire #recZctl,
+#recZctl button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .recstat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:18px}
 .recstat b,#recMsg{font-size:15px;font-weight:600;color:#fff;text-align:left;line-height:1.3;flex:1}
 .rectime,#recTime{font-size:12px;color:var(--sec);white-space:nowrap;text-align:right;flex:none}
@@ -203,13 +207,13 @@ body.szrec-sug #stage,body.szrec-find #stage,body.szrec-fire #stage{touch-action
 .recline{pointer-events:none}
 .recline .recknob{position:absolute;right:6px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:16px;
   background:#ffb300;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 4px rgba(0,0,0,.4);
-  pointer-events:auto;touch-action:none;z-index:9}
+  pointer-events:auto;touch-action:none;z-index:12}
 .recline .recknob::before{content:"";position:absolute;left:9px;right:9px;top:11px;height:2px;background:rgba(0,0,0,.4);border-radius:1px;
   box-shadow:0 5px 0 rgba(0,0,0,.4)}
 .recline .recknob::after{content:"";position:absolute;inset:-10px}
 .recline.grade .recknob{background:#90caf9}
 .recline span{right:42px}
-#recZctl{position:absolute;left:8px;bottom:8px;z-index:9;display:none;flex-direction:row;gap:6px}
+#recZctl{position:absolute;left:8px;bottom:8px;z-index:12;display:none;flex-direction:row;gap:6px}
 body.szrec-sug #recZctl,body.szrec-fire #recZctl{display:flex}
 body.szrec-add #recZctl{bottom:8px}
 body.szrec-add .recaddhint{bottom:58px}
@@ -230,11 +234,11 @@ body.szrec-sug,body.szrec-fire,body.szrec-find{overscroll-behavior:none}
 .reco .h::after{content:"";position:absolute;inset:-11px}
 .reco .h.tl{left:-11px;top:-11px;cursor:nwse-resize}.reco .h.tr{right:-11px;top:-11px;cursor:nesw-resize}
 .reco .h.bl{left:-11px;bottom:-11px;cursor:nesw-resize}.reco .h.br{right:-11px;bottom:-11px;cursor:nwse-resize}
-.reczoom{position:absolute;right:10px;bottom:10px;z-index:8;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:600;padding:5px 9px;border-radius:12px;pointer-events:none;display:none}
+.reczoom{position:absolute;left:8px;right:auto;bottom:58px;z-index:11;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:600;padding:5px 9px;border-radius:12px;pointer-events:none;display:none}
 .reczoom.on{display:block}
-.recaddhint{position:absolute;left:10px;right:10px;bottom:10px;z-index:8;background:rgba(0,0,0,.72);color:#fff;font-size:14px;font-weight:600;padding:10px 12px;border-radius:12px;text-align:center;pointer-events:none;display:none}
+.recaddhint{position:absolute;left:10px;right:10px;bottom:58px;z-index:8;background:rgba(0,0,0,.72);color:#fff;font-size:14px;font-weight:600;padding:10px 12px;border-radius:12px;text-align:center;pointer-events:none;display:none}
 body.szrec-add .recaddhint{display:block}
-body.szrec-add .reczoom{bottom:54px}
+body.szrec-add .reczoom{bottom:114px}
 .recloupe{position:absolute;width:128px;height:128px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 8px 20px rgba(0,0,0,.45);overflow:hidden;z-index:12;pointer-events:none;background:#111;display:none}
 .recloupe.on{display:block}
 .recloupe canvas{display:block;width:128px;height:128px}
@@ -268,12 +272,16 @@ body.szrec-add .reczoom{bottom:54px}
   if(recZin)recZin.onclick=e=>{e.preventDefault();e.stopPropagation();recZoomBy(1.25);};
   if(recZout)recZout.onclick=e=>{e.preventDefault();e.stopPropagation();recZoomBy(1/1.25);};
   if(recZfit)recZfit.onclick=e=>{e.preventDefault();e.stopPropagation();recFit();};
+  function recStopBubble(e){e.stopPropagation();}
+  zctl.addEventListener('pointerdown',recStopBubble);
+  zctl.addEventListener('touchstart',recStopBubble,{passive:true});
   layer.addEventListener('pointerdown',recPointerDown);
   lines.addEventListener('pointerdown',recPointerDown);
   if(stageEl){
-    stageEl.addEventListener('pointerdown',recStagePointerDown,true);
-    stageEl.addEventListener('touchstart',recGuardTouch,{passive:false});
-    stageEl.addEventListener('touchmove',recGuardTouch,{passive:false});
+    stageEl.addEventListener('touchstart',recOnTouchStart,{passive:false});
+    stageEl.addEventListener('touchmove',recOnTouchMove,{passive:false});
+    stageEl.addEventListener('touchend',recOnTouchEnd,{passive:false});
+    stageEl.addEventListener('touchcancel',recOnTouchCancel,{passive:false});
   }
   addEventListener('pointermove',recPointerMove,{passive:false});
   addEventListener('pointerup',recPointerUp);
@@ -281,6 +289,7 @@ body.szrec-add .reczoom{bottom:54px}
   addEventListener('gesturestart',recGuardGesture,{passive:false});
   addEventListener('gesturechange',recGuardGesture,{passive:false});
   addEventListener('gestureend',recGuardGesture,{passive:false});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)recResetInput();});
   REC.ui={find,bar,lines,layer,zoom,hint,loupe,zctl};
   recBindTools();
   return REC.ui;
@@ -290,28 +299,58 @@ function recBoxOf(o){const s=$('#stage').getBoundingClientRect();const a=window.
   return {l:a.x-s.left,t:a.y-s.top,w:b.x-a.x,h:b.y-a.y};}
 function recLineY(y){const s=$('#stage').getBoundingClientRect();return window.__sizeup.sceneToClient(0,y).y-s.top;}
 
+function recLineEl(key){
+  const el=document.createElement('div');
+  el.className='recline'+(key==='grade'?' grade':'');
+  el.dataset.line=key;
+  el.innerHTML=`<i></i><span>${key==='grade'?'GRADE':'EAVE'}</span><b class="recknob" data-line="${key}" role="slider" aria-label="Move ${key} line"></b>`;
+  return el;
+}
+function recBoxEl(i){
+  const el=document.createElement('div');
+  el.className='reco';el.dataset.i=String(i);
+  if(REC.mode==='sug')el.innerHTML='<i class="h tl" data-h="tl"></i><i class="h tr" data-h="tr"></i><i class="h bl" data-h="bl"></i><i class="h br" data-h="br"></i>';
+  return el;
+}
 function recDraw(){
   const ui=recEnsureUI();
   const ov=$('#ov');if(ov)ov.classList.toggle('rechide',REC.mode==='sug'||REC.mode==='find');
   if(REC.mode==='sug'||REC.mode==='fire'){
-    const ey=recLineY(REC.eave),gy=recLineY(REC.grade);
-    ui.lines.innerHTML=`<div class="recline" data-line="eave" style="top:${ey}px"><i></i><span>EAVE</span><b class="recknob" data-line="eave" role="slider" aria-label="Move eave line"></b></div>
-                        <div class="recline grade" data-line="grade" style="top:${gy}px"><i></i><span>GRADE</span><b class="recknob" data-line="grade" role="slider" aria-label="Move grade line"></b></div>`;
-  }else ui.lines.innerHTML='';
-  if(REC.mode!=='sug'&&REC.mode!=='fire'){ui.layer.innerHTML='';recPaintChrome();return;}
-  let h='';
+    ['eave','grade'].forEach(key=>{
+      let el=ui.lines.querySelector('.recline[data-line="'+key+'"]');
+      if(!el){el=recLineEl(key);ui.lines.appendChild(el);}
+      el.style.top=recLineY(key==='eave'?REC.eave:REC.grade)+'px';
+    });
+    [...ui.lines.children].forEach(el=>{if(el.dataset.line!=='eave'&&el.dataset.line!=='grade')el.remove();});
+  }else if(ui.lines.childNodes.length)ui.lines.innerHTML='';
+  if(REC.mode!=='sug'&&REC.mode!=='fire'){
+    if(ui.layer.childNodes.length)ui.layer.innerHTML='';
+    recPaintChrome();return;
+  }
+  const boxes=[...ui.layer.querySelectorAll('.reco:not(.draft)')];
   REC.ops.forEach((o,i)=>{
+    let el=boxes[i];
+    if(!el){el=recBoxEl(i);ui.layer.appendChild(el);}
     const b=recBoxOf(o);
-    const handles=REC.mode==='sug'?`<i class="h tl" data-h="tl"></i><i class="h tr" data-h="tr"></i><i class="h bl" data-h="bl"></i><i class="h br" data-h="br"></i>`:'';
-    h+=`<div class="reco ${o.type}${REC.sel===i&&REC.mode==='sug'?' sel':''}" data-i="${i}" style="left:${b.l}px;top:${b.t}px;width:${Math.max(4,b.w)}px;height:${Math.max(4,b.h)}px">${handles}</div>`;
+    el.style.left=b.l+'px';el.style.top=b.t+'px';
+    el.style.width=Math.max(4,b.w)+'px';el.style.height=Math.max(4,b.h)+'px';
+    el.dataset.i=String(i);
+    el.className='reco '+o.type+(REC.sel===i&&REC.mode==='sug'?' sel':'');
+    if(REC.mode==='sug'&&!el.querySelector('.h')){
+      el.insertAdjacentHTML('beforeend','<i class="h tl" data-h="tl"></i><i class="h tr" data-h="tr"></i><i class="h bl" data-h="bl"></i><i class="h br" data-h="br"></i>');
+    }
+    if(REC.mode!=='sug')el.querySelectorAll('.h').forEach(h=>h.remove());
   });
+  boxes.slice(REC.ops.length).forEach(el=>el.remove());
+  let draft=ui.layer.querySelector('.reco.draft');
   if(REC.draft){
     const x0=Math.min(REC.draft.x1,REC.draft.x2),y0=Math.min(REC.draft.y1,REC.draft.y2);
     const x1=Math.max(REC.draft.x1,REC.draft.x2),y1=Math.max(REC.draft.y1,REC.draft.y2);
     const b=recBoxOf({x:(x0+x1)/2,y:(y0+y1)/2,w:x1-x0,h:y1-y0});
-    h+=`<div class="reco draft" style="left:${b.l}px;top:${b.t}px;width:${Math.max(2,b.w)}px;height:${Math.max(2,b.h)}px"></div>`;
-  }
-  ui.layer.innerHTML=h;
+    if(!draft){draft=document.createElement('div');draft.className='reco draft';ui.layer.appendChild(draft);}
+    draft.style.left=b.l+'px';draft.style.top=b.t+'px';
+    draft.style.width=Math.max(2,b.w)+'px';draft.style.height=Math.max(2,b.h)+'px';
+  }else if(draft)draft.remove();
   ui.layer.style.pointerEvents=REC.mode==='sug'?'auto':'none';
   recPaintChrome();
 }
@@ -416,6 +455,7 @@ function recSetMode(m){
 }
 
 function recClear(){
+  recResetInput();
   REC.mode=null;REC.sel=-1;REC.add=false;REC.draft=null;REC.g=null;recHideLoupe();
   document.body.classList.remove('szrec-find','szrec-sug','szrec-fire','szrec-add');
   const ov=$('#ov');if(ov)ov.classList.remove('rechide');
@@ -514,12 +554,17 @@ function recView(){
   return {zoom:REC.zoom||1,cx:REC.cx,cy:REC.cy,rect:{x:rect.x,y:rect.y,w:rect.w,h:rect.h},facade:recFacadeBox(V.W,V.H),stage:{w:stage.clientWidth,h:stage.clientHeight}};
 }
 function recKeepUnder(clientX,clientY,scene,zoom0,startMid,newMid){
-  const V=curView()||A.B,W=V.W,H=V.H,w=stage.clientWidth,h=stage.clientHeight,fac=recFacadeBox(W,H);
+  const V=curView()||A.B||{};
+  const W=V.W,H=V.H,w=stage.clientWidth,h=stage.clientHeight;
+  if(!isFinite(W)||!isFinite(H)||W<=0||H<=0||!isFinite(w)||!isFinite(h)||w<=0||h<=0)return;
+  if(!scene||!isFinite(scene.x)||!isFinite(scene.y)||!newMid)return;
+  const fac=recFacadeBox(W,H);
   const st=$('#stage').getBoundingClientRect();
   const mid={x:newMid.x-st.left,y:newMid.y-st.top};
   const fit=recBaseFit(w,h,fac);
   REC.zoom=Math.max(REC_ZMIN,Math.min(REC_ZMAX,zoom0));
   const sc=fit*REC.zoom;
+  if(!isFinite(sc)||sc<=0)return;
   REC.cx=scene.x-(mid.x-w/2)/sc;
   REC.cy=scene.y-(mid.y-h/2)/sc;
   recApplyRect(W,H,w,h,fac);
@@ -566,21 +611,58 @@ function recCommitAdd(p,from,to){
   recHideLoupe();recDraw();recFillMsg();recFillTools();
 }
 
-/* ----- pointers ----- */
-REC._pts=new Map();
-function recPtsMid(){const a=[...REC._pts.values()];if(!a.length)return{x:0,y:0};return{x:a.reduce((s,p)=>s+p.x,0)/a.length,y:a.reduce((s,p)=>s+p.y,0)/a.length};}
-function recPtsDist(){const a=[...REC._pts.values()];if(a.length<2)return 0;const dx=a[0].x-a[1].x,dy=a[0].y-a[1].y;return Math.hypot(dx,dy);}
+/* ----- input: Touch Events are ground truth on a phone; pointer/mouse is the desktop fallback ----- */
+REC._mice=new Map();
+REC._touching=false;
+REC._fingers=0;
 
-function recGuardTouch(e){
-  if(!recActive())return;
-  const t=e.target;
-  if(t&&t.closest&&(t.closest('#recZctl')||t.closest('.recbar')||t.closest('.recbtn')||t.closest('#recGo')))return;
-  if(!(t&&t.closest&&t.closest('#stage')))return;
-  // Do not cancel a one-finger touchstart: that also kills the tap/click (Add, boxes).
-  // Block two-finger browser zoom and any touchmove scroll on the photo.
-  if(e.type==='touchstart'&&!(e.touches&&e.touches.length>=2))return;
-  e.preventDefault();
+function recResetInput(){
+  REC._touching=false;REC._fingers=0;
+  if(REC._mice)REC._mice.clear();
+  REC.g=null;REC.draft=null;recHideLoupe();
 }
+function recInputState(){
+  const mice=REC._mice?REC._mice.size:0;
+  const fingers=REC._fingers||0;
+  return {touching:!!REC._touching,mice,fingers,g:REC.g&&REC.g.kind||null,pts:REC._touching?fingers:mice};
+}
+function recUiIgnore(t){
+  return !!(t&&t.closest&&(t.closest('#recZctl')||t.closest('.recbar')||t.closest('.recbtn')||t.closest('#recGo')||t.closest('#sideTabs')||t.closest('.sidetabs')||t.closest('.chips')));
+}
+function recTouches(e){
+  if(!e||!e.touches)return [];
+  return [...e.touches].map(t=>({x:t.clientX,y:t.clientY,id:t.identifier}));
+}
+function recMid(pts){if(!pts||!pts.length)return{x:0,y:0};return{x:pts.reduce((s,p)=>s+p.x,0)/pts.length,y:pts.reduce((s,p)=>s+p.y,0)/pts.length};}
+function recDist(pts){if(!pts||pts.length<2)return 0;return Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);}
+function recEvt(x,y,target,src){
+  return {clientX:x,clientY:y,target:target||null,preventDefault(){if(src&&src.preventDefault)src.preventDefault();},stopPropagation(){if(src&&src.stopPropagation)src.stopPropagation();}};
+}
+
+function recStartPinch(pts){
+  const mid=recMid(pts);
+  REC.g={kind:'pinch',zoom0:REC.zoom||1,dist0:Math.max(8,recDist(pts)),scene:recClientToScene(mid.x,mid.y)};
+  REC.draft=null;recHideLoupe();
+}
+function recMovePinch(pts){
+  if(!(REC.g&&REC.g.kind==='pinch'))recStartPinch(pts);
+  if(!pts||pts.length<2)return;
+  const mid=recMid(pts),dist=recDist(pts);
+  const z=REC.g.zoom0*(dist/Math.max(8,REC.g.dist0));
+  recKeepUnder(mid.x,mid.y,REC.g.scene,z,null,mid);
+  recDraw();
+}
+function recEndPinch(pts){
+  if(pts&&pts.length>=2){recMovePinch(pts);return;}
+  // One finger still down and we are zoomed: hand off to pan. Do not snap the photo.
+  if(pts&&pts.length===1&&(REC.zoom||1)>REC_ZMIN+0.02){
+    REC.g={kind:'pan',sx:pts[0].x,sy:pts[0].y,cx:REC.cx,cy:REC.cy};
+  }else{
+    REC.g=null;
+  }
+  recHideLoupe();recPaintChrome();recFillMsg();
+}
+
 function recGuardGesture(e){if(recActive())e.preventDefault();}
 
 const REC_ZMIN=1,REC_ZMAX=5;
@@ -614,29 +696,22 @@ function recStartLine(e,key){
   e.preventDefault();e.stopPropagation();
   REC.g={kind:'line',key,startY:e.clientY,pushed:false};
 }
-
-function recStagePointerDown(e){
-  if(!recActive())return;
-  if(e.pointerType==='touch'||e.pointerType==='pen'||e.isPrimary===false||REC._pts.size>=1){
-    REC._pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  }
+function recStartResize(e,corner){
+  const i=REC.sel;if(i<0)return;
+  const o=REC.ops[i];
+  const start=recClientToScene(e.clientX,e.clientY);
+  REC.g={kind:'resize',i,corner,start,orig:{...o},pushed:false};
+  recShowLoupe(e.clientX,e.clientY,start.x,start.y);
 }
 
-function recPointerDown(e){
+function recBeginOne(e){
   if(REC.mode!=='sug'&&REC.mode!=='fire')return;
-  REC._pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(REC._pts.size>=2){
-    const mid=recPtsMid();
-    REC.g={kind:'pinch',zoom0:REC.zoom||1,dist0:Math.max(8,recPtsDist()),scene:recClientToScene(mid.x,mid.y)};
-    REC.draft=null;recHideLoupe();
-    e.preventDefault();e.stopPropagation();return;
-  }
   if(REC.mode==='sug'){
     const t=e.target;
-    if(t.dataset&&t.dataset.h){e.preventDefault();e.stopPropagation();recStartResize(e,t.dataset.h);return;}
-    const box=t.closest&&t.closest('.reco');
+    if(t&&t.dataset&&t.dataset.h){e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();recStartResize(e,t.dataset.h);return;}
+    const box=t&&t.closest&&t.closest('.reco');
     if(box&&!box.classList.contains('draft')){
-      e.preventDefault();e.stopPropagation();
+      e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();
       const i=+box.dataset.i;
       if(REC.add){REC.add=false;document.body.classList.remove('szrec-add');}
       REC.sel=i;recDraw();recFillTools();recFillMsg();
@@ -647,7 +722,7 @@ function recPointerDown(e){
   const line=recLineHit(e);
   if(line){recStartLine(e,line);return;}
   if(REC.mode==='sug'&&REC.add){
-    e.preventDefault();e.stopPropagation();
+    e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();
     const p=recClientToScene(e.clientX,e.clientY);
     REC.g={kind:'draw',start:p,from:p,sx:e.clientX,sy:e.clientY};
     REC.draft={x1:p.x,y1:p.y,x2:p.x,y2:p.y};recDraw();
@@ -656,38 +731,16 @@ function recPointerDown(e){
   }
   if(REC.sel>=0){REC.sel=-1;recDraw();recFillTools();recFillMsg();}
   if((REC.zoom||1)>REC_ZMIN+0.02){
-    e.preventDefault();e.stopPropagation();
+    e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();
     REC.g={kind:'pan',sx:e.clientX,sy:e.clientY,cx:REC.cx,cy:REC.cy};
     return;
   }
-  e.preventDefault();e.stopPropagation();
+  e.preventDefault&&e.preventDefault();e.stopPropagation&&e.stopPropagation();
 }
 
-function recStartResize(e,corner){
-  const i=REC.sel;if(i<0)return;
-  const o=REC.ops[i];
-  const start=recClientToScene(e.clientX,e.clientY);
-  REC.g={kind:'resize',i,corner,start,orig:{...o},pushed:false};
-  recShowLoupe(e.clientX,e.clientY,start.x,start.y);
-}
-
-function recPointerMove(e){
-  if(REC._pts.has(e.pointerId))REC._pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if((REC.g&&REC.g.kind==='pinch')||(REC._pts.size>=2&&recActive())){
-    if(!(REC.g&&REC.g.kind==='pinch')&&REC._pts.size>=2){
-      const mid=recPtsMid();
-      REC.g={kind:'pinch',zoom0:REC.zoom||1,dist0:Math.max(8,recPtsDist()),scene:recClientToScene(mid.x,mid.y)};
-    }
-    if(REC.g&&REC.g.kind==='pinch'&&REC._pts.size>=2){
-      e.preventDefault();
-      const mid=recPtsMid(),dist=recPtsDist();
-      const z=REC.g.zoom0*(dist/REC.g.dist0);
-      recKeepUnder(mid.x,mid.y,REC.g.scene,z,null,mid);
-      recDraw();
-    }
-    return;
-  }
+function recMoveOne(e){
   if(!REC.g)return;
+  if(REC.g.kind==='pinch')return;
   const p=recClientToScene(e.clientX,e.clientY);
   if(REC.g.kind==='resize'){
     if(!REC.g.pushed){recPushUndo();REC.g.pushed=true;}
@@ -717,6 +770,7 @@ function recPointerMove(e){
   }else if(REC.g.kind==='pan'){
     const V=curView()||A.B,w=stage.clientWidth,h=stage.clientHeight,fac=recFacadeBox(V.W,V.H);
     const fit=recBaseFit(w,h,fac),sc=fit*(REC.zoom||1);
+    if(!isFinite(sc)||sc<=0||!isFinite(V.W)||!isFinite(V.H))return;
     REC.cx=REC.g.cx-(e.clientX-REC.g.sx)/sc;
     REC.cy=REC.g.cy-(e.clientY-REC.g.sy)/sc;
     recApplyRect(V.W,V.H,w,h,fac);
@@ -724,12 +778,8 @@ function recPointerMove(e){
   }
 }
 
-function recPointerUp(e){
-  if(REC._pts.has(e.pointerId))REC._pts.delete(e.pointerId);
-  if(REC.g&&REC.g.kind==='pinch'){
-    if(REC._pts.size<2)REC.g=null;
-    recHideLoupe();recPaintChrome();recFillMsg();return;
-  }
+function recEndOne(e){
+  if(REC.g&&REC.g.kind==='pinch'){recEndPinch(null);return;}
   if(!REC.g){recHideLoupe();return;}
   const g=REC.g;REC.g=null;
   if(g.kind==='draw'){
@@ -739,6 +789,99 @@ function recPointerUp(e){
   }else{
     recHideLoupe();recFillMsg();recFillTools();recPaintChrome();
   }
+}
+
+function recOnTouchStart(e){
+  if(!recActive())return;
+  if(recUiIgnore(e.target))return;
+  REC._touching=true;
+  if(REC._mice)REC._mice.clear(); // Chrome may have already fired pointerdown for this touch
+  const pts=recTouches(e);
+  REC._fingers=pts.length;
+  if(pts.length>=2){
+    recStartPinch(pts);
+    // Safe: touch path owns this gesture, so we do not need pointerdown for it.
+    e.preventDefault();
+    return;
+  }
+  const t=pts[0];if(!t)return;
+  recBeginOne(recEvt(t.x,t.y,e.target,e));
+}
+function recOnTouchMove(e){
+  if(!recActive())return;
+  const pts=recTouches(e);
+  REC._fingers=pts.length;
+  if(pts.length>=2||(REC.g&&REC.g.kind==='pinch')){
+    e.preventDefault();
+    if(pts.length>=2)recMovePinch(pts);
+    return;
+  }
+  if(recUiIgnore(e.target)&&!REC.g)return;
+  if(REC.g){
+    e.preventDefault();
+    const t=pts[0];if(!t)return;
+    recMoveOne(recEvt(t.x,t.y,e.target,e));
+  }
+}
+function recOnTouchEnd(e){
+  const pts=recTouches(e);
+  REC._fingers=pts.length;
+  if(!pts.length){REC._touching=false;if(REC._mice)REC._mice.clear();}
+  if(REC.g&&REC.g.kind==='pinch'){recEndPinch(pts);return;}
+  if(pts.length>0)return; // another finger still down (should have been pinch, but be safe)
+  const t=e.changedTouches&&e.changedTouches[0];
+  recEndOne(recEvt(t?t.clientX:0,t?t.clientY:0,e.target,e));
+}
+function recOnTouchCancel(){
+  recResetInput();
+  recPaintChrome();
+}
+function recFeedTouch(type,remaining,changed,target){
+  const ev={
+    type,
+    target:target||(REC.ui&&REC.ui.layer)||document.querySelector('#recLayer')||document.querySelector('#stage'),
+    touches:(remaining||[]).map(p=>({clientX:p.x,clientY:p.y,identifier:p.id})),
+    changedTouches:(changed||remaining||[]).map(p=>({clientX:p.x,clientY:p.y,identifier:p.id})),
+    preventDefault(){},stopPropagation(){}
+  };
+  if(type==='touchstart')recOnTouchStart(ev);
+  else if(type==='touchmove')recOnTouchMove(ev);
+  else if(type==='touchend')recOnTouchEnd(ev);
+  else recOnTouchCancel(ev);
+}
+
+// Pointer / mouse fallback (and Playwright PointerEvents). Ignore OS-generated
+// pointer events for a touch that we already handled via Touch Events, so Safari
+// does not double-fire or leak a stale pointerId.
+function recPointerDown(e){
+  if(REC.mode!=='sug'&&REC.mode!=='fire')return;
+  if(e.pointerType==='touch'&&REC._touching)return;
+  if(recUiIgnore(e.target))return;
+  if(e.isPrimary)REC._mice.clear(); // drop any leaked pointer ids
+  REC._mice.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(REC._mice.size>=2){
+    recStartPinch([...REC._mice.values()]);
+    e.preventDefault();e.stopPropagation();return;
+  }
+  recBeginOne(e);
+}
+function recPointerMove(e){
+  if(e.pointerType==='touch'&&REC._touching)return;
+  if(REC._mice.has(e.pointerId))REC._mice.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if((REC.g&&REC.g.kind==='pinch')||REC._mice.size>=2){
+    if(REC._mice.size>=2){
+      e.preventDefault();
+      recMovePinch([...REC._mice.values()]);
+    }
+    return;
+  }
+  recMoveOne(e);
+}
+function recPointerUp(e){
+  if(e.pointerType==='touch'&&REC._touching)return;
+  REC._mice.delete(e.pointerId);
+  if(REC.g&&REC.g.kind==='pinch'){recEndPinch([...REC._mice.values()]);return;}
+  recEndOne(e);
 }
 
 function recSyncChrome(){
@@ -764,6 +907,7 @@ function recWaitDone(){return recDone||Promise.resolve(REC);}
 
 async function recAfterUpload(){
   recEnsureUI();
+  recResetInput();
   recDone=new Promise(r=>{recDoneResolve=r;});
   recResetView();REC.add=false;REC.sel=-1;REC.undo=[];REC.redo=[];REC.draft=null;
   recSetMode('find');
@@ -793,5 +937,6 @@ window.__sizeup.Recognize={
   enterAdd:recEnterAdd,cancelAdd:recCancelAdd,deleteSel:recDeleteSel,setType:recSetType,
   view:recView,setView:recSetView,resetView:recResetView,layout:recLayout,facade:recFacadeBox,missBox:recMissBox,
   zoomBy:recZoomBy,fit:recFit,ZMIN:REC_ZMIN,ZMAX:REC_ZMAX,lineHit:recLineHit,
+  inputState:recInputState,resetInput:recResetInput,feedTouch:recFeedTouch,
   forceClassical(v){REC.forceClassical=!!v;}
 };
