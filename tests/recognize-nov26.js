@@ -162,7 +162,7 @@ function startServer(dir,port){return new Promise((res,rej)=>{
         return {r:d[0],g:d[1],b:d[2],lum:(d[0]+d[1]+d[2])/3};
       };
       // tree (left, mid height) should stay foliage, not a hard dark interior
-      const tree=sample(A.B.W*0.12,A.B.H*0.50);
+      const tree=sample(A.B.W*0.16,A.B.H*0.50); // Dec 20: was .12; a photo garage widens the building box, so the drill view re-centres and .12 is just off-screen
       // driveway / lawn lower right
       const lawn=sample(A.B.W*0.75,A.B.H*0.85);
       const vis=A.vis&&A.vis.windows||[];

@@ -51,6 +51,11 @@ void main(){vec2 p=v*u_size;vec3 base=texture2D(u_img,v).rgb;vec3 col=base*u_amb
      float lum=dot(base,vec3(.299,.587,.114));float mun=smoothstep(.48,.7,lum);
      vec3 glass=base*(u_amb+u_flood*.4)*(1.-P.y*.55)+light*.18*u_gk;vec3 behind=mix(upper,lower,m)*.8;
      inside=mix(glass,behind+glass*.15,clamp(g*.75*(1.-P.y*.5),0.,.8));
+     /* Dec 20 (Aaron: "I didn't see any glow"): a growing fire behind intact glass shows as a flickering orange glow, strongest low in the
+        room where the flames are, from well before flashover. Soot on the glass dims it to about a third but never hides it. Picture only. */
+     float gv=smoothstep(.1,.5,g)*(1.-P.y*.65);vec3 orng=vec3(1.,.42,.09)*(.6+.4*n2)*fl*mix(.75,1.15,floorGlow);
+     gv*=smoothstep(.92,.62,abs(q.x))*smoothstep(.97,.75,abs(q.y)); // keep it on the glass, off shutters and trim inside a loose box
+     inside=mix(inside,orng*(.72+.3*u_amb),clamp(gv*.66,0.,.66));
      float sh=smoothstep(.3,0.,abs(q.x*.55-q.y*.85+.15))*(.07+.05*P.y)*(1.-mun);inside+=sh*(u_amb+u_flood*.3);
      vec3 frame=base*(u_amb+u_flood*.4)*(1.-P.y*.22)+light*.3*u_gk;inside=mix(inside,frame,mun);}
    float edge=smoothstep(1.,.74,max(abs(q.x),abs(q.y)));col=mix(col,inside,edge);} // Nov 26: soft feather (was 1.,.9 hard box)

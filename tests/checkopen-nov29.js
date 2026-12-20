@@ -243,7 +243,7 @@ function startServer(dir,port){return new Promise((res,rej)=>{
       const after=getComputedStyle(h,'::after');
       return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,h:r.height};
     });
-    ok(hs.w>=20&&hs.h>=20,'handle is visibly large');
+    ok(hs.w>=9&&hs.w<=14&&hs.h>=9&&hs.h<=14,'handle is a small corner dot (Dec 20: was a 22 px square that covered small windows)');
     // pan the view so the selected box and its handles are on stage, then drag with pointer events
     await p.evaluate(i=>{
       const R=window.__sizeup.Recognize,o=R.ops[i];
@@ -292,7 +292,7 @@ function startServer(dir,port){return new Promise((res,rej)=>{
       // visual 22 + 11*2 slop = 44 if inset is -11px
       return {w:r.width,h:r.height,top:cs.top,bottom:cs.bottom,left:cs.left,right:cs.right};
     });
-    ok(slop.w>=22&&slop.h>=22&&slop.top==='-11px'&&slop.left==='-11px','corner handles have 44 pt hit slop (::after inset -11px)');
+    {const ins=-parseFloat(slop.top);ok(slop.w+2*ins>=44&&slop.h+2*ins>=44&&slop.top===slop.left,'corner handles have a 44 pt touch area (dot + ::after ring)');}
     await p.close();
   }
 

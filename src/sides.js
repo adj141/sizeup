@@ -74,7 +74,7 @@ function extendPhotoSides(b,mk){const n=mk.stories;const sides=mk.sides||{};b.vi
     b.conns.push({id:'h1-bsmt',a:'h1',b:'bsmt',type:'door',init:'closed',name:'Basement stair door',stair:true},{id:'bsmt-L1',a:'bsmt',b:'L1',type:'floor'},{id:'bsmt-R1',a:'bsmt',b:'R1',type:'floor'});}
   const zid=(s,f)=>f==='B'?'bsmt':s==='C'?'C'+f:s==='B'?'L'+f:'R'+f;const top=String(n);
   for(const s of ['B','C','D']){const sm=sides[s];if(!sm||!sm.W)continue;const cnt={};
-    sm.openings.forEach((o,i)=>{const f=F[s][i];cnt[f]=(cnt[f]||0)+1;const auto=zid(s,f);const zone=o.zone&&b.zones.some(z=>z.id===o.zone)?o.zone:auto;
+    sm.openings.forEach((o,i)=>{const f=F[s][i];cnt[f]=(cnt[f]||0)+1;const auto=(o.type==='garage'||o.gar)&&b.zones.some(z=>z.id==='gar')?'gar':zid(s,f);const zone=o.zone&&b.zones.some(z=>z.id===o.zone)?o.zone:auto;
       b.openings.push({id:`${s.toLowerCase()}${i}`,name:`Side ${s} ${f==='B'?'basement':'floor '+f} ${o.type} ${cnt[f]}`,type:o.type,side:s,zone,x:o.x,y:o.y,w:o.w,h:o.h,hidden:true,level:f==='B'?'B':undefined,autoZone:auto,mark:i});});
     const ns=sm.stories||n,bh=(sm.grade-sm.eave)/ns,extra=Math.max(0,ns-n);const xs=sm.openings.map(o=>o.x);
     const x0=xs.length?Math.max(0,Math.min(...xs)-sm.W*.1):sm.W*.12,x1=xs.length?Math.min(sm.W,Math.max(...xs)+sm.W*.1):sm.W*.88,mid=(x0+x1)/2;

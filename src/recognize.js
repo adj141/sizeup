@@ -226,14 +226,18 @@ body.szrec-sug,body.szrec-fire,body.szrec-find{overscroll-behavior:none}
   box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:auto}
 .reco.door{border-color:rgba(100,210,255,.92);background:rgba(100,210,255,.10)}
 .reco.garage{border-color:rgba(191,90,242,.92);background:rgba(191,90,242,.10)}
+.reco.ingar{border-color:rgba(191,90,242,.92);border-style:dashed;background:rgba(191,90,242,.10)}
+.recgar{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 4px;font-size:15px;color:#eee}.recgar input{width:22px;height:22px;accent-color:#bf5af2}
 .reco.draft{border:2px solid #fff;background:rgba(255,255,255,.08);box-shadow:0 0 0 1px rgba(255,69,58,.4);pointer-events:none}
 .reco.sel{border-width:2.5px;border-color:#ff9f0a;background:rgba(255,159,10,.16);box-shadow:0 0 0 3px rgba(255,159,10,.8),0 0 14px rgba(255,159,10,.45);z-index:2}
-.reco .h{position:absolute;width:22px;height:22px;border-radius:6px;background:#fff;border:2px solid #ff9f0a;
-  box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.4);display:none;pointer-events:auto;touch-action:none;z-index:8}
+/* Dec 20 (Aaron: "the squares are huge"): small corner dots that sit on the corner and leave the glass visible. The touch target is still
+   44 px, from the invisible ::after ring around each dot. */
+.reco .h{position:absolute;width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #ff9f0a;box-sizing:border-box;
+  box-shadow:0 0 0 1px rgba(0,0,0,.4);display:none;pointer-events:auto;touch-action:none;z-index:8}
 .reco.sel .h{display:block}
-.reco .h::after{content:"";position:absolute;inset:-11px}
-.reco .h.tl{left:-11px;top:-11px;cursor:nwse-resize}.reco .h.tr{right:-11px;top:-11px;cursor:nesw-resize}
-.reco .h.bl{left:-11px;bottom:-11px;cursor:nesw-resize}.reco .h.br{right:-11px;bottom:-11px;cursor:nwse-resize}
+.reco .h::after{content:"";position:absolute;inset:-17px;border-radius:50%}
+.reco .h.tl{left:-6px;top:-6px;cursor:nwse-resize}.reco .h.tr{right:-6px;top:-6px;cursor:nesw-resize}
+.reco .h.bl{left:-6px;bottom:-6px;cursor:nesw-resize}.reco .h.br{right:-6px;bottom:-6px;cursor:nwse-resize}
 .reczoom{position:absolute;left:8px;right:auto;bottom:58px;z-index:11;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:600;padding:5px 9px;border-radius:12px;pointer-events:none;display:none}
 .reczoom.on{display:block}
 .recaddhint{position:absolute;left:10px;right:10px;bottom:58px;z-index:8;background:rgba(0,0,0,.72);color:#fff;font-size:14px;font-weight:600;padding:10px 12px;border-radius:12px;text-align:center;pointer-events:none;display:none}
@@ -335,7 +339,7 @@ function recDraw(){
     el.style.left=b.l+'px';el.style.top=b.t+'px';
     el.style.width=Math.max(4,b.w)+'px';el.style.height=Math.max(4,b.h)+'px';
     el.dataset.i=String(i);
-    el.className='reco '+o.type+(REC.sel===i&&REC.mode==='sug'?' sel':'');
+    el.className='reco '+o.type+(o.gar?' ingar':'')+(REC.sel===i&&REC.mode==='sug'?' sel':'');
     if(REC.mode==='sug'&&!el.querySelector('.h')){
       el.insertAdjacentHTML('beforeend','<i class="h tl" data-h="tl"></i><i class="h tr" data-h="tr"></i><i class="h bl" data-h="bl"></i><i class="h br" data-h="br"></i>');
     }
@@ -420,6 +424,7 @@ function recFillTools(){
         <button type="button" data-t="door" class="${typ==='door'?'on':''}">Door</button>
         <button type="button" data-t="garage" class="${typ==='garage'?'on':''}">Garage</button>
       </div>
+      ${typ!=='garage'?`<label class="recgar"><input type="checkbox" id="recGar" ${(REC.ops[REC.sel]||{}).gar?'checked':''}><span>In the garage</span></label>`:''}
       <div class="rectools">
         <button type="button" class="recbtn recghost" id="recUndo" title="Undo" ${REC.undo.length?'':'disabled'}>↶</button>
         <button type="button" class="recbtn recghost" id="recRedo" title="Redo" ${REC.redo.length?'':'disabled'}>↷</button>
@@ -436,6 +441,7 @@ function recFillTools(){
   const un=$('#recUndo');if(un)un.onclick=()=>recUndo();
   const re=$('#recRedo');if(re)re.onclick=()=>recRedo();
   const del=$('#recDelete');if(del)del.onclick=()=>recDeleteSel();
+  const gb=$('#recGar');if(gb)gb.onchange=()=>{const o=REC.ops[REC.sel];if(!o)return;recPushUndo();if(gb.checked)o.gar=true;else delete o.gar;recDraw();recFillMsg();};
   const typ=$('#recType');if(typ)typ.onclick=e=>{const b=e.target.closest('button[data-t]');if(b)recSetType(b.dataset.t);};
 }
 
@@ -466,7 +472,7 @@ function recClear(){
 function recApplyMarks(){
   const mk=A.photoMarks;if(!mk)return;
   mk.eave=REC.eave;mk.grade=REC.grade;
-  mk.openings=REC.ops.map(o=>({type:o.type,x:o.x,y:o.y,w:o.w,h:o.h}));
+  mk.openings=REC.ops.map(o=>({type:o.type,x:o.x,y:o.y,w:o.w,h:o.h,...(o.gar&&o.type!=='garage'?{gar:true}:{})}));
   const keep=A.scn&&A.scn.origin;
   A.B=photoBuilding(A.B.W,A.B.H,mk);
   buildRoomSel();

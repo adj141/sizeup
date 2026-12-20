@@ -1,6 +1,10 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.12.20',date:'Dec 20, 2026',title:'Glow, garages and size-up fixes',items:[
+  'A fire behind closed windows now shows as a flickering orange glow well before flashover, and it still shows once soot darkens the glass.',
+  'On your own photo, tap a window or door in Check openings and tick In the garage. The app makes an Attached garage you can pick as the fire room.',
+  'In a solo drill the fire floor stays hidden until you lock in your size-up, and the debrief total now matches the Fix, Watch and Good lists.']},
  {v:'2026.12.01.2',date:'Dec 1, 2026',title:'Tap where the fire starts',items:[
   'After you press Looks right, you can tap the photo to pick the room where the fire starts, including when you are zoomed in.']},
  {v:'2026.12.01',date:'Dec 1, 2026',title:'Taps and zoom on iPhone',items:[

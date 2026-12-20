@@ -23,21 +23,40 @@ function defaultMarks(W,H,stories){return{stories,eave:Math.round(H*.25),grade:M
 function photoBuilding(W,H,mk){const n=mk.stories,eave=mk.eave,grade=mk.grade,bh=(grade-eave)/n;
   const floors=[{f:'Roof',y0:0,y1:Math.max(1,eave-H*.09)},{f:'Attic',y0:Math.max(1,eave-H*.09),y1:eave}];
   for(let i=n;i>=1;i--)floors.push({f:String(i),y0:eave+(n-i)*bh,y1:eave+(n-i+1)*bh});floors.push({f:'B',y0:grade,y1:H});
-  const xs=mk.openings.map(o=>o.x);const x0=xs.length?Math.max(0,Math.min(...xs)-W*.08):W*.12,x1=xs.length?Math.min(W,Math.max(...xs)+W*.08):W*.88,mid=(x0+x1)/2;
+  /* Dec 20 (Aaron): an attached garage. Openings marked as a garage door, or flagged "In garage" in Check openings, become their own
+     Attached garage room at one end of the building (floor 1, like the sample house), with a closed entry door into the house and its ceiling
+     open to the attic. The house rooms split only the rest of the width. With no garage marks nothing changes. */
+  const isG=o=>o.type==='garage'||!!o.gar;const hsO=mk.openings.filter(o=>!isG(o)),gsO=mk.openings.filter(isG);
+  const xs=hsO.map(o=>o.x);let x0=xs.length?Math.max(0,Math.min(...xs)-W*.08):W*.12,x1=xs.length?Math.min(W,Math.max(...xs)+W*.08):W*.88;
+  let gar=null;
+  if(gsO.length){let gx0=Math.max(0,Math.min(...gsO.map(o=>o.x-o.w/2))-W*.05),gx1=Math.min(W,Math.max(...gsO.map(o=>o.x+o.w/2))+W*.05);
+    const gc=gsO.reduce((s,o)=>s+o.x,0)/gsO.length,hc=xs.length?xs.reduce((s,x)=>s+x,0)/xs.length:W/2;const right=gc>=hc;
+    if(xs.length){if(right){const hr=Math.max(...hsO.map(o=>o.x+o.w/2)),gl=Math.min(...gsO.map(o=>o.x-o.w/2));const b=gl>hr?(hr+gl)/2:gl;x1=Math.min(x1,b);gx0=b;}
+      else{const hl=Math.min(...hsO.map(o=>o.x-o.w/2)),gr=Math.max(...gsO.map(o=>o.x+o.w/2));const b=gr<hl?(hl+gr)/2:gr;x0=Math.max(x0,b);gx1=b;}}
+    else{x0=right?Math.max(0,gx0-W*.3):gx1;x1=right?gx0:Math.min(W,gx1+W*.3);}
+    if(x1<x0+W*.05){x1=Math.min(W,x0+W*.05);}
+    gar={right,x0:gx0,x1:gx1,top:Math.min(...gsO.map(o=>o.y-o.h/2))};}
+  const mid=(x0+x1)/2;
   const zones=[],conns=[],openings=[];
   for(let f=1;f<=n;f++){zones.push({id:'L'+f,name:`Floor ${f}, left room`,floor:String(f),x0,x1:mid,vol:1},{id:'R'+f,name:`Floor ${f}, right room`,floor:String(f),x0:mid,x1,vol:1},{id:'h'+f,name:`Floor ${f} hall / stair`,floor:String(f),x0:mid-W*.03,x1:mid+W*.03,vol:.6,hidden:true});
     conns.push({id:`h${f}-L${f}`,a:'h'+f,b:'L'+f,type:f===1?'open':'door',init:'open',name:`Floor ${f} left room door`},{id:`h${f}-R${f}`,a:'h'+f,b:'R'+f,type:f===1?'open':'door',init:f===1?'open':'closed',name:`Floor ${f} right room door`});
     if(f>1)conns.push({id:`h${f-1}-h${f}`,a:'h'+(f-1),b:'h'+f,type:'stair'},{id:`L${f-1}-L${f}`,a:'L'+(f-1),b:'L'+f,type:'ceiling'},{id:`R${f-1}-R${f}`,a:'R'+(f-1),b:'R'+f,type:'ceiling'});}
-  zones.push({id:'attic',name:'Attic',floor:'Attic',x0,x1,vol:1.4,attic:true});
+  const bx0=gar?Math.min(x0,gar.x0):x0,bx1=gar?Math.max(x1,gar.x1):x1;
+  if(gar){zones.push({id:'gar',name:'Attached garage',floor:'1',x0:gar.x0,x1:gar.x1,vol:1.6,garage:true,tapTop:gar.top-(grade-eave)/n*.35});
+    conns.push({id:'gar-h1',a:'gar',b:'h1',type:'door',init:'closed',name:'Garage entry door'},{id:'gar-attic',a:'gar',b:'attic',type:'ceiling'});}
+  zones.push({id:'attic',name:'Attic',floor:'Attic',x0:bx0,x1:bx1,vol:1.4,attic:true});
   conns.push({id:`L${n}-attic`,a:'L'+n,b:'attic',type:'ceiling'},{id:`R${n}-attic`,a:'R'+n,b:'attic',type:'ceiling'},{id:`h${n}-attic`,a:'h'+n,b:'attic',type:'ceiling'});
   let front=false;const cnt={};
-  mk.openings.forEach((o,i)=>{let f='1';for(const b of floors)if(o.y>=b.y0&&o.y<b.y1)f=b.f;if(!/^\d+$/.test(f))f=o.y<eave?String(n):'1';
+  let gn=0,gdoor=false;
+  mk.openings.forEach((o,i)=>{if(gar&&isG(o)){if(o.type==='garage')gdoor=true;gn++;openings.push({id:'p'+i,name:o.type==='garage'?'Garage door':`Garage ${o.type} ${gn}`,type:o.type,side:'A',zone:'gar',x:o.x,y:o.y,w:o.w,h:o.h});return;}
+    let f='1';for(const b of floors)if(o.y>=b.y0&&o.y<b.y1)f=b.f;if(!/^\d+$/.test(f))f=o.y<eave?String(n):'1';
     let zone=(o.x<mid?'L':'R')+f;let isFront=false;if(o.type==='door'&&f==='1'&&!front){zone='h1';front=true;isFront=true;}
     cnt[f]=(cnt[f]||0)+1;openings.push({id:'p'+i,name:`Floor ${f} ${o.type} ${cnt[f]}`,type:o.type,side:'A',zone,x:o.x,y:o.y,w:o.w,h:o.h,front:isFront});});
   if(!front)openings.push({id:'pfd',name:'Entry door (not marked)',type:'door',side:'A',zone:'h1',hidden:true,front:true});
   openings.push({id:'prear',name:'Rear door (Side C)',type:'door',side:'C',zone:'L1',hidden:true});
-  const roofSpots={};zones.filter(z=>z.floor===String(n)||z.attic).forEach(z=>roofSpots[z.id]={x:(z.x0+z.x1)/2,y:Math.max(4,eave-H*.05)});
-  return extendPhotoSides({id:'photo',name:'Your photo',W,H,stories:n,atticName:'Attic',construction:'wood',floors,bldg:{x0,x1},eaves:[{x0,x1,y:eave,zone:'attic'}],ridge:{x0,x1,y:Math.max(4,eave-H*.08)},zones,openings,conns,roofSpots,
+  if(gar&&!gdoor){const s=gar.right?'D':'B';openings.push({id:'pgd',name:`Garage door (Side ${s}, not marked)`,type:'garage',side:s,zone:'gar',hidden:true});} // a garage with only windows on Side A: its overhead door is on the end wall (Side D is to the right of Side A)
+  const roofSpots={};zones.filter(z=>z.floor===String(n)||z.attic||z.garage).forEach(z=>roofSpots[z.id]={x:(z.x0+z.x1)/2,y:Math.max(4,eave-H*.05)});
+  return extendPhotoSides({id:'photo',name:'Your photo',W,H,stories:n,atticName:'Attic',construction:'wood',floors,bldg:{x0:bx0,x1:bx1},eaves:[{x0:bx0,x1:bx1,y:eave,zone:'attic'}],ridge:{x0:bx0,x1:bx1,y:Math.max(4,eave-H*.08)},zones,openings,conns,roofSpots,
     facts:{occupancy:'Residential (confirm)',construction:'Unknown, confirm on 360',stories:String(n),exposures:'B: ? · D: ?',life:'Unknown, not yet confirmed'},suggested:{origin:'L1',fuel:'modern',preburn:210}},mk);}
 
 /* ---------- scenario & sim ---------- */
@@ -146,6 +165,7 @@ function buildRoomSel(){const B=A.B;$('#roomSel').innerHTML=B.zones.map(z=>`<opt
 $('#roomSel').onchange=e=>{A.scn.origin=e.target.value;A.originSet=true;delete A.scn.atticU;const z=zoneOf(A.scn.origin);const o=A.B.openings.find(o=>o.zone===z.id&&!o.hidden);A.originPt=o?{x:o.x,y:o.y,side:'A'}:{side:'A',x:(z.x0+z.x1)/2,y:A.B.floors.find(f=>f.f===z.floor)?((f=>(f.y0+f.y1)/2)(A.B.floors.find(f=>f.f===z.floor))):A.B.H/2};A.S=null;syncUI();};
 function zoneAt(x,y){const B=curView();if(!B||B.has===false||!B.floors)return null;const o=B.openings.find(o=>!o.hidden&&Math.abs(x-o.x)<o.w/2+10&&Math.abs(y-o.y)<o.h/2+10);if(o)return o.zone;
   let f=null;for(const b of B.floors)if(y>=b.y0&&y<b.y1)f=b.f;if(f==='Roof'||f==='Attic')return(B.zones.find(z=>z.attic)||{}).id;
+  if((A.side||'A')==='A'){const g=B.zones.find(z=>z.garage&&x>=z.x0&&x<=z.x1&&y>=z.tapTop);if(g)return g.id;} // Dec 20: the garage wall on a photo
   // Oct 26 (AJ): the room that sits behind this spot on THIS side, from the side's footprint map (hidden/windowless rooms included).
   // Before, hidden rooms were skipped and side pictures used Side A's room positions, so the B/C-corner wall picked Bedroom 3/1/2, not Bedroom 4.
   const tp=((A.B.views||{})[A.side||'A']||{}).taps;
@@ -226,8 +246,9 @@ function syncUI(){const sc=A.scn;
   syncSide();if(A.screen===2)renderSideCtl();
   const z=zoneOf(sc.origin);$('#floorAuto').textContent=A.originSet?`${z.name} · ${floorLabel(z.floor)}`:'Tap the photo or pick a room';
   $('#toDial').disabled=!A.originSet;
-  // SIDE = the side being viewed (not a secret); FLOOR/LEVEL = the fire floor, numbered from Side A on every side (hidden with the answers)
-  const chips=A.screen>=2&&A.originSet&&!isHidden();$('#chipSide').hidden=!(A.screen>=2&&A.B);$('#chipFloor').hidden=!chips;$('#chipSide b').textContent=A.side;$('#chipSide').setAttribute('aria-label','Viewing Side '+A.side);$('#chipFloor b').textContent=z.floor==='Attic'?'ATT':z.floor;$('#chipFloor small').textContent=/^\d+$/.test(z.floor)?'FLOOR':'LEVEL';
+  // SIDE = the side being viewed (not a secret); FLOOR/LEVEL = the fire floor, numbered from Side A on every side (hidden with the answers).
+  // Dec 20: in a solo drill it also stays hidden until the size-up is locked in (or the drill is finished), because Fire Floor is one of the calls.
+  const soloCall=A.screen===4&&A.mode==='solo'&&!A.locked&&!A.finished;const chips=A.screen>=2&&A.originSet&&!isHidden()&&!soloCall;$('#chipSide').hidden=!(A.screen>=2&&A.B);$('#chipFloor').hidden=!chips;$('#chipSide b').textContent=A.side;$('#chipSide').setAttribute('aria-label','Viewing Side '+A.side);$('#chipFloor b').textContent=z.floor==='Attic'?'ATT':z.floor;$('#chipFloor small').textContent=/^\d+$/.test(z.floor)?'FLOOR':'LEVEL';
   $('#taphint').classList.toggle('show',A.screen===2&&!A.originSet&&!(isPhoto&&A.markMode!=='origin'));if(isPhoto&&A.screen===2&&A.markMode!=='origin'){$('#taphint').textContent=$('#markHint').textContent;$('#taphint').classList.add('show');}else $('#taphint').textContent='Tap where the fire starts';
   const fo=A.S&&A.screen>=3&&!underControl()&&Object.values(A.S.z).some(z=>z.flashed&&!z.out)&&!isHidden();$('#foChip').classList.toggle('show',!!fo);
   const uc=A.screen===4&&underControl()&&A.ucDismissed!==A.S.underControl;$('#ucBanner').classList.toggle('show',!!uc);if(uc){const b=A.S.cmd&&A.S.cmd.sub.bench&&A.S.cmd.bench.find(x=>x.k==='uc'&&x.ok);$('#ucT').textContent=b?`Under control declared at T+${fmt(b.t-A.S.tArr)}. Clock paused.`:`All fire knocked down at T+${fmt(A.S.underControl-A.S.tArr)}. Clock paused.`;}
@@ -406,7 +427,7 @@ function lockIn(){const T=truthCalls(),C=A.calls;const rows=[];const num=(k,name
   num('vol',M.VOLN,'Volume');num('vel',M.VELN,'Velocity');num('den',M.DENN,'Density');
   rows.push({k:'Color',you:C.col??'(no call)',truth:T.col,ok:C.col===T.col||(C.col==='gray'&&T.col==='black')?(C.col===T.col?true:'close'):false});
   rows.push({k:'Hostile event potential',you:C.fo??'(no call)',truth:T.fo,ok:C.fo===T.fo});
-  const score=rows.reduce((s,r)=>s+(r.ok===true?1:r.ok==='close'?.5:0),0);A.lockResult={t:now(),rows,score,n:rows.length};A.locked=true;renderBoard();toast(`Size-up locked in: ${score}/${rows.length}`);}
+  const score=rows.reduce((s,r)=>s+(r.ok===true?1:r.ok==='close'?.5:0),0);A.lockResult={t:now(),rows,score,n:rows.length};A.locked=true;renderBoard();syncUI();toast(`Size-up locked in: ${score}/${rows.length}`);}
 
 /* ---------- debrief ---------- */
 function ruleHTML(ids){return ids.map(id=>{const r=RULES.find(r=>r.id===id);if(!r)return'';return `<span class="q">${esc(r.quote||r.does)}</span><small>${r.src.map(s=>`<a href="${SRC[s].url}" target="_blank" rel="noopener">${esc(SRC[s].title)}</a>`).join(' · ')||'Simplification (not from FSRI)'}</small>`;}).join('');}
@@ -449,14 +470,14 @@ function debrief(){const S=A.S,sc=A.scn,ta=S.tArr,items=[];const at=t=>`T+${fmt(
 function debriefView(items){const never=items.filter(i=>/^Never assigned/.test(i.detail||'')||/never assigned/i.test(i.title));const rest=items.filter(i=>!never.includes(i));
   const v=rest.slice();if(never.length>1)v.push({st:'mid',title:`${never.length} units never assigned`,detail:never.map(i=>i.title.replace(/:.*$/,'')).join(', ')+'. '+(never[0].detail||''),rules:[]});else v.push(...never);
   return v.map(i=>({...i,short:i.title.length>58?i.title.slice(0,56).replace(/\s+\S*$/,'')+'…':i.title}));}
-$('#finishBtn').onclick=()=>{A.playing=false;A.wasPlaying=false;A.finished=true;syncUI();const items=debrief();const ok=items.filter(i=>i.st==='ok').length;
-  const V=debriefView(items);const by=g=>V.filter(i=>i.st===g);const first=by('no').length?'no':by('mid').length?'mid':'ok';const pct=items.length?ok/items.length:0;const C=2*Math.PI*15.5;
+$('#finishBtn').onclick=()=>{A.playing=false;A.wasPlaying=false;A.finished=true;syncUI();const items=debrief();
+  const V=debriefView(items);const by=g=>V.filter(i=>i.st===g);const ok=by('ok').length;/* Dec 20: count the rows shown, so the headline matches Fix + Watch + Good */const first=by('no').length?'no':by('mid').length?'mid':'ok';const pct=V.length?ok/V.length:0;const C=2*Math.PI*15.5;
   const still=Object.values(A.S.z).filter(z=>z.ign&&!z.out).map(z=>zname(z.id));
   const rowH=(i,n)=>`<button class="row ic chev dbrow" data-i="${n}"><span class="mk ${i.st==='ok'?'ok':i.st==='mid'?'w':'no'}">${i.st==='ok'?'✓':i.st==='mid'?'!':'✕'}</span><span class="k">${esc(i.short)}</span></button>`;
   const lists=['no','mid','ok'].map(g=>`<div class="sec dbl${g===first?' on':''}" data-g="${g}"><div class="list">${V.map((i,n)=>i.st===g?rowH(i,n):'').join('')||'<div class="row"><span class="k muted">Nothing here.</span></div>'}</div></div>`).join('');
   const dets=V.map((i,n)=>`<div class="item dbd" data-i="${n}" hidden><b><span class="badge2 ${i.st}">${i.st==='ok'?'✓':i.st==='mid'?'!':'✗'}</span>${esc(i.title)}</b>${i.detail?`<small>${esc(i.detail)}</small>`:''}${i.img?`<img class="dbimg" src="${i.img}" alt="${esc(i.title)}">`:''}${i.rules.length?`<div class="sech">Research</div>${ruleHTML(i.rules)}`:''}</div>`).join('');
   openModal('Debrief',`<div class="debrief"><div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#2c2c2e" stroke-width="4"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="#30d158" stroke-width="4" stroke-dasharray="${(C*pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 18 18)" stroke-linecap="round"/></svg>
-   <div><b>${ok} of ${items.length} went well</b><span>Ended T+${fmt(now())} · ${esc(still.length?still.join(', ')+' still burning':A.B.name)}</span></div></div>
+   <div><b>${ok} of ${V.length} went well</b><span>Ended T+${fmt(now())} · ${esc(still.length?still.join(', ')+' still burning':A.B.name)}</span></div></div>
    <div class="sec"><div class="seg big dbseg">${[['no','Fix'],['mid','Watch'],['ok','Good']].map(([g,l])=>`<button data-g="${g}" class="${g===first?'on':''}">${l} (${by(g).length})</button>`).join('')}</div></div>
    ${lists}${A.S.cmd?`<div class="sec"><div class="list"><button class="row chev" id="dbCmdRow"><span class="k">Command Review</span><span class="v">${cmdScore().total}/100</span></button></div></div>`:''}
    <button class="cta" id="dbShare">Share Drill</button><button class="tbtn" id="dbCopy">Copy Debrief</button>
