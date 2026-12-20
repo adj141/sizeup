@@ -1,6 +1,10 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.12.20.2',date:'Dec 20, 2026',title:'Garage attack and shorter lists',items:[
+  'After the garage door is forced, a hoseline can go in through it, or put exterior water through it once it is open.',
+  'Picking where a hoseline goes now shows only the burning area first. Other rooms, the attic and exterior water fold behind a tap.',
+  'The company panel no longer runs off the right edge of a phone.']},
  {v:'2026.12.20',date:'Dec 20, 2026',title:'Glow, garages and size-up fixes',items:[
   'A fire behind closed windows now shows as a flickering orange glow well before flashover, and it still shows once soot darkens the glass.',
   'On your own photo, tap a window or door in Check openings and tick In the garage. The app makes an Attached garage you can pick as the fire room.',

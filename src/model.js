@@ -188,7 +188,9 @@ function hoseNeed(S,spec){const st=S.set;let ft=st.setback;
 function fenceT(S,spec){const o=spec.ext?S.o[spec.opening]:spec.entry?S.o[spec.entry]:null;return o&&feats(S.B,o.side,'fence').length?S.set.fence:0;}
 function lineTimes(S,c,spec,need){const st=S.set,f=coF(S,c),up=spec.entry?0:Math.max(0,lineFloor(S,spec)-1),fz=fenceT(S,spec);
   if(spec.ext)return{enter:null,ready:(st.stretchBase+st.stretchPerFt*need+st.charge+fz+(spec.roof?st.perFloor*S.B.stories:0))*f};
-  const enter=(st.stretchBase+st.stretchPerFt*need+fz)*f;return{enter,ready:enter+(st.perFloor*up+st.charge+(spec.via?st.pullCeiling:0))*f};}
+  // Dec 20 (Aaron): a line going in through a garage door that is still closed has to force it first (the same teaching value as the truck task)
+  const go=spec.entry&&S.o[spec.entry],gz=go&&go.type==='garage'&&go.state==='closed'?st.forceGarage:0;
+  const enter=(st.stretchBase+st.stretchPerFt*need+fz+gz)*f;return{enter,ready:enter+(st.perFloor*up+st.charge+(spec.via?st.pullCeiling:0))*f};}
 function engAvail(S,eng,tA){return S.cos.find(c=>c.id===eng&&c.type==='engine'&&c.arriveAt<=tA);}
 function preUsed(S,eng,i){return S.water.lines.some(l=>l.eng===eng&&l.pre===i);}
 // pick a preconnect this company can stretch: its own engine first, then any engine on scene by then
@@ -296,7 +298,7 @@ function oname(S,id){const o=S.B.openings.find(o=>o.id===id);if(o)return o.name;
 function isTop(S,zid){const z=S.B.zones.find(z=>z.id===zid);return z&&z.floor===String(S.B.stories);}
 // what a hoseline order means: interior to a room, exterior through an opening, or attic/cockloft through a pulled ceiling
 function lineSpec(S,t){t=String(t||'');
-  if(t.startsWith('ext:')){const oid=t.slice(4);const o=S.o[oid];if(!o)return null;const roof=o.type==='roof';
+  if(t.startsWith('ext:')){const oid=t.slice(4);const o=S.o[oid];if(!o)return null;const roof=o.type==='roof';if(o.type==='garage'&&o.state==='closed')return null; // a closed overhead door has to be forced before water goes in
     return{ext:true,opening:oid,zone:o.zone,via:null,key:'ext:'+oid,roof,label:`${oname(S,oid)}${roof?' (into '+zname(S,o.zone)+')':''} (exterior)`,desc:`exterior water through ${oname(S,oid)}${roof?' into the '+zname(S,o.zone):''}`,time:TASK.stretch+(roof?TASK.perFloor*S.B.stories:0)};}
   if(t.startsWith('attic:')){const via=t.slice(6);const vz=S.B.zones.find(z=>z.id===via);const att=S.B.zones.find(z=>z.attic);if(!vz||!att)return null;
     if(!S.B.conns.some(c=>c.type==='ceiling'&&((c.a===via&&c.b===att.id)||(c.b===via&&c.a===att.id))))return null;const up=Math.max(0,floorNum(vz.floor)-1);
@@ -560,7 +562,7 @@ function step(S){const dt=1;
   for(const e of engs){e.flowGpm=0;}
   for(const l of W.lines){const E=coById(S,l.eng);const hasWater=E&&(E.supplied||E.tankLeft>0)&&S.t>=E.arriveAt;
     if(!l.ext&&l.entering!=null&&S.t>=l.entering&&!l.entered){l.entered=true;const F=l.entry?S.B.openings.find(o=>o.id===l.entry):front(S);const fo=F&&S.o[F.id];
-      if(fo&&fo.state==='closed'){const dc=S.doorControl&&!l.entry;fo.state=dc?'controlled':'open';if(!l.entry)S.flags.entryOpenedAt=S.flags.entryOpenedAt??S.t;ev(S,'vent',`${F.name} opened for the hoseline${dc?' (door controlled)':''}. Opening the door is a ventilation action.`,{src:'FSRI-CFA'});}
+      if(fo&&fo.state==='closed'){const dc=S.doorControl&&!l.entry;fo.state=dc?'controlled':'open';if(!l.entry)S.flags.entryOpenedAt=S.flags.entryOpenedAt??S.t;ev(S,'vent',`${F.name} ${F.type==='garage'?'forced':'opened'} for the hoseline${dc?' (door controlled)':''}. Opening the door is a ventilation action.`,{src:'FSRI-CFA'});}
       // an interior line to a basement from the floor above goes down the interior stair: the crew opens the stair door [FSRI-BSMT]
       const lz=S.B.zones.find(z=>z.id===l.zone);if(lz&&lz.floor==='B'&&!(F&&S.B.zones.find(z=>z.id===F.zone)?.floor==='B')){l.viaStair=true;openStair(S,l.zone,`Line ${l.id}`);}}
     const r=lineReach(S,l);const fire=Object.keys(r).some(id=>S.z[id].ign&&!S.z[id].out);

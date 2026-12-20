@@ -259,3 +259,13 @@ select.need,button.need{outline:3px solid var(--amber);outline-offset:2px}
 .cochips{display:flex;flex-wrap:wrap;gap:6px}.cochip{background:#1d2025;border:1px solid #2b2f36;color:#f3f3f1;border-radius:18px;min-height:36px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.cochip:disabled{opacity:.4;cursor:default}
 .copick{background:#0f1114;border:1px solid #2b2f36;border-radius:10px;padding:8px;align-items:center}.copick-h{flex-basis:100%;font-weight:700;font-size:14px}.cowhere{flex-basis:100%}.cowhere:empty{display:none}
 .copick .co-tgt,.copick .co-task{display:none!important}
+
+/* Dec 20: grouped "where?" targets */
+.cowhere .cogl{font-size:13px;font-weight:600;color:#ff9f0a;margin:6px 0 4px}
+.cowhere .cogx{border-top:1px solid #2b2f36;margin-top:6px}
+.cowhere .cogx>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#e8e8ea;padding:0 4px}
+.cowhere .cogx>summary::-webkit-details-marker{display:none}
+.cowhere .cogx>summary span{color:#9ca2aa;font-size:13px}.cowhere .cogx>summary span::after{content:" ›";display:inline-block;margin-left:4px}
+.cowhere .cogx[open]>summary span::after{transform:rotate(90deg)}
+/* Dec 20: the company sheet ran ~20 px past the right edge of a phone once a task was picked (a grid track sized to its widest child) */
+.copanel{grid-template-columns:minmax(0,1fr)}.copanel>*{min-width:0}.cochip{max-width:100%;white-space:normal;text-align:left}

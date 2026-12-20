@@ -333,15 +333,16 @@ function lineTargets(){const B=A.B,S=A.S,burn=new Set(burningIds());const att=B.
   B.zones.filter(z=>!z.attic).forEach(z=>T.push({v:z.id,zone:z.id,g:'room',label:`Interior line to ${z.name}`,short:z.name}));
   if(att)B.conns.filter(c=>c.type==='ceiling'&&(c.a===att.id||c.b===att.id)).forEach(c=>{const via=c.a===att.id?c.b:c.a;const vz=zoneOf(via);if(!vz||vz.attic)return;
     T.push({v:'attic:'+via,zone:att.id,g:'attic',label:`Line to ${att.name} via ${vz.name} (pull ceiling)`,short:`${att.name} via ${vz.name}`});});
-  B.openings.filter(o=>o.type==='door'&&!o.front&&o.side!=='A').forEach(o=>{const z=zoneOf(o.zone);if(z&&!z.attic)T.push({v:o.zone+'@'+o.id,zone:o.zone,g:'room',label:`Interior line in through ${o.name} to ${z.name}`,short:`${z.name} via ${o.name.replace(/^Side [A-D] /,'')}`});});
-  B.openings.filter(o=>o.type==='window'||o.type==='door').forEach(o=>T.push({v:'ext:'+o.id,zone:o.zone,g:'ext',label:`Exterior water through ${o.name}`,short:o.name}));
+  // Dec 20: garage doors on any side, Side A included, are a way in (the Side A rule keeps ordinary front-side doors out of the list)
+  B.openings.filter(o=>(o.type==='door'&&!o.front&&o.side!=='A')||o.type==='garage').forEach(o=>{const z=zoneOf(o.zone);if(z&&!z.attic)T.push({v:o.zone+'@'+o.id,zone:o.zone,g:'room',label:`Interior line in through ${o.name} to ${z.name}`,short:`${z.name} via ${o.name.replace(/^Side [A-D] /,'')}`});});
+  B.openings.filter(o=>o.type==='window'||o.type==='door'||o.type==='garage').forEach(o=>T.push({v:'ext:'+o.id,zone:o.zone,g:'ext',label:`Exterior water through ${o.name}`,short:o.name,shut:o.type==='garage'&&S.o[o.id]&&S.o[o.id].state==='closed'}));
   for(const id in S.o){const o=S.o[id];if(o.type==='roof'&&o.dyn&&o.state!=='closed')T.push({v:'ext:'+id,zone:o.zone,g:'ext',label:`Exterior water through ${M.oname(S,id)} (into ${zname(o.zone)})`,short:M.oname(S,id)});}
   const used={};S.water.lines.forEach(l=>used[l.key]=l.id);
   T.forEach(t=>{t.burn=burn.has(t.zone);t.used=used[t.v];});return T;}
-function lineOptsHTML(T,skip){const o=t=>`<option value="${t.v}"${t.used&&t.v!==skip?' disabled':''}>${t.burn?'🔥 ':''}${esc(t.label)}${t.used?` (Line ${t.used})`:''}</option>`;
+function lineOptsHTML(T,skip){const o=t=>`<option value="${t.v}" data-s="${esc((t.burn?'🔥 ':'')+t.short)}"${(t.used&&t.v!==skip)||t.shut?' disabled':''}>${t.burn?'🔥 ':''}${esc(t.label)}${t.used?` (Line ${t.used})`:t.shut?' (force it first)':''}</option>`;
   const def=A.S.strategy==='Defensive';const burnFirst=T.filter(t=>t.burn&&(def?t.g==='ext':t.g!=='ext'));
   const grp=(lab,list)=>list.length?`<optgroup label="${esc(lab)}">${list.map(o).join('')}</optgroup>`:'';
-  return grp('Burning now',burnFirst)+grp('Rooms',T.filter(t=>t.g==='room'&&!burnFirst.includes(t)))+grp((A.B.atticName||'Attic')+' (pull ceiling)',T.filter(t=>t.g==='attic'&&!burnFirst.includes(t)))+grp('Exterior',T.filter(t=>t.g==='ext'&&!burnFirst.includes(t)));}
+  return grp(def?'Burning now: exterior water':'Burning now: go in',burnFirst)+grp('Other rooms',T.filter(t=>t.g==='room'&&!burnFirst.includes(t)))+grp((A.B.atticName||'Attic')+' (pull ceiling)',T.filter(t=>t.g==='attic'&&!burnFirst.includes(t)))+grp('Exterior water',T.filter(t=>t.g==='ext'&&!burnFirst.includes(t)));}
 function defaultLine(T){const def=A.S.strategy==='Defensive';const c=T.filter(t=>t.burn&&!t.used&&(def?t.g==='ext':t.g!=='ext'));
   // prefer a room the fire is in, then the attic, then exterior
   const pick=c.find(t=>t.g==='room')||c.find(t=>t.g==='attic')||c[0];return pick?pick.v:'';}

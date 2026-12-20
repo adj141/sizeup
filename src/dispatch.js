@@ -117,6 +117,15 @@ const CO_QUICK={engine:['line','supply','search1','doorcontrol'],ladder:['search
 const grpOf=k=>(CO_GROUPS.find(g=>g[2].includes(k))||[0,'Support'])[1];
 // only tasks the company can do right now: right type/equipment, and at least one target still open (e.g. not every side laddered)
 function coNow(c){return coTaskList(c).filter(k=>{const h=tgtHTML(k,c);if(h==null)return true;const d=document.createElement('select');d.innerHTML=h;return[...d.options].some(o=>o.value&&!o.disabled);});}
+/* Dec 20 (Aaron: "the list is hard to navigate"): a target list that comes in groups (the hoseline's Burning now / Other rooms / Attic /
+   Exterior water) shows its first group as chips and folds the others behind a "Show" row each, with short chip names under a group heading.
+   The chosen chip stays visible, its group open. Lists without groups are unchanged. */
+function coWhereHTML(k,tg){const chip=o=>`<button class="cochip${o.value===tg.value?' on':''}" data-tgt="${esc(o.value)}"${o.disabled?' disabled':''}>${esc(o.dataset.s||o.textContent)}${o.dataset.s&&/\((Line \d+|force it first)\)$/.test(o.textContent)?' '+esc(o.textContent.match(/\(([^)]*)\)$/)[0]):''}</button>`;
+  const head=`<div class="l">${esc(M.TASKDEF[k].label)}: where?</div>`;const gs=[...tg.querySelectorAll('optgroup')];
+  if(!gs.length)return head+`<div class="cochips">${[...tg.options].filter(o=>o.value).map(chip).join('')}</div>`;
+  return head+gs.map((g,i)=>{const os=[...g.querySelectorAll('option')];const open=i===0||os.some(o=>o.value===tg.value);
+    return i===0?`<div class="cogl">${esc(g.label)}</div><div class="cochips">${os.map(chip).join('')}</div>`
+      :`<details class="cogx"${open?' open':''}><summary>${esc(g.label)} <span>${os.length}</span></summary><div class="cochips">${os.map(chip).join('')}</div></details>`;}).join('');}
 function coOpen(id){A.coOpen=A.coOpen===id?null:id;renderCompanies();}
 function coPick(r,k){const ts=r.querySelector('.co-task');if(!ts)return;
   // Oct 29 tap to vent: a company's horizontal / vertical vent picks the opening or the roof on the picture instead of a word list
@@ -154,7 +163,7 @@ function renderCompanies(){const S=A.S,el=$('#coList');if(!S||!el)return;const c
     // "where?" row: one chip per open target (mirrors the hidden target select)
     // Oct 29: horizontal / vertical vent are picked on the picture (tap to vent); after a hand-back (TLO pickers) only the pick and a re-pick button show
     const vsel=(k==='hvent'||k==='vvent')&&tg.value?[...tg.options].find(o=>o.value===tg.value):null;
-    const wh=th2==null?'':(k==='hvent'||k==='vvent')?`<div class="l">${esc(M.TASKDEF[k].label)}: where?</div><div class="cochips">${vsel?`<button class="cochip on" data-tgt="${esc(vsel.value)}">${esc(vsel.textContent)}</button>`:''}<button class="cochip vtrepick" data-vtk="${k}">Pick on the picture</button></div>`:`<div class="l">${esc(M.TASKDEF[k].label)}: where?</div><div class="cochips">${[...tg.options].filter(o=>o.value).map(o=>`<button class="cochip${o.value===tg.value?' on':''}" data-tgt="${esc(o.value)}"${o.disabled?' disabled':''}>${esc(o.textContent)}</button>`).join('')}</div>`;
+    const wh=th2==null?'':(k==='hvent'||k==='vvent')?`<div class="l">${esc(M.TASKDEF[k].label)}: where?</div><div class="cochips">${vsel?`<button class="cochip on" data-tgt="${esc(vsel.value)}">${esc(vsel.textContent)}</button>`:''}<button class="cochip vtrepick" data-vtk="${k}">Pick on the picture</button></div>`:coWhereHTML(k,tg);
     const we=r.querySelector('.cowhere');if(we._h!==wh){we.innerHTML=wh;we._h=wh;}
     const ph=k?esc(M.TASKDEF[k].label):'';const pe=r.querySelector('.copick-h');if(pe.textContent!==ph)pe.textContent=ph;
     // the Assign button is needed only with an option or TLO picker; otherwise tapping a "where?" chip assigns
