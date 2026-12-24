@@ -20,7 +20,61 @@ async function initSamples(){for(const k of ['house','mixed']){IMGS[k]=await loa
 
 /* ---------- photo building (manual marks) ---------- */
 function defaultMarks(W,H,stories){return{stories,eave:Math.round(H*.25),grade:Math.round(H*.86),openings:[],features:[],sides:{}};}
-function photoBuilding(W,H,mk){const n=mk.stories,eave=mk.eave,grade=mk.grade,bh=(grade-eave)/n;
+/* Dec 24 (Aaron: "I could only pick one level for the eaves"): a split level, or a main house with a lower wing. mk.split = {x, L:{eave,stories},
+   R:{eave,stories}}: a divider on the photo, with an eave line and a level count for each side. The side with more levels (then the higher eave)
+   is the main section and keeps the usual rooms (L/R/hall per floor); the other side is a wing with its own rooms (W1, or WL1/WR1) and its own
+   roof line. An attached garage can sit in either section. Simplification: both sections share one attic. Without mk.split nothing changes. */
+function splitTall(sp){return sp.L.stories!==sp.R.stories?(sp.L.stories>sp.R.stories?'L':'R'):(sp.L.eave<=sp.R.eave?'L':'R');}
+function splitSync(mk){const sp=mk.split;if(!sp)return;const t=sp[splitTall(sp)];mk.eave=t.eave;mk.stories=t.stories;}
+function floorBands(eave,grade,n,H){const bh=(grade-eave)/n,f=[{f:'Roof',y0:0,y1:Math.max(1,eave-H*.09)},{f:'Attic',y0:Math.max(1,eave-H*.09),y1:eave}];
+  for(let i=n;i>=1;i--)f.push({f:String(i),y0:eave+(n-i)*bh,y1:eave+(n-i+1)*bh});f.push({f:'B',y0:grade,y1:H});return f;}
+// the floor bands at picture x (a split level has two sets)
+function floorsAt(B,x){const s=B.sections&&B.sections.find(s=>x>=s.x0&&x<s.x1);return s?s.floors:B.floors;}
+function splitBuilding(W,H,mk){splitSync(mk);const sp=mk.split,grade=mk.grade,tk=splitTall(sp),lk=tk==='L'?'R':'L',T=sp[tk],Lo=sp[lk],n=T.stories,m=Lo.stories,X=sp.x;
+  const isG=o=>o.type==='garage'||!!o.gar,sec=o=>o.x<X?'L':'R',lft=o=>o.x-o.w/2,rgt=o=>o.x+o.w/2;const ops=mk.openings;
+  const x0=Math.max(0,Math.min(X-W*.12,...ops.map(o=>lft(o)-W*.04))),x1=Math.min(W,Math.max(X+W*.12,...ops.map(o=>rgt(o)+W*.04)));
+  const rng={L:[x0,X],R:[X,x1]};const bands={L:floorBands(sp.L.eave,grade,sp.L.stories,H),R:floorBands(sp.R.eave,grade,sp.R.stories,H)};
+  const g0=ops.find(isG),gk=g0?sec(g0):null,inGar=o=>isG(o)&&sec(o)===gk;
+  // the garage takes one end of its section on floor 1, or all of it when nothing else is marked there
+  let gar=null;const f1={L:rng.L.slice(),R:rng.R.slice()};
+  if(gk){const gs=ops.filter(inGar),hs=ops.filter(o=>sec(o)===gk&&!isG(o)&&bandOf(o)==='1');const [a,b]=rng[gk];let ga=a,gb=b;
+    if(hs.length){const gc=gs.reduce((s,o)=>s+o.x,0)/gs.length,hc=hs.reduce((s,o)=>s+o.x,0)/hs.length;
+      if(gc>=hc){const hr=Math.max(...hs.map(rgt)),gl=Math.min(...gs.map(lft));ga=gl>hr?(hr+gl)/2:gl;f1[gk]=[a,ga];}
+      else{const hl=Math.min(...hs.map(lft)),gr=Math.max(...gs.map(rgt));gb=gr<hl?(hl+gr)/2:gr;f1[gk]=[gb,b];}}
+    else if(gk===tk){const w=(b-a)*.12;if(gk==='L'){gb=b-w;f1[gk]=[gb,b];}else{ga=a+w;f1[gk]=[a,ga];}} // the main section keeps a floor 1 stair hall beside a full-width garage
+    else f1[gk]=null;
+    gar={x0:ga,x1:gb,right:(ga+gb)/2>=(x0+x1)/2,top:Math.min(...gs.map(o=>o.y-o.h/2))};}
+  function bandOf(o){const k=sec(o);let f='1';for(const b of bands[k])if(o.y>=b.y0&&o.y<b.y1)f=b.f;return/^\d+$/.test(f)?f:o.y<sp[k].eave?String(sp[k].stories):'1';}
+  const zones=[],conns=[],openings=[],TR=f=>f===1?f1[tk]:rng[tk],mid=f=>{const r=TR(f);return(r[0]+r[1])/2;};
+  for(let f=1;f<=n;f++){const [a,b]=TR(f),c=mid(f),hw=Math.min(W*.03,(b-a)/4);zones.push({id:'L'+f,name:`Floor ${f}, left room`,floor:String(f),x0:a,x1:c,vol:1},{id:'R'+f,name:`Floor ${f}, right room`,floor:String(f),x0:c,x1:b,vol:1},{id:'h'+f,name:`Floor ${f} hall / stair`,floor:String(f),x0:c-hw,x1:c+hw,vol:.6,hidden:true});
+    conns.push({id:`h${f}-L${f}`,a:'h'+f,b:'L'+f,type:f===1?'open':'door',init:'open',name:`Floor ${f} left room door`},{id:`h${f}-R${f}`,a:'h'+f,b:'R'+f,type:f===1?'open':'door',init:f===1?'open':'closed',name:`Floor ${f} right room door`});
+    if(f>1)conns.push({id:`h${f-1}-h${f}`,a:'h'+(f-1),b:'h'+f,type:'stair'},{id:`L${f-1}-L${f}`,a:'L'+(f-1),b:'L'+f,type:'ceiling'},{id:`R${f-1}-R${f}`,a:'R'+(f-1),b:'R'+f,type:'ceiling'});}
+  const wn=lk==='L'?'left wing':'right wing',W_={};// wing rooms by floor: one, or two when at least two windows are marked on that floor
+  for(let f=1;f<=m;f++){const r=f===1?f1[lk]:rng[lk];if(!r){W_[f]=[];continue;}const nw=ops.filter(o=>sec(o)===lk&&!inGar(o)&&o.type==='window'&&bandOf(o)===String(f)).length,top=f===m;
+    const add=(id,name,a,b)=>{zones.push({id,name,floor:String(f),x0:a,x1:b,vol:nw>=2?1:1.3,wing:true,top});conns.push({id:`h${Math.min(f,n)}-${id}`,a:'h'+Math.min(f,n),b:id,type:f===1?'open':'door',init:'open',name:`${name} door`});return id;};
+    if(nw>=2){const c=(r[0]+r[1])/2;W_[f]=[add('WL'+f,`Floor ${f}, ${wn}, left room`,r[0],c),add('WR'+f,`Floor ${f}, ${wn}, right room`,c,r[1])];}else W_[f]=[add('W'+f,`Floor ${f}, ${wn}`,r[0],r[1])];}
+  const zAt=(ids,x)=>ids.map(id=>zones.find(z=>z.id===id)).sort((p,q)=>Math.max(p.x0-x,x-p.x1)-Math.max(q.x0-x,x-q.x1))[0].id;
+  for(let f=2;f<=m;f++)for(const id of W_[f]){const z=zones.find(z=>z.id===id);if(W_[f-1].length)conns.push({id:`${id}-below`,a:zAt(W_[f-1],(z.x0+z.x1)/2),b:id,type:'ceiling'});}
+  if(gar){const gc=(gar.x0+gar.x1)/2,gs=sp[gk].stories,isTopG=gs===1;zones.push({id:'gar',name:'Attached garage',floor:'1',x0:gar.x0,x1:gar.x1,vol:1.6,garage:true,top:isTopG,tapTop:gar.top-(grade-sp[gk].eave)/gs*.35});
+    const inTo=gk===lk&&W_[1].length?zAt(W_[1],gc):'h1';conns.push({id:'gar-h1',a:'gar',b:inTo,type:'door',init:'closed',name:'Garage entry door'},
+      {id:'gar-attic',a:'gar',b:isTopG?'attic':gk===lk?zAt(W_[2],gc):gc<mid(2)?'L2':'R2',type:'ceiling'});}
+  zones.push({id:'attic',name:'Attic',floor:'Attic',x0,x1,vol:1.4,attic:true});
+  conns.push({id:`L${n}-attic`,a:'L'+n,b:'attic',type:'ceiling'},{id:`R${n}-attic`,a:'R'+n,b:'attic',type:'ceiling'},{id:`h${n}-attic`,a:'h'+n,b:'attic',type:'ceiling'},...W_[m].map(id=>({id:id+'-attic',a:id,b:'attic',type:'ceiling'})));
+  let front=false,gdoor=false,gn=0;const cnt={};
+  ops.forEach((o,i)=>{if(inGar(o)){if(o.type==='garage')gdoor=true;gn++;openings.push({id:'p'+i,name:o.type==='garage'?'Garage door':`Garage ${o.type} ${gn}`,type:o.type,side:'A',zone:'gar',x:o.x,y:o.y,w:o.w,h:o.h});return;}
+    const f=bandOf(o),k=sec(o);let zone=k===tk?(o.x<mid(+f)?'L':'R')+f:zAt(W_[f],o.x),isFront=false;if(o.type==='door'&&f==='1'&&!front){if(k===tk)zone='h1';front=true;isFront=true;}
+    cnt[f]=(cnt[f]||0)+1;openings.push({id:'p'+i,name:`Floor ${f} ${o.type} ${cnt[f]}`,type:o.type,side:'A',zone,x:o.x,y:o.y,w:o.w,h:o.h,front:isFront});});
+  if(!front)openings.push({id:'pfd',name:'Entry door (not marked)',type:'door',side:'A',zone:W_[1].length?W_[1][lk==='R'?0:W_[1].length-1]:'h1',hidden:true,front:true});
+  openings.push({id:'prear',name:'Rear door (Side C)',type:'door',side:'C',zone:'L1',hidden:true});
+  if(gar&&!gdoor){const s=gar.right?'D':'B';openings.push({id:'pgd',name:`Garage door (Side ${s}, not marked)`,type:'garage',side:s,zone:'gar',hidden:true});}
+  const roofSpots={};zones.filter(z=>z.attic||(z.top!=null?z.top:z.floor===String(n))).forEach(z=>{const e=z.wing||(z.garage&&gk===lk)?Lo.eave:T.eave,r=z.attic?rng[tk]:[z.x0,z.x1];roofSpots[z.id]={x:(r[0]+r[1])/2,y:Math.max(4,e-H*.05)};});
+  const roof=k=>({x0:rng[k][0],x1:rng[k][1],y:Math.max(4,sp[k].eave-H*.08)});
+  // the room at the outside end of the wing, floor by floor (what the end-wall side looks into)
+  const end={};for(let f=1;f<=m;f++){const ids=W_[f],outer=ids.length?ids[lk==='R'?ids.length-1:0]:null;end[f]=f===1&&gar&&gk===lk&&(!outer||(lk==='R'?gar.x1>=x1-1:gar.x0<=x0+1))?'gar':outer;}
+  return extendPhotoSides({id:'photo',name:'Your photo',W,H,stories:n,atticName:'Attic',construction:'wood',floors:bands[tk],sections:[{x0:0,x1:X,floors:bands.L},{x0:X,x1:W+1,floors:bands.R}],
+    wing:{side:lk==='R'?'D':'B',stories:m,end},bldg:{x0,x1},eaves:[tk,lk].map(k=>({x0:rng[k][0],x1:rng[k][1],y:sp[k].eave,zone:'attic'})),ridge:roof(tk),ridges:[roof(tk),roof(lk)],zones,openings,conns,roofSpots,
+    facts:{occupancy:'Residential (confirm)',construction:'Unknown, confirm on 360',stories:sp.L.stories===sp.R.stories?String(n):`Split: ${sp.L.stories} left, ${sp.R.stories} right`,exposures:'B: ? · D: ?',life:'Unknown, not yet confirmed'},suggested:{origin:'L1',fuel:'modern',preburn:210}},mk);}
+function photoBuilding(W,H,mk){if(mk.split)return splitBuilding(W,H,mk);const n=mk.stories,eave=mk.eave,grade=mk.grade,bh=(grade-eave)/n;
   const floors=[{f:'Roof',y0:0,y1:Math.max(1,eave-H*.09)},{f:'Attic',y0:Math.max(1,eave-H*.09),y1:eave}];
   for(let i=n;i>=1;i--)floors.push({f:String(i),y0:eave+(n-i)*bh,y1:eave+(n-i+1)*bh});floors.push({f:'B',y0:grade,y1:H});
   /* Dec 20 (Aaron): an attached garage. Openings marked as a garage door, or flagged "In garage" in Check openings, become their own
@@ -128,9 +182,9 @@ function toScene(cx,cy){const V=curView();return{x:(cx-rect.x)/rect.w*V.W,y:(cy-
 function drawOverlay(){const c=octx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,ov.width,ov.height);if(!A.B)return;const B=curView();if(!B||!B.has)return;const k=rect.w/B.W*dpr;c.setTransform(k,0,0,k,rect.x*dpr,rect.y*dpr);const U=B.H/800;
   const markRect=(o,col,dash)=>{c.setLineDash(dash?[8*U,6*U]:[]);c.strokeStyle=col;c.lineWidth=3*U/Math.max(.6,k*B.W/1200/ (B.W/1200));c.lineWidth=Math.max(2*U,2/k);c.strokeRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);c.setLineDash([]);};
   if(A.screen===2&&A.side!=='A'){drawSideMarks(c,B,k,U);const o=A.originPt;if(o&&o.side===A.side){const r=20*U;c.lineWidth=5*U;c.strokeStyle='#fff';c.beginPath();c.arc(o.x,o.y,r,0,7);c.stroke();}}
-  if(A.screen===2&&A.side==='A'){if(B.id==='photo'&&!(typeof recHideOverlay==='function'&&recHideOverlay())){const mk=A.photoMarks;c.setLineDash([10*U,8*U]);c.lineWidth=Math.max(2/k,2*U);c.strokeStyle='#ffb300';c.beginPath();c.moveTo(0,mk.eave);c.lineTo(B.W,mk.eave);c.stroke();c.strokeStyle='#90caf9';c.beginPath();c.moveTo(0,mk.grade);c.lineTo(B.W,mk.grade);c.stroke();c.setLineDash([]);
-      c.font=`${Math.round(16*U)}px sans-serif`;c.fillStyle='#ffb300';c.fillText('EAVE',8*U,mk.eave-6*U);c.fillStyle='#90caf9';c.fillText('GRADE',8*U,mk.grade-6*U);
-      B.floors.filter(f=>/^\d+$/.test(f.f)).forEach(f=>{c.fillStyle='rgba(255,255,255,.75)';c.fillText('F'+f.f,B.W-40*U,(f.y0+f.y1)/2);});
+  if(A.screen===2&&A.side==='A'){if(B.id==='photo'&&!(typeof recHideOverlay==='function'&&recHideOverlay())){const mk=A.photoMarks;c.setLineDash([10*U,8*U]);c.lineWidth=Math.max(2/k,2*U);c.strokeStyle='#ffb300';const EL=mk.split?[[0,mk.split.x,mk.split.L.eave],[mk.split.x,B.W,mk.split.R.eave]]:[[0,B.W,mk.eave]];EL.forEach(([a,b,y])=>{c.beginPath();c.moveTo(a,y);c.lineTo(b,y);c.stroke();});c.strokeStyle='#90caf9';c.beginPath();c.moveTo(0,mk.grade);c.lineTo(B.W,mk.grade);c.stroke();c.setLineDash([]);
+      c.font=`${Math.round(16*U)}px sans-serif`;c.fillStyle='#ffb300';EL.forEach(([a,b,y])=>c.fillText('EAVE',a+8*U,y-6*U));c.fillStyle='#90caf9';c.fillText('GRADE',8*U,mk.grade-6*U);
+      (B.sections||[{x1:B.W,floors:B.floors}]).forEach(s=>s.floors.filter(f=>/^\d+$/.test(f.f)).forEach(f=>{c.fillStyle='rgba(255,255,255,.75)';c.fillText('F'+f.f,Math.min(s.x1,B.W)-40*U,(f.y0+f.y1)/2);}));
       B.openings.filter(o=>!o.hidden).forEach(o=>markRect(o,o.type==='door'?'#90caf9':'#ffb300',false));drawFeatures(c,B,'A',U);}
     const o=A.originPt;if(o&&(o.side||'A')===A.side){const r=20*U*(1+.12*Math.sin(performance.now()/180));c.fillStyle='rgba(211,47,47,.3)';c.beginPath();c.arc(o.x,o.y,r*1.6,0,7);c.fill();c.lineWidth=5*U;c.strokeStyle='#fff';c.beginPath();c.arc(o.x,o.y,r,0,7);c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(o.x,o.y,6*U,0,7);c.fill();}}
   if(A.screen===3&&A.S){B.openings.filter(o=>!o.hidden&&A.S.o[o.id]).forEach(o=>{const st=A.S.o[o.id].state;if(st!=='closed')markRect(o,'#ffb300',true);else{c.globalAlpha=.25;markRect(o,'#fff',true);c.globalAlpha=1;}});}
@@ -162,9 +216,9 @@ async function loadPhoto(file){if(!file)return;$('#fileErr').textContent='';try{
 
 /* ---------- step 2: origin & marking ---------- */
 function buildRoomSel(){const B=A.B;$('#roomSel').innerHTML=B.zones.map(z=>`<option value="${z.id}">${esc(z.name)}${z.hidden?' (interior)':''}</option>`).join('');$('#roomSel').value=A.scn.origin;}
-$('#roomSel').onchange=e=>{A.scn.origin=e.target.value;A.originSet=true;delete A.scn.atticU;const z=zoneOf(A.scn.origin);const o=A.B.openings.find(o=>o.zone===z.id&&!o.hidden);A.originPt=o?{x:o.x,y:o.y,side:'A'}:{side:'A',x:(z.x0+z.x1)/2,y:A.B.floors.find(f=>f.f===z.floor)?((f=>(f.y0+f.y1)/2)(A.B.floors.find(f=>f.f===z.floor))):A.B.H/2};A.S=null;syncUI();};
+$('#roomSel').onchange=e=>{A.scn.origin=e.target.value;A.originSet=true;delete A.scn.atticU;const z=zoneOf(A.scn.origin);const o=A.B.openings.find(o=>o.zone===z.id&&!o.hidden);A.originPt=o?{x:o.x,y:o.y,side:'A'}:{side:'A',x:(z.x0+z.x1)/2,y:(F=>F?(F.y0+F.y1)/2:A.B.H/2)(floorsAt(A.B,(z.x0+z.x1)/2).find(f=>f.f===z.floor))};A.S=null;syncUI();};
 function zoneAt(x,y){const B=curView();if(!B||B.has===false||!B.floors)return null;const o=B.openings.find(o=>!o.hidden&&Math.abs(x-o.x)<o.w/2+10&&Math.abs(y-o.y)<o.h/2+10);if(o)return o.zone;
-  let f=null;for(const b of B.floors)if(y>=b.y0&&y<b.y1)f=b.f;if(f==='Roof'||f==='Attic')return(B.zones.find(z=>z.attic)||{}).id;
+  let f=null;for(const b of((A.side||'A')==='A'?floorsAt(B,x):B.floors))if(y>=b.y0&&y<b.y1)f=b.f;if(f==='Roof'||f==='Attic')return(B.zones.find(z=>z.attic)||{}).id;
   if((A.side||'A')==='A'){const g=B.zones.find(z=>z.garage&&x>=z.x0&&x<=z.x1&&y>=z.tapTop);if(g)return g.id;} // Dec 20: the garage wall on a photo
   // Oct 26 (AJ): the room that sits behind this spot on THIS side, from the side's footprint map (hidden/windowless rooms included).
   // Before, hidden rooms were skipped and side pictures used Side A's room positions, so the B/C-corner wall picked Bedroom 3/1/2, not Bedroom 4.
@@ -179,7 +233,7 @@ function onTap(cx,cy){if(!A.B)return;{const V=curView();if(!V||V.has===false)ret
   if(A.screen===2){if(typeof recOnTap==='function'&&recOnTap(p))return;if(A.side!=='A'&&A.B.id==='photo'&&A.markMode!=='origin'){sideMarkTap(p);return;}
     if(A.B.id==='photo'&&A.markMode!=='origin'&&FEATS[A.markMode]){featTap(A.photoMarks,p,curView());rebuildPhoto();return;}
     if(A.B.id==='photo'&&A.markMode!=='origin'){const mk=A.photoMarks;const bh=(mk.grade-mk.eave)/mk.stories;
-      if(A.markMode==='eave')mk.eave=Math.round(Math.min(p.y,mk.grade-40));else if(A.markMode==='grade')mk.grade=Math.round(Math.max(p.y,mk.eave+40));
+      if(A.markMode==='eave'&&mk.split){mk.split[p.x<mk.split.x?'L':'R'].eave=Math.round(Math.min(p.y,mk.grade-40));splitSync(mk);}else if(A.markMode==='eave')mk.eave=Math.round(Math.min(p.y,mk.grade-40));else if(A.markMode==='grade')mk.grade=Math.round(Math.max(p.y,mk.eave+40));
       else{const hit=mk.openings.findIndex(o=>Math.abs(p.x-o.x)<o.w/2&&Math.abs(p.y-o.y)<o.h/2);if(hit>=0)mk.openings.splice(hit,1);else{const t=A.markMode,h=t==='door'?bh*.78:t==='garage'?bh*.72:bh*.5,w=t==='door'?h*.45:t==='garage'?h*2:h*.7;mk.openings.push({type:t,x:Math.round(p.x),y:Math.round(t!=='window'?Math.min(p.y,mk.grade-h/2):p.y),w:Math.round(w),h:Math.round(h)});}}
       const keep=A.scn.origin;A.B=photoBuilding(A.B.W,A.B.H,mk);buildRoomSel();if(A.B.zones.some(z=>z.id===keep))A.scn.origin=keep;$('#roomSel').value=A.scn.origin;A.S=null;syncUI();return;}
     {const zid=zoneAt(p.x,p.y);if(!zid)return;A.scn.origin=zid;}A.originPt={...p,side:A.side};A.originSet=true;
@@ -188,7 +242,7 @@ function onTap(cx,cy){if(!A.B)return;{const V=curView();if(!V||V.has===false)ret
   if(A.screen===3){const o=curView().openings.find(o=>!o.hidden&&Math.abs(p.x-o.x)<o.w/2+8&&Math.abs(p.y-o.y)<o.h/2+8);if(o){cycleOpening(o.id);}}}
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();onTap(e.clientX-r.left,e.clientY-r.top);});
 $('#undoMark').onclick=()=>{if(!A.photoMarks)return;if(A.side!=='A'){const sm=(A.photoMarks.sides||{})[A.side];if(sm&&sm.openings&&sm.openings.length){sm.openings.pop();rebuildPhoto();}return;}A.photoMarks.openings.pop();A.B=photoBuilding(A.B.W,A.B.H,A.photoMarks);buildRoomSel();A.S=null;syncUI();};
-function setStories(n){if(!A.B||A.B.id!=='photo')return;A.photoMarks.stories=clamp(n,1,6);A.B=photoBuilding(A.B.W,A.B.H,A.photoMarks);A.facts.stories=String(A.photoMarks.stories);buildRoomSel();A.S=null;syncUI();}
+function setStories(n){if(!A.B||A.B.id!=='photo')return;A.photoMarks.stories=clamp(n,1,6);if(A.photoMarks.split){const sp=A.photoMarks.split;sp[splitTall(sp)].stories=clamp(n,1,6);splitSync(A.photoMarks);}A.B=photoBuilding(A.B.W,A.B.H,A.photoMarks);A.facts.stories=A.B.facts.stories;buildRoomSel();A.S=null;syncUI();}
 $('#stDown').onclick=()=>setStories((A.photoMarks||{stories:2}).stories-1);$('#stUp').onclick=()=>setStories((A.photoMarks||{stories:2}).stories+1);
 $('#toDial').onclick=()=>{reach(3);show(3);};
 
@@ -352,7 +406,7 @@ function renderOrders(){const B=A.B,S=A.S;const T=lineTargets();const W=S.water;
   setOpts($('#lineSel'),`<option value="">Attack line…</option>`+lineOptsHTML(T),defaultLine(T));
   const fr=B.openings.find(o=>o.front);
   setOpts($('#ventSel'),`<option value="">Ventilation…</option>`+B.openings.filter(o=>o.type==='window'||(o.type==='door'&&!o.front)).map(o=>`<option value="h:${o.id}">Horizontal: ${esc(o.name)}</option>`).join('')
-    +B.zones.filter(z=>z.floor===String(B.stories)&&!z.hidden||z.attic).map(z=>`<option value="v:${z.id}">Vertical: roof over ${esc(z.name)}</option>`).join('')+(fr?`<option value="ppv">PPV/PPA fan at ${esc(fr.name)}</option><option value="fanoff">Fan off</option>`:''),'');
+    +B.zones.filter(z=>M.topZ(B,z)&&!z.hidden||z.attic).map(z=>`<option value="v:${z.id}">Vertical: roof over ${esc(z.name)}</option>`).join('')+(fr?`<option value="ppv">PPV/PPA fan at ${esc(fr.name)}</option><option value="fanoff">Fan off</option>`:''),'');
   const floors=[...new Set(B.zones.filter(z=>!z.attic).map(z=>z.floor))].sort();
   setOpts($('#searchSel'),`<option value="">Search…</option>`+floors.map(f=>`<option value="${f}">Primary search: floor ${f}</option>`).join('')+floors.map(f=>`<option value="s2:${f}">Secondary search: floor ${f}</option>`).join(''),'');
   {const e=S.scn.env||{};const lg=$('#lightsGo');lg.hidden=e.tod==='day'||S.lights||S.tasks.some(t=>t.kind==='lights'&&t.active);}

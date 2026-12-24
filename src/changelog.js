@@ -1,6 +1,10 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.12.24',date:'Dec 24, 2026',title:'Split-level houses',items:[
+  'On your own photo, tap Split level in Check openings. Drag the divider, then set an eave line and the number of levels for each side.',
+  'Each side gets its own rooms, roof and garage, so a ranch wing is no longer treated as two stories.',
+  'Set the number of levels right in Check openings. Tall openings at ground level are now marked as doors.']},
  {v:'2026.12.20.2',date:'Dec 20, 2026',title:'Garage attack and shorter lists',items:[
   'After the garage door is forced, a hoseline can go in through it, or put exterior water through it once it is open.',
   'Picking where a hoseline goes now shows only the burning area first. Other rooms, the attic and exterior water fold behind a tap.',

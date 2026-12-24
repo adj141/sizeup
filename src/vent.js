@@ -15,7 +15,7 @@ function vtTitle(o){const t=vtTitle0(o);const same=A.B.openings.filter(x=>x.side
 const vtAll=()=>A.B.openings.filter(o=>['window','door','garage'].includes(o.type));
 function vtSideOps(s){if(!sideHas(s))return[];return M.viewOf(A.B,s).openings.filter(o=>o.side===s&&o.x!=null&&['window','door','garage'].includes(o.type));}
 // the roof areas the app already offers for vertical vent (same list as the company task and Quick Order)
-const vtRooms=()=>A.B.zones.filter(z=>z.floor===String(A.B.stories)&&!z.hidden||z.attic);
+const vtRooms=()=>A.B.zones.filter(z=>M.topZ(A.B,z)&&!z.hidden||z.attic);
 // what the app already offers for each kind of opening (no new tactics)
 function vtMethods(o){const S=A.S;if(o.roof)return[['vvent','Vertical vent (roof)','Open the roof over the area below']];
   if(o.type==='garage')return[['forcegarage','Force the garage door','Opens the garage door']];
@@ -35,12 +35,15 @@ function vtAuto(k,o){const S=A.S;if(vtNoCo(k))return null;const need=M.TASKDEF[k
 function vtLayer(){let L=$('#vtLayer');if(!L){L=document.createElement('div');L.id='vtLayer';L.addEventListener('click',vtTap);}if(L.parentNode!==stage)stage.appendChild(L);return L;}
 function vtBox(x0,y0,x1,y1){const s=stage.getBoundingClientRect(),a=window.__sizeup.sceneToClient(x0,y0),b=window.__sizeup.sceneToClient(x1,y1);return{l:a.x-s.left,t:a.y-s.top,w:b.x-a.x,h:b.y-a.y};}
 const vtOBox=o=>vtBox(o.x-o.w/2,o.y-o.h/2,o.x+o.w/2,o.y+o.h/2);
+// one roof band, or one per section on a split-level photo (Dec 24)
+function vtRoofBoxes(){const V=curView();if(A.side==='A'&&A.B.sections&&vtRooms().length)return A.B.sections.map(s=>{const r=s.floors.filter(f=>f.f==='Roof'||f.f==='Attic'),y1=Math.max(...r.map(f=>f.y1));
+    return vtBox(Math.max(s.x0,A.B.bldg.x0),Math.max(2,y1-V.H*.16),Math.min(s.x1,A.B.bldg.x1),y1);});const b=vtRoofBox();return b?[b]:[];}
 function vtRoofBox(){const V=curView();if(!V||!sideHas(A.side)||!vtRooms().length)return null;const r=(V.floors||A.B.floors||[]).filter(f=>f.f==='Roof'||f.f==='Attic');if(!r.length)return null;
   const bx=V.bldg||{x0:0,x1:V.W};return vtBox(bx.x0,Math.max(2,Math.min(...r.map(f=>f.y0))),bx.x1,Math.max(...r.map(f=>f.y1)));}
 function vtDraw(){const L=vtLayer();document.body.classList.toggle('vtpick',VT.on);if(!VT.on){if(L._h!==''){L.innerHTML='';L._h='';}L.hidden=true;vtBadges();return;}L.hidden=false;
   if(VT.sel&&SHEET!=='vt'&&SHEET!=='vtlist')VT.sel=null;
   const s=A.side;let h='';
-  if(sideHas(s)){const rb=vtRoofBox();if(rb)h+=`<div class="vtroof${VT.sel&&VT.sel.roof?' sel':''}" style="left:${rb.l}px;top:${rb.t}px;width:${rb.w}px;height:${rb.h}px"><span>Roof</span></div>`;
+  if(sideHas(s)){for(const rb of vtRoofBoxes())h+=`<div class="vtroof${VT.sel&&VT.sel.roof?' sel':''}" style="left:${rb.l}px;top:${rb.t}px;width:${rb.w}px;height:${rb.h}px"><span>Roof</span></div>`;
     for(const o of vtSideOps(s)){const b=vtOBox(o);const t=A.S.tasks.find(t=>t.active&&!t.done&&t.opening===o.id);
       h+=`<div class="vto ${o.type}${vtOpen(o)?' done':''}${t?' asg':''}${VT.sel&&VT.sel.id===o.id?' sel':''}" data-id="${o.id}" style="left:${b.l}px;top:${b.t}px;width:${b.w}px;height:${b.h}px">${t?`<span class="tg">${esc(t.co)}</span>`:''}</div>`;}}
   if(L._h!==h){L.innerHTML=h;L._h=h;}L.classList.toggle('has',!!VT.sel);
@@ -51,7 +54,7 @@ function vtBadges(){$$('#sideTabs button[data-side]').forEach(b=>{let e=b.queryS
   const n=VT.on?vtSideOps(b.dataset.side).length:0;const t=n?String(n):'';if(e.textContent!==t)e.textContent=t;});}
 // snap to the nearest opening within 22 px of its outline (outlines are small on a phone), else the roof band
 const VT_SNAP=22;
-function vtHit(px,py){const rb=vtRoofBox();const inRoof=(m,b)=>rb&&px>=rb.l-m&&px<=rb.l+rb.w+m&&py>=rb.t-6&&py<=rb.t+rb.h+b;const roof={roof:true,id:'roof',side:A.side,px,py};
+function vtHit(px,py){const rbs=vtRoofBoxes();const inRoof=(m,b)=>rbs.some(rb=>px>=rb.l-m&&px<=rb.l+rb.w+m&&py>=rb.t-6&&py<=rb.t+rb.h+b);const roof={roof:true,id:'roof',side:A.side,px,py};
   // a company sent to vertical vent: the roof only; to horizontal vent: openings only
   if(VT.k==='vvent')return inRoof(10,14)?roof:null;
   let best=null,bd=1e9;for(const o of vtSideOps(A.side)){const b=vtOBox(o);const d=Math.hypot(Math.max(b.l-px,0,px-(b.l+b.w)),Math.max(b.t-py,0,py-(b.t+b.h)));if(d<bd){bd=d;best=o;}}

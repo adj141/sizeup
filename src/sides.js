@@ -63,27 +63,29 @@ function rebuildPhoto(){const keep=A.scn.origin;A.B=photoBuilding(A.B.W,A.B.H,A.
 /* Builds the other sides of a photo building from the builder's marks: rooms behind each side's openings (rear rooms for Side C,
    a basement for any opening below grade or in an extra lowest level on a side with more stories than the front), views & features. */
 function extendPhotoSides(b,mk){const n=mk.stories;const sides=mk.sides||{};b.views={A:{stories:n}};b.features=(mk.features||[]).map(f=>({...f,side:'A',name:FEATS[f.type]}));
-  const lvl=(sm,o)=>{const ns=sm.stories||n;const bh=(sm.grade-sm.eave)/ns;if(o.y>=sm.grade)return'B';const i=Math.floor((o.y-sm.eave)/bh);const lv=Math.max(1,Math.min(ns,ns-i));const extra=Math.max(0,ns-n);return lv<=extra?'B':String(Math.min(n,lv-extra));};
+  const w=b.wing,nOf=s=>w&&w.side===s?w.stories:n;// the end wall of a lower wing has the wing's own level count (Dec 24)
+  const lvl=(sm,o,s)=>{const n=nOf(s);const ns=sm.stories||n;const bh=(sm.grade-sm.eave)/ns;if(o.y>=sm.grade)return'B';const i=Math.floor((o.y-sm.eave)/bh);const lv=Math.max(1,Math.min(ns,ns-i));const extra=Math.max(0,ns-n);return lv<=extra?'B':String(Math.min(n,lv-extra));};
   const F={};let needB=!!mk.basement;const rear={};
-  for(const s of ['B','C','D']){const sm=sides[s];if(!sm)continue;b.views[s]={desc:sm.desc||'',stories:sm.stories||n};if(!sm.W)continue;
-    F[s]=sm.openings.map(o=>lvl(sm,o));F[s].forEach(f=>{if(f==='B')needB=true;else if(s==='C')rear[f]=true;});}
+  for(const s of ['B','C','D']){const sm=sides[s];if(!sm)continue;b.views[s]={desc:sm.desc||'',stories:sm.stories||nOf(s)};if(!sm.W)continue;
+    F[s]=sm.openings.map(o=>lvl(sm,o,s));F[s].forEach(f=>{if(f==='B')needB=true;else if(s==='C')rear[f]=true;});}
   for(const f of Object.keys(rear).sort()){b.zones.push({id:'C'+f,name:`Floor ${f}, rear room`,floor:f,x0:b.bldg.x0,x1:b.bldg.x1,vol:1,hidden:true,rear:true});
     b.conns.push({id:`h${f}-C${f}`,a:'h'+f,b:'C'+f,type:f==='1'?'open':'door',init:f==='1'?'open':'closed',name:`Floor ${f} rear room door`});
     if(rear[String(+f-1)])b.conns.push({id:`C${+f-1}-C${f}`,a:'C'+(+f-1),b:'C'+f,type:'ceiling'});if(f===String(n))b.conns.push({id:`C${f}-attic`,a:'C'+f,b:'attic',type:'ceiling'});}
   if(needB){b.zones.push({id:'bsmt',name:'Basement',floor:'B',x0:b.bldg.x0,x1:b.bldg.x1,vol:1.4,hidden:true,rear:true});
     b.conns.push({id:'h1-bsmt',a:'h1',b:'bsmt',type:'door',init:'closed',name:'Basement stair door',stair:true},{id:'bsmt-L1',a:'bsmt',b:'L1',type:'floor'},{id:'bsmt-R1',a:'bsmt',b:'R1',type:'floor'});}
-  const zid=(s,f)=>f==='B'?'bsmt':s==='C'?'C'+f:s==='B'?'L'+f:'R'+f;const top=String(n);
+  const zid=(s,f)=>f==='B'?'bsmt':w&&w.side===s?w.end[f]||'h1':s==='C'?'C'+f:s==='B'?'L'+f:'R'+f;const top=String(n);
   for(const s of ['B','C','D']){const sm=sides[s];if(!sm||!sm.W)continue;const cnt={};
     sm.openings.forEach((o,i)=>{const f=F[s][i];cnt[f]=(cnt[f]||0)+1;const auto=(o.type==='garage'||o.gar)&&b.zones.some(z=>z.id==='gar')?'gar':zid(s,f);const zone=o.zone&&b.zones.some(z=>z.id===o.zone)?o.zone:auto;
       b.openings.push({id:`${s.toLowerCase()}${i}`,name:`Side ${s} ${f==='B'?'basement':'floor '+f} ${o.type} ${cnt[f]}`,type:o.type,side:s,zone,x:o.x,y:o.y,w:o.w,h:o.h,hidden:true,level:f==='B'?'B':undefined,autoZone:auto,mark:i});});
-    const ns=sm.stories||n,bh=(sm.grade-sm.eave)/ns,extra=Math.max(0,ns-n);const xs=sm.openings.map(o=>o.x);
+    const ns=sm.stories||nOf(s),bh=(sm.grade-sm.eave)/ns,extra=Math.max(0,ns-nOf(s));const xs=sm.openings.map(o=>o.x);
     const x0=xs.length?Math.max(0,Math.min(...xs)-sm.W*.1):sm.W*.12,x1=xs.length?Math.min(sm.W,Math.max(...xs)+sm.W*.1):sm.W*.88,mid=(x0+x1)/2;
     const floors=[{f:'Roof',y0:0,y1:Math.max(1,sm.eave-sm.H*.09)},{f:'Attic',y0:Math.max(1,sm.eave-sm.H*.09),y1:sm.eave}];
     for(let i=0;i<ns;i++){const lv=ns-i;floors.push({f:lv<=extra?'B':String(lv-extra),y0:sm.eave+i*bh,y1:sm.eave+(i+1)*bh});}if(!extra)floors.push({f:'B',y0:sm.grade,y1:sm.H});
     // top-floor rooms along this side's eave, and where every room sits in this picture (for smoke behind the roofline)
     const hasC=b.zones.some(z=>z.id==='C'+top);const zx={};const L=[x0,mid],Rr=[mid,x1];
     if(s==='C'){if(hasC)zx['C'+top]=[x0,x1];else{zx['R'+top]=L;zx['L'+top]=Rr;}}else if(s==='B'){if(hasC){zx['C'+top]=L;zx['L'+top]=Rr;}else zx['L'+top]=[x0,x1];}else{if(hasC){zx['R'+top]=L;zx['C'+top]=Rr;}else zx['R'+top]=[x0,x1];}
-    const zc={};b.zones.forEach(z=>{const isC=/^C/.test(z.id)||z.id==='bsmt';const isL=/^L/.test(z.id),isR=/^R/.test(z.id);
+    if(w&&w.side===s){for(const k in zx)delete zx[k];zx[w.end[w.stories]]=[x0,x1];}
+    const zc={};b.zones.forEach(z=>{const isC=/^C/.test(z.id)||z.id==='bsmt';const isL=/^L/.test(z.id)||(z.wing&&w.side==='B'),isR=/^R/.test(z.id)||(z.wing&&w.side==='D');
       zc[z.id]=s==='C'?(isR?(x0+mid)/2:isL?(mid+x1)/2:mid):s==='B'?(isC?(x0+mid)/2:(mid+x1)/2):(isC?(mid+x1)/2:(x0+mid)/2);});
     Object.assign(b.views[s],{W:sm.W,H:sm.H,img:'side'+s,floors,bldg:{x0,x1},eaves:[{x0,x1,y:sm.eave}],ridge:{x0:x0+(x1-x0)*.25,x1:x1-(x1-x0)*.25,y:Math.max(4,sm.eave-sm.H*.08)},roofSpots:{},zx,zc,grade:sm.grade,walkout:extra>0});
     b.features.push(...(sm.features||[]).map(f=>({...f,side:s,name:FEATS[f.type]})));}
@@ -112,7 +114,7 @@ function renderSideCtl(){const el=$('#sideCtl');if(!el||!A.B)return;const side=A
 async function loadSidePhoto(file){if(!file)return;const side=A.side;try{let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){src=await loadImg(URL.createObjectURL(file));}
   const k=Math.min(1,1400/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
   const url=c.toDataURL('image/jpeg',.85);const im=await loadImg(url);A.sidePhotos[side]=url;A.sideImgs[side]=im;const s=(A.photoMarks.sides||(A.photoMarks.sides={}));const old=s[side]||{};
-  s[side]={W:c.width,H:c.height,eave:Math.round(c.height*.25),grade:Math.round(c.height*.86),stories:old.stories||A.photoMarks.stories,openings:[],features:[],desc:old.desc||''};A.markMode='window';rebuildPhoto();layout();toast(`Side ${side} photo loaded. Mark its openings, eave and grade lines, and features.`);}
+  s[side]={W:c.width,H:c.height,eave:Math.round(c.height*.25),grade:Math.round(c.height*.86),stories:old.stories||(A.B.wing&&A.B.wing.side===side?A.B.wing.stories:A.photoMarks.stories),openings:[],features:[],desc:old.desc||''};A.markMode='window';rebuildPhoto();layout();toast(`Side ${side} photo loaded. Mark its openings, eave and grade lines, and features.`);}
   catch(e){console.error(e);toast('Could not read that image. Try a JPG or PNG.');}}
 /* ---------- the 360 follow-up report (board) ---------- */
 const FU_KEYS=['walkout','basement','stories','fire','smoke','victim','power','fence','exposure','car','nothing'];

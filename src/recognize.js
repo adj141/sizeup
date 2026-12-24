@@ -71,8 +71,10 @@ function recDecode(pred,meta,W,H){
 }
 
 function recMaybeGarage(o,eave,grade){
-  if(o.type!=='door')return o;
   const wall=Math.max(40,grade-eave);
+  // Dec 24: a tall, narrow opening that reaches down to the ground is a door (the finder can report a front door as a window)
+  if(o.type==='window'&&o.h/Math.max(1,o.w)>=2.1&&(o.y+o.h/2)>grade-wall*.2)o.type='door';
+  if(o.type!=='door')return o;
   if(o.w/Math.max(1,o.h)>=1.35&&(o.y+o.h/2)>grade-wall*.28)o.type='garage';
   return o;}
 
@@ -212,6 +214,14 @@ body.szrec-sug #recZctl,body.szrec-find #recZctl,body.szrec-fire #recZctl,
   box-shadow:0 5px 0 rgba(0,0,0,.4)}
 .recline .recknob::after{content:"";position:absolute;inset:-10px}
 .recline.grade .recknob{background:#90caf9}
+.recline.lft .recknob{right:auto;left:6px}.recline.lft span{right:auto!important;left:42px!important}
+.recsplit{position:absolute;top:0;bottom:0;width:0;pointer-events:none}
+.recsplit i{position:absolute;top:0;bottom:0;left:-1px;border-left:2px dashed #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.4)}
+.recsplit .recknob{position:absolute;top:62px;left:-16px;width:32px;height:32px;border-radius:16px;background:#fff;border:2px solid #ffb300;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 4px rgba(0,0,0,.4);pointer-events:auto;touch-action:none;cursor:ew-resize;z-index:12}
+.recsplit .recknob::before{content:"";position:absolute;top:8px;bottom:8px;left:11px;width:2px;background:rgba(0,0,0,.45);box-shadow:5px 0 0 rgba(0,0,0,.45)}
+.recsplit .recknob::after{content:"";position:absolute;inset:-10px}
+.recbtn.recsplitb{padding:0 12px;font-size:15px}.recbtn.recsplitb.on{background:#fff;color:#000}
+.reclvrow{display:flex;align-items:center;gap:8px;width:100%;font-size:14px;color:#ddd;white-space:nowrap}.reclvrow .recseg button{min-width:0;padding:0}.recseg.reclv button.on{background:#ffb300}
 .recline span{right:42px}
 #recZctl{position:absolute;left:8px;bottom:8px;z-index:12;display:none;flex-direction:row;gap:6px}
 body.szrec-sug #recZctl,body.szrec-fire #recZctl{display:flex}
@@ -307,6 +317,8 @@ function recLineEl(key){
   const el=document.createElement('div');
   el.className='recline'+(key==='grade'?' grade':'');
   el.dataset.line=key;
+  if(key==='split'){el.className='recsplit';el.innerHTML='<i></i><b class="recknob" data-line="split" role="slider" aria-label="Move the divider between the two sections"></b>';return el;}
+  if(key==='eaveL')el.classList.add('lft');
   el.innerHTML=`<i></i><span>${key==='grade'?'GRADE':'EAVE'}</span><b class="recknob" data-line="${key}" role="slider" aria-label="Move ${key} line"></b>`;
   return el;
 }
@@ -320,12 +332,15 @@ function recDraw(){
   const ui=recEnsureUI();
   const ov=$('#ov');if(ov)ov.classList.toggle('rechide',REC.mode==='sug'||REC.mode==='find');
   if(REC.mode==='sug'||REC.mode==='fire'){
-    ['eave','grade'].forEach(key=>{
-      let el=ui.lines.querySelector('.recline[data-line="'+key+'"]');
+    const sp=REC.split,keys=sp?['eaveL','eaveR','split','grade']:['eave','grade'];const sx=sp?recBoxOf({x:sp.x,y:0,w:0,h:0}).l:0;
+    keys.forEach(key=>{
+      let el=[...ui.lines.children].find(e=>e.dataset.line===key);
       if(!el){el=recLineEl(key);ui.lines.appendChild(el);}
-      el.style.top=recLineY(key==='eave'?REC.eave:REC.grade)+'px';
+      if(key==='split'){el.style.left=sx+'px';return;}
+      const w=ui.lines.clientWidth;if(key==='eaveL')el.style.right=Math.max(0,w-sx)+'px';if(key==='eaveR')el.style.left=Math.max(0,sx)+'px';
+      el.style.top=recLineY(key==='eave'?REC.eave:key==='eaveL'?sp.L.eave:key==='eaveR'?sp.R.eave:REC.grade)+'px';
     });
-    [...ui.lines.children].forEach(el=>{if(el.dataset.line!=='eave'&&el.dataset.line!=='grade')el.remove();});
+    [...ui.lines.children].forEach(el=>{if(!keys.includes(el.dataset.line))el.remove();});
   }else if(ui.lines.childNodes.length)ui.lines.innerHTML='';
   if(REC.mode!=='sug'&&REC.mode!=='fire'){
     if(ui.layer.childNodes.length)ui.layer.innerHTML='';
@@ -369,18 +384,44 @@ function recPaintChrome(){
   if(zfit)zfit.disabled=Math.abs(z-1)<0.03;
 }
 
+function recSnapState(){return{ops:REC.ops.map(o=>({...o})),eave:REC.eave,grade:REC.grade,sel:REC.sel,levels:REC.levels,split:REC.split?JSON.parse(JSON.stringify(REC.split)):null};}
+function recRestore(s){REC.ops=s.ops;REC.eave=s.eave;REC.grade=s.grade;REC.sel=s.sel;REC.levels=s.levels;REC.split=s.split;}
+/* ----- levels, and a split level (Dec 24, Aaron: "I could only pick one level for the eaves") -----
+   How many openings stack above one another; a photo whose openings all sit in one row is a one-level house. */
+function recStack(ops){let best=ops.length?1:0;for(const a of ops){let n=1,cur=a;for(;;){const nx=ops.filter(o=>o.y-o.h/2>cur.y+cur.h/2&&Math.abs(o.x-cur.x)<(o.w+cur.w)*.75).sort((p,q)=>p.y-q.y)[0];if(!nx)break;n++;cur=nx;}best=Math.max(best,n);}return best;}
+function recGuessLevels(ops){const n=recStack(ops);if(n>=2)return Math.min(4,n);if(ops.length<3)return 2;const ys=ops.filter(o=>o.type==='window').map(o=>o.y),hs=ops.map(o=>o.h).sort((a,b)=>a-b);
+  return ys.length>=3&&Math.max(...ys)-Math.min(...ys)<hs[hs.length>>1]*.6?1:2;}
+/* A first guess when the person turns the split on: the widest gap between openings with a different number of levels on each side, moved onto
+   the strongest upright edge in that gap; each eave goes to the strongest level edge just above that side's top openings. */
+function recGuessSplit(){const cv=recPhotoCanvas(),W=cv.width,H=cv.height,ops=REC.ops,L=o=>o.x-o.w/2,R=o=>o.x+o.w/2,T=o=>o.y-o.h/2;let best=null;
+  // how far a side's openings are from sitting in n tidy rows: small when the divider is in the right place
+  const loose=(os,n)=>{const t=os.map(T).sort((a,b)=>a-b);if(t.length<2)return 0;const g=t.slice(1).map((v,i)=>v-t[i]).sort((a,b)=>b-a);return t[t.length-1]-t[0]-g.slice(0,n-1).reduce((a,b)=>a+b,0);};
+  const xs=ops.slice().sort((a,b)=>L(a)-L(b));let far=-1;for(let i=0;i<xs.length;i++){if(i&&L(xs[i])-far>W*.015){const c=(far+L(xs[i]))/2,A1=ops.filter(o=>o.x<c),A2=ops.filter(o=>o.x>c);let l=recStack(A1),r=recStack(A2);
+      if(Math.abs(Math.min(...A1.map(T))-Math.min(...A2.map(T)))<A1[0].h*.3)l=r=Math.max(l,r); // same height at the top: same number of levels
+      const s=(l!==r?W:0)-4*(loose(ops.filter(o=>o.x<c),l)+loose(ops.filter(o=>o.x>c),r))+L(xs[i])-far;if(!best||s>best.s)best={s,a:far,b:L(xs[i]),l,r};}far=Math.max(far,R(xs[i]));}
+  if(!best)best={a:W*.45,b:W*.55,l:REC.levels,r:Math.max(1,REC.levels-1)};if(best.l===best.r&&best.l===1)best.l=best.r=REC.levels;
+  const px=cv.getContext('2d').getImageData(0,0,W,H).data,lum=(x,y)=>{const i=((y|0)*W+(x|0))*4;return px[i]*.3+px[i+1]*.59+px[i+2]*.11;};
+  let x=(best.a+best.b)/2;const tall=ops.filter(o=>best.l>=best.r?o.x<x:o.x>x),y0=tall.length?Math.min(...tall.map(T)):REC.eave,y1=y0+(tall.length?tall[0].h:(REC.grade-REC.eave)*.4);
+  {const g=best.b-best.a;let bs=0;for(let q=best.a+g*.15;q<best.b-g*.15;q++){let s=0;for(let y=y0;y<y1;y+=2)s+=Math.min(40,Math.abs(lum(q+1,y)-lum(q-1,y)));if(s>bs){bs=s;x=q;}}}
+  const eave=(a,b,side)=>{const top=side.length?Math.min(...side.map(T)):REC.eave+20;let bs=-1,y=Math.max(4,top-H*.03);for(let q=Math.max(3,top-H*.09);q<top-3;q++){let s=0;for(let k=a;k<b;k+=3)s+=Math.min(60,Math.abs(lum(k,q+1)-lum(k,q-1)));if(s>bs){bs=s;y=q;}}return Math.round(y);};
+  const lo=ops.filter(o=>o.x<x),ro=ops.filter(o=>o.x>=x),l0=lo.length?Math.min(...lo.map(L)):x-W*.2,r1=ro.length?Math.max(...ro.map(R)):x+W*.2;
+  return{x:Math.round(x),L:{eave:eave(l0,x,lo),stories:Math.max(1,Math.min(4,best.l))},R:{eave:eave(x,r1,ro),stories:Math.max(1,Math.min(4,best.r))}};}
+function recToggleSplit(){recPushUndo();REC.split=REC.split?null:recGuessSplit();if(REC.split)recFit();recDraw();recFillMsg();recFillTools();}
+function recSetLevels(k,n){recPushUndo();if(k==='all')REC.levels=n;else REC.split[k].stories=n;recFillMsg();recFillTools();}
+function recLevelsHTML(){const seg=(k,v,name)=>`<div class="recseg reclv" role="group" aria-label="${name}" data-lv="${k}">${[1,2,3,4].slice(0,Math.max(3,v,k==='all'?4:3)).map(i=>`<button type="button" data-n="${i}" aria-pressed="${i===v}" class="${i===v?'on':''}">${i}</button>`).join('')}</div>`;
+  const s=REC.split;return s?`<div class="reclvrow"><span>Levels: left</span>${seg('L',s.L.stories,'Levels on the left side')}<span>right</span>${seg('R',s.R.stories,'Levels on the right side')}</div>`:`<div class="reclvrow"><span>Levels</span>${seg('all',REC.levels||2,'Levels')}</div>`;}
 function recPushUndo(){
-  REC.undo.push({ops:REC.ops.map(o=>({...o})),eave:REC.eave,grade:REC.grade,sel:REC.sel});
+  REC.undo.push(recSnapState());
   if(REC.undo.length>40)REC.undo.shift();
   REC.redo=[];
 }
 function recUndo(){const s=REC.undo.pop();if(!s)return;
-  REC.redo.push({ops:REC.ops.map(o=>({...o})),eave:REC.eave,grade:REC.grade,sel:REC.sel});
-  REC.ops=s.ops;REC.eave=s.eave;REC.grade=s.grade;REC.sel=s.sel;REC.add=false;REC.draft=null;
+  REC.redo.push(recSnapState());
+  recRestore(s);REC.add=false;REC.draft=null;
   recDraw();recFillMsg();recFillTools();}
 function recRedo(){const s=REC.redo.pop();if(!s)return;
-  REC.undo.push({ops:REC.ops.map(o=>({...o})),eave:REC.eave,grade:REC.grade,sel:REC.sel});
-  REC.ops=s.ops;REC.eave=s.eave;REC.grade=s.grade;REC.sel=s.sel;REC.add=false;REC.draft=null;
+  REC.undo.push(recSnapState());
+  recRestore(s);REC.add=false;REC.draft=null;
   recDraw();recFillMsg();recFillTools();}
 function recCountLine(){const nW=REC.ops.filter(o=>o.type==='window').length,nD=REC.ops.filter(o=>o.type==='door').length,nG=REC.ops.filter(o=>o.type==='garage').length;
   const p=[];if(nW)p.push(nW+' window'+(nW===1?'':'s'));if(nD)p.push(nD+' door'+(nD===1?'':'s'));if(nG)p.push(nG+' garage'+(nG===1?'':'s'));return p.length?p.join(', '):'No openings';}
@@ -433,9 +474,12 @@ function recFillTools(){
     </div>`;
   }else{
     el.innerHTML=`<button type="button" class="recbtn recadd" id="recAdd">+ Add</button>
+      <button type="button" class="recbtn recsplitb${REC.split?' on':''}" id="recSplit" aria-pressed="${!!REC.split}">Split level</button>
       <button type="button" class="recbtn recghost" id="recUndo" title="Undo" ${REC.undo.length?'':'disabled'}>↶</button>
-      <button type="button" class="recbtn recghost" id="recRedo" title="Redo" ${REC.redo.length?'':'disabled'}>↷</button>`;
+      <button type="button" class="recbtn recghost" id="recRedo" title="Redo" ${REC.redo.length?'':'disabled'}>↷</button>${recLevelsHTML()}`;
   }
+  const sb=$('#recSplit');if(sb)sb.onclick=recToggleSplit;
+  el.querySelectorAll('.reclv').forEach(g=>g.onclick=e=>{const b=e.target.closest('button[data-n]');if(b)recSetLevels(g.dataset.lv,+b.dataset.n);});
   const add=$('#recAdd');if(add)add.onclick=()=>recEnterAdd();
   const can=$('#recCancel');if(can)can.onclick=()=>recCancelAdd();
   const un=$('#recUndo');if(un)un.onclick=()=>recUndo();
@@ -471,12 +515,13 @@ function recClear(){
 
 function recApplyMarks(){
   const mk=A.photoMarks;if(!mk)return;
-  mk.eave=REC.eave;mk.grade=REC.grade;
+  mk.eave=REC.eave;mk.grade=REC.grade;mk.stories=REC.levels||mk.stories;if(REC.split){mk.split=JSON.parse(JSON.stringify(REC.split));splitSync(mk);}else delete mk.split;
   mk.openings=REC.ops.map(o=>({type:o.type,x:o.x,y:o.y,w:o.w,h:o.h,...(o.gar&&o.type!=='garage'?{gar:true}:{})}));
   const keep=A.scn&&A.scn.origin;
   A.B=photoBuilding(A.B.W,A.B.H,mk);
   buildRoomSel();
   if(keep&&A.B.zones.some(z=>z.id===keep))A.scn.origin=keep;
+  if(A.facts&&A.B.facts)A.facts.stories=A.B.facts.stories;
   A.S=null;setTexture();
 }
 
@@ -493,7 +538,7 @@ function recClientToScene(cx,cy){return window.__sizeup.clientToScene(cx,cy);}
 /* ----- facade crop, pinch-zoom, pan ----- */
 function recFacadeBox(W,H){
   W=W||((curView()||A.B||{}).W||1200);H=H||((curView()||A.B||{}).H||800);
-  const ops=REC.ops||[],eave=REC.eave||H*.25,grade=REC.grade||H*.86;
+  const ops=REC.ops||[],eave=(REC.split?Math.min(REC.split.L.eave,REC.split.R.eave):REC.eave)||H*.25,grade=REC.grade||H*.86;
   let x0,x1,y0,y1;
   if(ops.length){
     x0=Math.min(...ops.map(o=>o.x-o.w/2));x1=Math.max(...ops.map(o=>o.x+o.w/2));
@@ -609,7 +654,7 @@ function recCommitAdd(p,from,to){
     o={type:'window',x:Math.round(x0+w/2),y:Math.round(y0+h/2),w:Math.round(w),h:Math.round(h),conf:0,snapped:false,drawn:true};
   }else{
     const canvas=recPhotoCanvas();
-    const snap=canvas?recSnap(canvas,p.x,p.y,REC.eave,REC.grade,A.photoMarks&&A.photoMarks.stories):null;
+    const snap=canvas?recSnap(canvas,p.x,p.y,REC.split?REC.split[p.x<REC.split.x?'L':'R'].eave:REC.eave,REC.grade,REC.split?REC.split[p.x<REC.split.x?'L':'R'].stories:REC.levels||2):null;
     o=(snap&&snap.snapped)?snap:recMissBox(p.x,p.y);
   }
   REC.ops.push(o);REC.sel=REC.ops.length-1;REC.add=false;REC.draft=null;
@@ -692,16 +737,17 @@ function recLineHit(e){
   if(REC.add)return null; // in Add mode a tap near the line still adds a box, unless it hits the knob
   const s=$('#stage')&&$('#stage').getBoundingClientRect();if(!s)return null;
   if(e.clientX<s.left||e.clientX>s.right||e.clientY<s.top||e.clientY>s.bottom)return null;
-  const ey=s.top+recLineY(REC.eave),gy=s.top+recLineY(REC.grade);
+  const sp=REC.split,ek=sp?(e.clientX-s.left<recBoxOf({x:sp.x,y:0,w:0,h:0}).l?'eaveL':'eaveR'):'eave';
+  const ey=s.top+recLineY(sp?sp[ek.slice(-1)].eave:REC.eave),gy=s.top+recLineY(REC.grade);
   const band=24; // 48 CSS px, comfortably over 44 pt
   const de=Math.abs(e.clientY-ey),dg=Math.abs(e.clientY-gy);
-  if(de<=band&&de<=dg)return 'eave';
+  if(de<=band&&de<=dg)return ek;
   if(dg<=band)return 'grade';
   return null;
 }
 function recStartLine(e,key){
   e.preventDefault();e.stopPropagation();
-  REC.g={kind:'line',key,startY:e.clientY,pushed:false};
+  REC.g={kind:'line',key,startY:e.clientY,startX:e.clientX,pushed:false};
 }
 function recStartResize(e,corner){
   const i=REC.sel;if(i<0)return;
@@ -775,10 +821,12 @@ function recMoveOne(e){
     REC.draft={x1:REC.g.start.x,y1:REC.g.start.y,x2:p.x,y2:p.y};recDraw();
     recShowLoupe(e.clientX,e.clientY,p.x,p.y);
   }else if(REC.g.kind==='line'){
-    if(!REC.g.pushed&&Math.abs(e.clientY-REC.g.startY)<3)return;
+    if(!REC.g.pushed&&Math.max(Math.abs(e.clientY-REC.g.startY),REC.g.key==='split'?Math.abs(e.clientX-REC.g.startX):0)<3)return;
     if(!REC.g.pushed){recPushUndo();REC.g.pushed=true;}
-    if(REC.g.key==='eave')REC.eave=Math.round(Math.min(p.y,REC.grade-40));
-    else REC.grade=Math.round(Math.max(p.y,REC.eave+40));
+    const V=curView()||A.B;if(REC.g.key==='split')REC.split.x=Math.round(Math.max(V.W*.08,Math.min(V.W*.92,p.x)));
+    else if(REC.g.key==='eaveL'||REC.g.key==='eaveR')REC.split[REC.g.key.slice(-1)].eave=Math.round(Math.max(4,Math.min(p.y,REC.grade-40)));
+    else if(REC.g.key==='eave')REC.eave=Math.round(Math.min(p.y,REC.grade-40));
+    else REC.grade=Math.round(Math.max(p.y,(REC.split?Math.max(REC.split.L.eave,REC.split.R.eave):REC.eave)+40));
     recDraw();
   }else if(REC.g.kind==='pan'){
     const ddx=e.clientX-REC.g.sx,ddy=e.clientY-REC.g.sy;
@@ -952,7 +1000,7 @@ async function recAfterUpload(){
   try{result=await recRun();}catch(e){const c=recPhotoCanvas();const L=c?recClassicalLines(c):{eave:A.photoMarks.eave,grade:A.photoMarks.grade};
     result={eave:L.eave,grade:L.grade,ops:[],timing:{ok:false,source:'classical',loadMs:0,inferMs:0,totalMs:0,n:0,err:String(e&&e.message||e)}};}
   await minWait;
-  REC.eave=result.eave;REC.grade=result.grade;REC.ops=result.ops.slice();REC.sel=-1;REC.undo=[];REC.redo=[];REC.timing=result.timing;REC.add=false;
+  REC.eave=result.eave;REC.grade=result.grade;REC.ops=result.ops.slice();REC.split=null;REC.levels=recGuessLevels(REC.ops);REC.sel=-1;REC.undo=[];REC.redo=[];REC.timing=result.timing;REC.add=false;
   recResetView();
   recApplyMarks();
   A.photoMarks.eave=REC.eave;A.photoMarks.grade=REC.grade;A.photoMarks.openings=[];

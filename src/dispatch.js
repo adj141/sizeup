@@ -93,7 +93,7 @@ function needOf(k,c,pre){if(k==='line'){if(pre&&pre!=='auto'){const [e,i]=pre.sp
 function tgtHTML(k,c){const B=A.B,S=A.S;
   if(k==='line')return`<option value="">Line to…</option>`+lineOptsHTML(lineTargets());
   if(k==='hvent')return`<option value="">Window or door…</option>`+B.openings.filter(o=>o.type==='window'||(o.type==='door'&&!o.front)).map(o=>`<option value="${o.id}"${S.o[o.id].state!=='closed'?' disabled':''}>${esc(o.name)}${S.o[o.id].state!=='closed'?' (open)':''}</option>`).join('');
-  if(k==='vvent')return`<option value="">Roof over…</option>`+B.zones.filter(z=>z.floor===String(B.stories)&&!z.hidden||z.attic).map(z=>`<option value="${z.id}">${esc(z.name)}</option>`).join('');
+  if(k==='vvent')return`<option value="">Roof over…</option>`+B.zones.filter(z=>M.topZ(B,z)&&!z.hidden||z.attic).map(z=>`<option value="${z.id}">${esc(z.name)}</option>`).join('');
   if(k==='search1'||k==='search2')return`<option value="">Floor…</option>`+[...new Set(B.zones.filter(z=>!z.attic).map(z=>z.floor))].sort().map(f=>`<option value="${f}">Floor ${f}</option>`).join('');
   if(k==='pullceiling'){const att=B.zones.find(z=>z.attic);return`<option value="">Room…</option>`+(att?B.conns.filter(q=>q.type==='ceiling'&&(q.a===att.id||q.b===att.id)).map(q=>q.a===att.id?q.b:q.a).filter(id=>!zoneOf(id).attic).map(id=>`<option value="${id}">${esc(zname(id))}</option>`).join(''):'');}
   if(k==='forcegarage')return`<option value="">Garage door…</option>`+B.openings.filter(o=>o.type==='garage').map(o=>`<option value="${o.id}"${S.o[o.id].state!=='closed'?' disabled':''}>${esc(o.name)}${S.o[o.id].state!=='closed'?' (open)':''}</option>`).join('');

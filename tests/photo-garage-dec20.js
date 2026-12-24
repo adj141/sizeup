@@ -7,7 +7,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)
 (async()=>{const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const run=async(ops,label)=>{const p=await (await br.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto('http://127.0.0.1:8794/index.html#noautoplay#nowhatsnew');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);
- await p.setInputFiles('#fileUpload',path.join(ROOT,'assets/house.jpg'));await p.waitForFunction(()=>{const b=document.querySelector('#recGo');return b&&!b.hidden&&window.__sizeup.Recognize.status!=='busy';},null,{timeout:30000});await p.waitForTimeout(800);
+ await p.setInputFiles('#fileUpload',path.join(ROOT,'assets/house.jpg'));await p.waitForFunction(()=>{const b=document.querySelector('#recGo');return b&&!b.hidden&&window.__sizeup.Recognize.mode==='sug';},null,{timeout:30000});await p.waitForTimeout(800);
  await p.evaluate(ops=>{const R=window.__sizeup.Recognize,W=window.__sizeup.A.B.W,H=window.__sizeup.A.B.H;R.ops.length=0;ops.forEach(o=>R.ops.push({...o,x:o.x*W,y:o.y*H,w:o.w*W,h:o.h*H}));},ops);
  if(ops.some(o=>o.tick)){const i=ops.findIndex(o=>o.tick);const b=await p.evaluate(i=>{window.__sizeup.Recognize.setView&&window.__sizeup.Recognize.setView({zoom:1});return null;},i);await p.waitForTimeout(200);
   await p.evaluate(i=>{window.__sizeup.Recognize.ops.forEach(()=>{});},i);
