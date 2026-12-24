@@ -503,6 +503,10 @@ Result for AJ's case (attic origin, 5:00 arrival, unattended): heavy smoke from 
 
 Limits: the attic is still one zone with a single heat value; the "involved stretch" only places the visible smoke and fire. Exterior fire into the attic through the soffits is not modelled. Vertical ventilation of an attic fire uses the general roof-vent rules. Gable vents are not separate openings (they are drawn from the eave-smoke reading).
 
+#### Split level: two attics and the wall between (Dec 24, 2026) [Teaching value]
+
+A split-level photo has two attics, walled off from each other. When the **lower attic** has burned hard for **15:00** (`atticWall`, editable on the Task times tab), fire comes through the side wall of the taller section into the nearest room one floor above the wing (or into the other attic when both sides have the same number of levels). The clock is the attic involvement clock: a smouldering attic barely counts, and it holds while water is on the attic. No fire test of this exact wall was found. Building-code times for its parts (IBC 722.6.2: sheathing 5-10 min, studs 20, regular 1/2 in. gypsum 15) suggest 20-30 min for a sound wall; in FSRI's outside-wall Experiment 12 fire burned through at an electrical outlet at 13:02. 15:00 is the early end, chosen by the training officer. Fire going the other way through this wall is not modeled.
+
 #### Attic smoke on the picture (Oct 19, 2026, later) [Drawing + teaching values]
 
 AJ (iPhone, setup Step 3, attic origin, 5-min arrival): the smoke was a thick brown-gray cloud over the whole roof line, rising well above it and spilling into the black letterbox above the photo. The setup preview and the drill use the same model state (both at 5:00 after ignition, same smoke values); the problem was only in how the attic eave smoke was drawn.

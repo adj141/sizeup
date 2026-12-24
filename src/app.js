@@ -59,7 +59,9 @@ function splitBuilding(W,H,mk){splitSync(mk);const sp=mk.split,grade=mk.grade,tk
     const inTo=gk===lk&&W_[1].length?zAt(W_[1],gc):'h1';conns.push({id:'gar-h1',a:'gar',b:inTo,type:'door',init:'closed',name:'Garage entry door'},
       {id:'gar-attic',a:'gar',b:isTopG?(gk===lk?'attic2':'attic'):gk===lk?zAt(W_[2],gc):gc<mid(2)?'L2':'R2',type:'ceiling'});}
   zones.push({id:'attic',name:'Main attic',floor:'Attic',x0:rng[tk][0],x1:rng[tk][1],vol:1.4,attic:true},{id:'attic2',name:(lk==='L'?'Left':'Right')+' wing attic',floor:'Attic',x0:rng[lk][0],x1:rng[lk][1],vol:1.4,attic:true});
-  conns.push({id:`L${n}-attic`,a:'L'+n,b:'attic',type:'ceiling'},{id:`R${n}-attic`,a:'R'+n,b:'attic',type:'ceiling'},{id:`h${n}-attic`,a:'h'+n,b:'attic',type:'ceiling'},...W_[m].map(id=>({id:id+'-attic',a:id,b:'attic2',type:'ceiling'})));
+  conns.push({id:`L${n}-attic`,a:'L'+n,b:'attic',type:'ceiling'},{id:`R${n}-attic`,a:'R'+n,b:'attic',type:'ceiling'},{id:`h${n}-attic`,a:'h'+n,b:'attic',type:'ceiling'},...W_[m].map(id=>({id:id+'-attic',a:id,b:'attic2',type:'ceiling'})),
+    // the lower attic backs onto the side of the taller section: the room beside the divider one floor above the wing (or the other attic when the levels match)
+    {id:'attic2-wall',a:'attic2',b:n>m?(lk==='R'?'R':'L')+(m+1):'attic',type:'atticwall'});
   let front=false,gdoor=false,gn=0;const cnt={};
   ops.forEach((o,i)=>{if(inGar(o)){if(o.type==='garage')gdoor=true;gn++;openings.push({id:'p'+i,name:o.type==='garage'?'Garage door':`Garage ${o.type} ${gn}`,type:o.type,side:'A',zone:'gar',x:o.x,y:o.y,w:o.w,h:o.h});return;}
     const f=bandOf(o),k=sec(o);let zone=k===tk?(o.x<mid(+f)?'L':'R')+f:zAt(W_[f],o.x),isFront=false;if(o.type==='door'&&f==='1'&&!front){if(k===tk)zone='h1';front=true;isFront=true;}

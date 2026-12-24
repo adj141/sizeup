@@ -144,7 +144,7 @@ const TASK={kdHold:10,rekindleDry:600,rekindleDryExt:120,noFireShutdown:20,lowTa
 /* Editable TEACHING VALUES for task times and distances (not SOP, not FSRI). Each drill carries its own copy in scn.settings. */
 const DEF_SET={stretchBase:35,stretchPerFt:.08,perFloor:30,charge:15,reposition:30,layBase:45,layPerFt:.15,hookup:45,
   horizontal:15,vertical:300,aerialFactor:.8, // R4 TV: 5:00 off ground ladders, 4:00 from the aerial (FSRI did not time roof cuts)
-  ppv:60,searchBase:60,searchPerFloor:120,secondaryFactor:1.3,pullCeiling:30,ladder:45,rit:60,lights:90,rehab:60,forceGarage:60,
+  ppv:60,searchBase:60,searchPerFloor:120,secondaryFactor:1.3,pullCeiling:30,ladder:45,rit:60,lights:90,rehab:60,forceGarage:60,atticWall:900,
   setback:50,hydrantDist:400,roomRun:25,floorRun:20,sideRunBD:40,sideRunC:80,
   refStaff:4,shortStaff:.15,cold:1.2,heatPer10:.1,heatCap:.3,
   // multi-side / 360 (teaching values): first look at each other side, fence in the way of a stretch, exposure protection set-up, flame time before an unprotected exposure ignites
@@ -283,7 +283,7 @@ function occByTime(B,tod,R){const zs=B.zones.filter(z=>!z.attic&&(!z.hidden||(z.
   if(home.length&&R()<OCC_P.home[tod]){const beds=home.filter(z=>/bed|apartment/i.test(z.name));return pick(tod==='night'&&beds.length?beds:home).id;}
   return null;}
 function front(S){return S.B.openings.find(o=>o.front);}
-function connK(S,c){if(c.type==='door')return c.state==='open'?CONN_K.door_open:CONN_K.door_closed;if(c.type==='ceiling'||c.type==='floor')return c.state==='breached'?CONN_K.ceiling_breached:CONN_K[c.type];return CONN_K[c.type]||0;}
+function connK(S,c){if(c.type==='door')return c.state==='open'?CONN_K.door_open:CONN_K.door_closed;if(c.type==='ceiling'||c.type==='floor')return c.state==='breached'?CONN_K.ceiling_breached:CONN_K[c.type];if(c.type==='atticwall')return c.state==='breached'?CONN_K.ceiling_breached:0;return CONN_K[c.type]||0;}
 function openK(S,o){const st=o.state;let k=OPEN_K[o.type]||.5;
   if(st==='closed')return o.type==='window'?.004:.007;
   if(st==='controlled')return .15; // door control: pulled closed to the width of a hoseline [FSRI-VV 4.2]
@@ -683,6 +683,14 @@ function step(S){const dt=1;
       if(sev&&!z.floorWarn){z.floorWarn=S.t;ev(S,'collapse',`Collapse warning: the basement fire is now hot enough to involve the unprotected ${nm} floor above it. In UL tests these floors collapsed within minutes of the basement fire becoming severe, with no reliable warning signs. Don't operate on top of it.`,{src:'UL-BSMT'});}
       if(age>=fsys.breach&&!z.floorGone){z.floorGone=S.t;fl.forEach(q=>S.c[q.id].state='breached');ev(S,'collapse',`Floor burn-through: fire has come up through the floor over the basement.`,{src:'UL-SSEL'});}
       if(age>=fsys.collapse&&!z.floorCollapse){z.floorCollapse=S.t;ev(S,'collapse',`Floor collapse likely now: the ${nm} floor over the basement has been exposed to the severe basement fire for ${fmtS(age)} (UL tests: collapse 2:00-4:21 after basement flashover for I-joists; dimensional lumber lasts longer).`,{src:'UL-BSMT'});}}}}
+  // Dec 24 (Aaron: 15 minutes): on a split level, a lower attic burning hard gets through the side of the taller section into the room beside it.
+  // The clock is the attic involvement clock (ATTIC.expo: a smouldering attic barely counts) and holds while water is on it. TV, S.set.atticWall:
+  // no test of this wall was found. Code times for its parts (IBC 722.6.2: 1/2 in. gypsum 15 min, 3/8-15/32 in. sheathing 5-10, studs 20) add up to
+  // about 20-30 min for a sound wall; walls with outlets or gaps let go sooner (FSRI attic study, wall Exp 12: outlet burned through at 13:02).
+  if(STRUCT.on)for(const c of S.B.conns){if(c.type!=='atticwall'||S.c[c.id].state==='breached')continue;const a=zs[c.a],r=zs[c.b];if(!a||!r||!a.ign||a.out||a.suppressed||a.wet>=.3)continue;
+    a.wallExp=(a.wallExp||0)+clamp((a.q-ATTIC.expo[0])/ATTIC.expo[1],0,1)*dt;if(a.wallExp<S.set.atticWall)continue;
+    S.c[c.id].state='breached';a.wallGone=S.t;if(r.wet<.2)r.T=Math.max(r.T,.9);
+    ev(S,'spread',`Fire has burned through the wall from the ${zname(S,c.a).toLowerCase()} into ${zname(S,c.b)}, after about ${fmtS(S.set.atticWall)} of heavy burning (teaching value). Get a line upstairs and open up along that wall.`,{zone:c.b,src:'FSRI-ATTIC'});}
   // attic fire (Oct 19): where it is, how far it has spread, ridge vent, roof burn-through and roof collapse [ATTIC]
   if(atticRules(S)){const at=S.B.zones.find(z=>z.id===S.scn.origin);const a=at&&zs[at.id];
    if(a&&a.ign&&!a.out){if(a.u0==null){a.u0=S.scn.origin===at.id?(S.scn.atticU!=null?clamp(+S.scn.atticU,0,1):.5):atticFeedU(S);a.ext=0;}
