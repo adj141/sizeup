@@ -87,7 +87,7 @@ function extendPhotoSides(b,mk){const n=mk.stories;const sides=mk.sides||{};b.vi
     if(w&&w.side===s){for(const k in zx)delete zx[k];zx[w.end[w.stories]]=[x0,x1];}
     const zc={};b.zones.forEach(z=>{const isC=/^C/.test(z.id)||z.id==='bsmt';const isL=/^L/.test(z.id)||(z.wing&&w.side==='B'),isR=/^R/.test(z.id)||(z.wing&&w.side==='D');
       zc[z.id]=s==='C'?(isR?(x0+mid)/2:isL?(mid+x1)/2:mid):s==='B'?(isC?(x0+mid)/2:(mid+x1)/2):(isC?(mid+x1)/2:(x0+mid)/2);});
-    Object.assign(b.views[s],{W:sm.W,H:sm.H,img:'side'+s,floors,bldg:{x0,x1},eaves:[{x0,x1,y:sm.eave}],ridge:{x0:x0+(x1-x0)*.25,x1:x1-(x1-x0)*.25,y:Math.max(4,sm.eave-sm.H*.08)},roofSpots:{},zx,zc,grade:sm.grade,walkout:extra>0});
+    Object.assign(b.views[s],{W:sm.W,H:sm.H,img:'side'+s,floors,bldg:{x0,x1},eaves:!w?[{x0,x1,y:sm.eave}]:s!=='C'?[{x0,x1,y:sm.eave,zone:w.side===s?'attic2':'attic'}]:b.eaves.map(e=>{const q=u=>x1-(u-b.bldg.x0)/(b.bldg.x1-b.bldg.x0)*(x1-x0);return{x0:q(e.x1),x1:q(e.x0),y:sm.eave,zone:e.zone};}),ridge:{x0:x0+(x1-x0)*.25,x1:x1-(x1-x0)*.25,y:Math.max(4,sm.eave-sm.H*.08)},roofSpots:{},zx,zc,grade:sm.grade,walkout:extra>0});
     b.features.push(...(sm.features||[]).map(f=>({...f,side:s,name:FEATS[f.type]})));}
   if(b.openings.some(o=>o.side==='C'&&o.type==='door'&&o.id!=='prear'))b.openings=b.openings.filter(o=>o.id!=='prear');
   return b;}

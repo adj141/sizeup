@@ -116,7 +116,12 @@ const ATTIC={on:true,
     // the attic gets involved and once the roof burns through; a fully involved attic reads uncapped. [vol, vel, den]
     read:{vents:[1,1,1],half:[2,1,2],roof:[2,2,2]}}};
 // the Oct 19 attic rules apply to fires that START in the attic; an attic reached by extension keeps the earlier rules (regression baselines)
-function atticRules(S){if(!ATTIC.on)return false;const at=S.B.zones.find(z=>z.attic);return!!at&&S.scn.origin===at.id;}
+// Dec 24 (Aaron: split-level attics are "walled off", not one common attic): a building can have more than one attic. A room under the second
+// roof names its attic in z.roof; atticFor gives the attic above a room (or the attic itself). One-attic buildings behave as before.
+const atticsOf=B=>B.zones.filter(z=>z.attic);
+function atticFor(B,zid){const z=B.zones.find(z=>z.id===zid);if(z&&z.attic)return z;const all=atticsOf(B);return(z&&z.roof&&all.find(q=>q.id===z.roof))||all[0];}
+// the attic rules hold for the attic where the fire started (pass an id to ask about one attic)
+function atticRules(S,id){if(!ATTIC.on)return false;const at=S.B.zones.find(z=>z.id===S.scn.origin);return!!at&&!!at.attic&&(id==null||id===at.id);}
 // position along the attic (0 = Side B end, 1 = Side D end) of picture x on a side; Sides B and D are the gable ends
 // where an attic fire fed from below starts: over the hottest burning top-floor room (side-A coordinates)
 // Dec 24: a room directly under the roof. On a split-level photo the lower wing's top rooms carry their own flag; otherwise it is the top floor.
@@ -124,11 +129,11 @@ const topZ=(B,z)=>!z.attic&&(z.top!=null?z.top:z.floor===String(B.stories||2));
 function atticFeedU(S){const B=S.B;let best=null,bs=-1;for(const z of B.zones){if(!topZ(B,z))continue;const q=S.z[z.id];const f=(q.ign&&!q.out?Math.min(1,q.q):0)*.7+Math.min(1,q.T)*.3;if(f>bs){bs=f;best=z;}}
   return best?atticU(B,'A',(best.x0+best.x1)/2):.5;}
 // the roof spot (top-floor room id) nearest a point along the attic, for drawing a burn-through
-function atticSpot(S,u){const B=S.B;let best=null,bd=1e9;for(const z of B.zones){if(!topZ(B,z)||z.hidden||!(B.roofSpots||{})[z.id])continue;const d=Math.abs(atticU(B,'A',(z.x0+z.x1)/2)-u);if(d<bd){bd=d;best=z.id;}}
-  return best||(B.zones.find(z=>z.attic)||{}).id;}
+function atticSpot(S,u,aid){const B=S.B;let best=null,bd=1e9;for(const z of B.zones){if(!topZ(B,z)||z.hidden||!(B.roofSpots||{})[z.id]||(aid&&atticFor(B,z.id).id!==aid))continue;const d=Math.abs(atticU(B,'A',(z.x0+z.x1)/2,aid)-u);if(d<bd){bd=d;best=z.id;}}
+  return best||aid||(B.zones.find(z=>z.attic)||{}).id;}
 // the whole roof line of a picture, end to end (a split level has one eave piece per section)
-function eaveSpan(V){const E=V&&V.eaves;return E&&E.length?{x0:Math.min(...E.map(e=>e.x0)),x1:Math.max(...E.map(e=>e.x1))}:null;}
-function atticU(B,side,x){side=side||'A';if(side==='B')return 0;if(side==='D')return 1;const V=side==='A'?B:(B.views||{})[side];const e=eaveSpan(V);
+function eaveSpan(V,aid){let E=V&&V.eaves;if(E&&aid&&E.some(e=>e.zone===aid))E=E.filter(e=>e.zone===aid);return E&&E.length?{x0:Math.min(...E.map(e=>e.x0)),x1:Math.max(...E.map(e=>e.x1))}:null;}
+function atticU(B,side,x,aid){side=side||'A';if(side==='B')return 0;if(side==='D')return 1;const V=side==='A'?B:(B.views||{})[side];const e=eaveSpan(V,aid);
   if(!e||x==null)return .5;const u=clamp((x-e.x0)/Math.max(1,e.x1-e.x0),0,1);return side==='C'?1-u:u;}
 const CONN_K={open:1,stair:.85,door_open:.9,door_closed:.025,ceiling:.02,ceiling_breached:.6,wall:.004,floor:.02}; // floor: the floor assembly over a basement (same leak as a ceiling)
 const OPEN_K={window:.5,door:1,garage:1.5,roof:1.25};
@@ -304,7 +309,7 @@ function isTop(S,zid){const z=S.B.zones.find(z=>z.id===zid);return z&&topZ(S.B,z
 function lineSpec(S,t){t=String(t||'');
   if(t.startsWith('ext:')){const oid=t.slice(4);const o=S.o[oid];if(!o)return null;const roof=o.type==='roof';if(o.type==='garage'&&o.state==='closed')return null; // a closed overhead door has to be forced before water goes in
     return{ext:true,opening:oid,zone:o.zone,via:null,key:'ext:'+oid,roof,label:`${oname(S,oid)}${roof?' (into '+zname(S,o.zone)+')':''} (exterior)`,desc:`exterior water through ${oname(S,oid)}${roof?' into the '+zname(S,o.zone):''}`,time:TASK.stretch+(roof?TASK.perFloor*S.B.stories:0)};}
-  if(t.startsWith('attic:')){const via=t.slice(6);const vz=S.B.zones.find(z=>z.id===via);const att=S.B.zones.find(z=>z.attic);if(!vz||!att)return null;
+  if(t.startsWith('attic:')){const via=t.slice(6);const vz=S.B.zones.find(z=>z.id===via);const att=atticFor(S.B,via);if(!vz||!att)return null;
     if(!S.B.conns.some(c=>c.type==='ceiling'&&((c.a===via&&c.b===att.id)||(c.b===via&&c.a===att.id))))return null;const up=Math.max(0,floorNum(vz.floor)-1);
     return{ext:false,zone:att.id,via,opening:null,key:'attic:'+via,label:`${att.name} via ${vz.name}`,desc:`interior line to ${vz.name}, pull the ceiling to reach the ${att.name}`,time:TASK.stretch+TASK.perFloor*up+15+TASK.pullCeiling};}
   if(t.includes('@')){const [zid,oid]=t.split('@');const z=S.B.zones.find(z=>z.id===zid);const o=S.o[oid];if(!z||z.attic||!o||o.type==='roof'||o.type==='window')return null;
@@ -492,7 +497,7 @@ function doAction0(S,a){const F=front(S);const fdo=F&&S.o[F.id];
     if(a.replace)releaseAll(S,c);
     const d=TASKDEF[k];const st=S.set;const free=freeCrew(S,c);const crew=k==='rit'?Math.max(2,free):d.need;
     if(free<crew||free<d.need){ev(S,'note',busyMsg(S,c,d.need,d.label.toLowerCase()),{busy:c.id});break;}
-    if(k==='pullceiling'){const att=S.B.zones.find(z=>z.attic);if(!att||!S.B.conns.some(q=>q.type==='ceiling'&&((q.a===a.zone&&q.b===att.id)||(q.b===a.zone&&q.a===att.id)))){ev(S,'note',`No ceiling to the ${att?att.name:'attic'} in ${zname(S,a.zone)}.`);break;}
+    if(k==='pullceiling'){const att=atticFor(S.B,a.zone);if(!att||!S.B.conns.some(q=>q.type==='ceiling'&&((q.a===a.zone&&q.b===att.id)||(q.b===a.zone&&q.a===att.id)))){ev(S,'note',`No ceiling to the ${att?att.name:'attic'} in ${zname(S,a.zone)}.`);break;}
       const t=addTask(S,c,k,{zone:a.zone},st.pullCeiling,`Pull ceiling: ${zname(S,a.zone)}`);ev(S,'order',`${c.name}: pull the ceiling in ${zname(S,a.zone)} to open up the ${att.name}.`);break;}
     if(k==='ladder'){const side=a.side||'A';
       // power lines: no ladders or aerial on that side; a car in the way: the aerial can't be set up there (both simple teaching rules)
@@ -518,7 +523,7 @@ function doAction0(S,a){const F=front(S);const fdo=F&&S.o[F.id];
     else if(t.kind==='doorcontrol'){S.doorControl=true;if(fdo&&fdo.state!=='closed')fdo.state='controlled';}
     else if(t.kind==='supply'){const to=coById(S,t.to);to.supplied=true;to.supplyBy=null;if(t.mode==='reverse')c.supplied=true;S.water.supply=true;
       ev(S,'water',`Water supply established: ${c.name} ${t.mode} lay to ${to.name} is charged. ${to.name}'s lines no longer draw on its tank.`);}
-    else if(t.kind==='pullceiling'){const att=S.B.zones.find(z=>z.attic);for(const cid in S.c){const q=S.c[cid];if(q.type==='ceiling'&&((q.a===t.zone&&q.b===att.id)||(q.b===t.zone&&q.a===att.id)))q.state='breached';}
+    else if(t.kind==='pullceiling'){const att=atticFor(S.B,t.zone);for(const cid in S.c){const q=S.c[cid];if(q.type==='ceiling'&&((q.a===t.zone&&q.b===att.id)||(q.b===t.zone&&q.a===att.id)))q.state='breached';}
       ev(S,'vent',`${c.name}: ceiling pulled in ${zname(S,t.zone)}. The ${att.name} is open above it (a line in that room can now reach it), and heat and smoke from the void can come down.`,{src:'FSRI-VV'});}
     else if(t.kind==='ladder'){S.laddered[t.side]=true;ev(S,'order',`${c.name}: Side ${t.side} laddered (secondary egress and access to upper-floor windows).`);}
     else if(t.kind==='rit')ev(S,'order',`${c.name} in place as RIT at the command post.`);
@@ -532,8 +537,8 @@ function doAction0(S,a){const F=front(S);const fdo=F&&S.o[F.id];
     const id='roof:'+target;const size=a.size==='4x8'?'4x8':'4x4';const tap=a.tap&&a.tap.x!=null?{side:a.tap.side||'A',x:+a.tap.x,y:+a.tap.y}:null;const spots=a.spots||roofHoleSpots(S.B,tap,target);
     S.o[id]={id,state:'open',zone:target,type:'roof',side:'Roof',dyn:true,fail:0,failAt:1e9,size,tap,spots,openedAt:S.t,over:target};
     // pushing the ceiling below a roof vent opens the void space [FSRI-VV 4.7]
-    for(const cid in S.c){const c=S.c[cid];if(c.type==='ceiling'&&((c.a===target&&c.b==='attic')||(c.b===target&&c.a==='attic')))c.state='breached';}
-    if(target!=='attic')S.o[id].zone=S.z.attic?'attic':target;
+    const over=(atticFor(S.B,target)||{}).id;for(const cid in S.c){const c=S.c[cid];if(over&&c.type==='ceiling'&&((c.a===target&&c.b===over)||(c.b===target&&c.a===over)))c.state='breached';}
+    if(over&&target!==over)S.o[id].zone=over;
     ev(S,'vent',`Roof opened over ${zname(S,target)} (${size} ft); ceiling pushed below it${a.by?' ('+a.by+')':''}.`,{src:'FSRI-VV'});S.flags.vents=(S.flags.vents||[]);S.flags.vents.push({t:S.t,kind:'vertical',zone:target,size});break;}
   case '_fanon':S.fan={on:true,at:F.id};ev(S,'vent',`Fan running at the entry door (positive pressure)${a.by?' ('+a.by+')':''}.`,{src:'FSRI-PPV'});S.flags.vents=(S.flags.vents||[]);S.flags.vents.push({t:S.t,kind:'ppv'});break;
   // instructor injects
@@ -610,7 +615,7 @@ function step(S){const dt=1;
     if(z.ign&&!z.out){const age=S.t-z.tIgn;// once water has darkened a flashed room, the post-flashover boost is gone; growth returns to the normal curve (simplification)
       if(w>0&&z.flashed&&z.wet>.5)z.suppressed=true;
       let pot=Math.min(1.25,Math.pow(Math.max(0,age)/M.tg,2));if(z.flashed&&!z.suppressed)pot=2;
-      const AR=z.attic&&atticRules(S);if(z.attic)pot=Math.min(1.25,Math.pow(Math.max(0,age)/(AR?ATTIC.tg:M.tg*1.6),2));
+      const AR=z.attic&&atticRules(S,id);if(z.attic)pot=Math.min(1.25,Math.pow(Math.max(0,age)/(AR?ATTIC.tg:M.tg*1.6),2));
       // contents first; once they are spent a flashed room keeps burning on the structure (finish, then framing) [see STRUCT]
       const fC=z.fuel>.25?1:z.fuel/.25,fS=STRUCT.on&&z.structural&&z.sf>.05?STRUCT.level*Math.min(1,z.sf/.25):0;pot*=Math.max(fC,fS);pot*=(1-z.wet*.97);
       // a burning attic always has its natural soffit/ridge/gable vents: ventilation-limited, but never starved out [FSRI-ATTIC 7.4]
@@ -661,7 +666,7 @@ function step(S){const dt=1;
     const wa=dT>0?wz[c.a]:wz[c.b];if(wa){dT*=1+.45*wa;ds*=1;} // wind-driven push along the flow path (magnitude is a simplification)
     dT=clamp(dT,wa?-.045:-.03,wa?.045:.03);Bz.T+=dT/Bz.vf*.9;A.T-=dT/A.vf*.25;}
   // R7: a roof vent with the ceiling pushed pulls heat and fire into the attic [FSRI-VV; TV rate, FSRI gives no time]
-  if(ROOFV.on){const att=S.z.attic;for(const o of roofVents(S)){const u=o.over&&zs[o.over];if(!att||!u||!u.ign||u.out||u.T<=att.T)continue;
+  if(ROOFV.on){for(const o of roofVents(S)){const u=o.over&&zs[o.over],att=o.over&&zs[(atticFor(S.B,o.over)||{}).id];if(!att||!u||!u.ign||u.out||u.T<=att.T)continue;
     const d=Math.min(.025,(u.T-att.T)*ROOFV.atticPull);att.T+=d/att.vf;u.T=Math.max(0,u.T-d/u.vf*.12);
     const ds=Math.min(.02,Math.max(0,u.s-att.s)*ROOFV.atticPull*1.2);att.s=clamp(att.s+ds/att.vf,0,1);u.s=clamp(u.s-ds/u.vf,0,1);}}
   // vertical chases (pipe, cable and vent penetrations): smoke from a basement that has caught fire reaches the attic slowly, so eaves can show
@@ -669,8 +674,8 @@ function step(S){const dt=1;
   {const at=S.B.zones.find(z=>z.attic);if(at)for(const bz of S.B.zones){if(bz.floor!=='B')continue;const b=zs[bz.id],a=zs[at.id];if(!b.ign||b.s<=a.s)continue;
     const ds=clamp((b.s-a.s)*CHASE_K*dt,0,.01);a.s=clamp(a.s+ds/a.vf,0,1);b.s=clamp(b.s-ds/b.vf,0,1);}}
   // structure: gypsum ceiling burn-through into the attic, and the floor over a basement fire (warning, burn-through, collapse) [STRUCT]
-  if(STRUCT.on){const at=S.B.zones.find(z=>z.attic);const fsys=STRUCT.floor[S.B.floorSystem]||STRUCT.floor.engineered;
-   for(const bz of S.B.zones){const z=zs[bz.id];if(!z.ign||z.out){continue;}if(z.t0==null)z.t0=S.t;
+  if(STRUCT.on){const fsys=STRUCT.floor[S.B.floorSystem]||STRUCT.floor.engineered;
+   for(const bz of S.B.zones){const z=zs[bz.id];if(!z.ign||z.out){continue;}if(z.t0==null)z.t0=S.t;const at=atticFor(S.B,bz.id);
     if(at&&!bz.attic&&z.flashed&&!z.suppressed&&z.q>.5&&!z.ceilGone&&S.t-z.tFlash>=STRUCT.ceilBreach){const cs=S.B.conns.filter(q=>q.type==='ceiling'&&(q.a===bz.id||q.b===bz.id)&&S.c[q.id].state!=='breached');
       if(cs.length){z.ceilGone=S.t;cs.forEach(q=>S.c[q.id].state='breached');ev(S,'collapse',`Ceiling breach: the gypsum ceiling in ${zname(S,bz.id)} has burned through and fire is into the ${at.name.toLowerCase()} above. Ceiling collapse hazard in that room.`,{zone:bz.id,src:'RISE-GYP'});}}
     if(bz.floor==='B'){const sev=z.T>=STRUCT.sevT&&!z.suppressed;if(sev&&z.flashed)z.floorExp=(z.floorExp||0)+dt;if(!sev&&!z.floorExp)continue;const age=z.floorExp||0;const fl=S.B.conns.filter(q=>q.type==='floor'&&(q.a===bz.id||q.b===bz.id));if(!fl.length||z.suppressed)continue;
@@ -679,7 +684,7 @@ function step(S){const dt=1;
       if(age>=fsys.breach&&!z.floorGone){z.floorGone=S.t;fl.forEach(q=>S.c[q.id].state='breached');ev(S,'collapse',`Floor burn-through: fire has come up through the floor over the basement.`,{src:'UL-SSEL'});}
       if(age>=fsys.collapse&&!z.floorCollapse){z.floorCollapse=S.t;ev(S,'collapse',`Floor collapse likely now: the ${nm} floor over the basement has been exposed to the severe basement fire for ${fmtS(age)} (UL tests: collapse 2:00-4:21 after basement flashover for I-joists; dimensional lumber lasts longer).`,{src:'UL-BSMT'});}}}}
   // attic fire (Oct 19): where it is, how far it has spread, ridge vent, roof burn-through and roof collapse [ATTIC]
-  if(atticRules(S)){const at=S.B.zones.find(z=>z.attic);const a=at&&zs[at.id];
+  if(atticRules(S)){const at=S.B.zones.find(z=>z.id===S.scn.origin);const a=at&&zs[at.id];
    if(a&&a.ign&&!a.out){if(a.u0==null){a.u0=S.scn.origin===at.id?(S.scn.atticU!=null?clamp(+S.scn.atticU,0,1):.5):atticFeedU(S);a.ext=0;}
     const roofOpen=Object.values(S.o).some(o=>o.type==='roof'&&o.zone===at.id&&o.state!=='closed');const nm=at.name.toLowerCase();
     if(S.B.construction==='wood'&&!a.ridgeSealed&&a.T>=ATTIC.sealT&&!roofOpen){a.ridgeSealed=S.t;ev(S,'spread',`The plastic ridge vent over the ${nm} has melted shut. Smoke now pushes from the eaves and soffits; the ${nm} fire is going ventilation-limited, so expect the eaves to pulse and the true size of the fire to be hidden.`,{zone:at.id,src:'FSRI-ATTIC'});}
@@ -690,7 +695,7 @@ function step(S){const dt=1;
     if(a.ext>=full&&a.q>=.9&&!a.fullInv){a.fullInv=S.t;ev(S,'spread',`${at.name} fully involved: fire has spread the length of the ${nm} and is burning the roof deck and framing throughout.`,{zone:at.id,src:'NIST-ROOF'});}
     const rs=ATTIC.roof[S.B.roofSystem]||ATTIC.roof.truss;const rn=S.B.roofSystem==='rafter'?'rafter (dimensional lumber)':'lightweight truss';
     if(a.structural!=null&&!a.roofWarn&&a.q>.3){a.roofWarn=S.t;ev(S,'collapse',`Roof collapse warning: fire is burning the ${rn} roof structure. ${S.B.roofSystem==='rafter'?'Dimensional lumber lasts longer than trusses, but a roof burning from below can still fail without warning.':'Unprotected trusses can fail after 5-10 minutes of fire exposure, often without warning.'} No crews on the roof or under it without a risk/benefit decision.`,{zone:at.id,src:'NIOSH-TRUSS'});}
-    if(!a.roofBurn&&(a.expo||0)>=ATTIC.burn&&!roofOpen){a.roofBurn=S.t;const over=atticSpot(S,a.u0);const id='roof:burn';
+    if(!a.roofBurn&&(a.expo||0)>=ATTIC.burn&&!roofOpen){a.roofBurn=S.t;const over=atticSpot(S,a.u0,atticsOf(S.B).length>1?at.id:undefined);const id='roof:burn';
       S.o[id]={id,state:'open',zone:at.id,type:'roof',side:'Roof',dyn:true,fail:0,failAt:1e9,over,burn:true};
       ev(S,'spread',`Roof burn-through: fire has burned through the roof deck over ${over===at.id?'the '+nm:zname(S,over)}. The ${nm} is now venting: replacement air at the eaves and gables will grow the fire fast, with fire at the hole, the gables and the eaves near the origin.`,{zone:at.id,src:'NIST-ROOF'});}
     if(!a.roofCollapse&&(a.expo||0)>=rs.collapse){a.roofCollapse=S.t;ev(S,'collapse',`Roof collapse likely now: the ${rn} roof has been exposed to the ${nm} fire for about ${fmtS(rs.collapse)} (NISTIR 7094: truss roofs collapsed 8-9 min after the fire entered the attic, about 3 min after the roof itself was burning). Clear the collapse zone.`,{zone:at.id,src:'NIST-ROOF'});}}}
@@ -702,7 +707,7 @@ function step(S){const dt=1;
     const showing=z.flashed&&!z.out&&o.state!=='closed'&&z.q>.5;o.showT=showing?(o.showT||0)+dt:Math.max(0,(o.showT||0)-dt*2);
     if(o.showT>200&&!o.exposed){const Bo=S.B.openings.find(x=>x.id===oid);if(!Bo||Bo.x==null)continue;o.exposed=true;
       const fz=floorNum(Bo&&S.B.zones.find(q=>q.id===o.zone).floor);let tgt=null;
-      if(fz===S.B.stories||isTop(S,o.zone))tgt='attic';else{const above=S.B.openings.filter(x=>x.side===Bo.side&&x.x!=null&&x.type==='window'&&S.B.zones.find(q=>q.id===x.zone).floor===String(fz+1)).sort((a,b)=>Math.abs(a.x-Bo.x)-Math.abs(b.x-Bo.x))[0];if(above&&Math.abs(above.x-Bo.x)<above.w*1.5)tgt=above.zone;if(above&&S.o[above.id].state==='closed'&&S.B.construction!=='wood'){S.o[above.id].state='failed';}}
+      if(fz===S.B.stories||isTop(S,o.zone))tgt=(atticFor(S.B,o.zone)||{}).id;else{const above=S.B.openings.filter(x=>x.side===Bo.side&&x.x!=null&&x.type==='window'&&S.B.zones.find(q=>q.id===x.zone).floor===String(fz+1)).sort((a,b)=>Math.abs(a.x-Bo.x)-Math.abs(b.x-Bo.x))[0];if(above&&Math.abs(above.x-Bo.x)<above.w*1.5)tgt=above.zone;if(above&&S.o[above.id].state==='closed'&&S.B.construction!=='wood'){S.o[above.id].state='failed';}}
       if(tgt&&zs[tgt]&&!zs[tgt].ign){zs[tgt].T=Math.max(zs[tgt].T,.9);ev(S,'spread',`Fire lapping out ${Bo.name} is exposing ${zname(S,tgt)} (exterior extension).`,{zone:tgt});}}}
   // exposures (builder-marked): fire showing from that side's openings puts radiant heat on it; unprotected long enough, it ignites.
   // Timing is a teaching simplification; the exposure building itself is not modelled room by room.
@@ -791,7 +796,7 @@ function stageOf(S,id){const z=S.z[id];if(!z.ign)return z.s>.25?'Smoke only':'No
   if(z.fuel<.15&&z.structural&&z.sf<.15)return'Decay (contents and structure consumed)';if(z.fuel<.15&&z.structural)return'Fully developed: burning the structure';if(z.fuel<.15)return'Decay (fuel consumed)';
   if(z.flashed&&z.q<.5)return'Decay (after flashover)';
   if(z.flashed)return z.vl?'Fully developed (ventilation-limited)':'Fully developed';
-  if(z.attic&&atticRules(S)&&(z.fullInv||z.roofBurn)&&z.q>.5)return z.fullInv?'Fully developed':'Fully developed (venting through the roof)';if(z.attic&&atticRules(S)&&z.vl&&z.q>.3)return'Burning, ventilation-limited (roof structure)';
+  if(z.attic&&atticRules(S,z.id)&&(z.fullInv||z.roofBurn)&&z.q>.5)return z.fullInv?'Fully developed':'Fully developed (venting through the roof)';if(z.attic&&atticRules(S,z.id)&&z.vl&&z.q>.3)return'Burning, ventilation-limited (roof structure)';
   if(z.decay)return'Decay (ventilation-limited, starved for air)';
   if(z.vl)return'Growth (ventilation-limited)';
   return z.q<.12?'Incipient':'Growth';}
@@ -858,29 +863,34 @@ function openingVis(S){const out={};const own=S._own||airMap(S).own;const bp=bld
    - Deliberate pulsing only for a ventilation-limited attic with no roof opening: "Once the ridge vent seals, the eaves will act as
      both the source of air as well as the exhaust and you may notice a pulsing of smoke out of the eaves. This is a sign that you
      have a ventilation-limited fire in the attic." [FSRI-ATTIC] */
-function eavesVis(S,side){const B=S.B,a=S.z.attic;side=side||'A';
+function eavesVis(S,side){const ids=atticsOf(S.B).map(z=>z.id);if(ids.length<2)return eavesOne(S,side);
+  // more than one attic: each roof section smokes from its own attic at its own eave; the reading is the heaviest one
+  const rs=ids.map(id=>eavesOne(S,side,id)).filter(Boolean);if(!rs.length)return null;const best=rs.slice().sort((a,b)=>b.rate-a.rate)[0];const vents=rs.flatMap(r=>r.vents||[]);
+  const segs=rs.flatMap(r=>r.segs.map(g=>({...g,vented:!!r.vents,flame:r.pulse||r.flame<=.4?0:g.flame!=null?g.flame:g.src==='attic'&&g.rate>=r.rate*.6?r.flame:0})));
+  return{...best,segs,vents:vents.length?vents:undefined,flame:Math.max(...rs.map(r=>r.flame||0)),pressure:Math.max(...rs.map(r=>r.pressure||0)),multi:true};}
+function eavesOne(S,side,only){const B=S.B,aid=only||'attic',a=S.z[aid];side=side||'A';
   const V=side==='A'?{eaves:B.eaves,zx:B.views&&B.views.A&&B.views.A.zx,eaveVents:B.eaveVents,ridge:B.ridge,ridges:B.ridges}:(B.views||{})[side];
-  if(!a||!V||!V.eaves||!V.eaves.length)return null;const pieces=V.eaves;
+  if(!a||!V||!V.eaves||!V.eaves.length)return null;const pieces=only?V.eaves.filter(e=>e.zone===only):V.eaves;if(!pieces.length)return null;
   const bp=bldgPressure(S),vk=vlPush(S);const atticRate=Math.max(0,a.s-.15)*(.6+a.T*1.5);
-  const roofOpen=Object.values(S.o).some(o=>o.type==='roof'&&o.state!=='closed');
+  const roofOpen=Object.values(S.o).some(o=>o.type==='roof'&&o.state!=='closed'&&(!only||o.zone===only));
   // Oct 19: an attic-origin fire also pulses at the eaves once the ridge vent has melted shut ("Once the ridge vent seals, the eaves will act
   // as both the source of air as well as the exhaust and you may notice a pulsing of smoke out of the eaves" [FSRI-ATTIC]); not once it is free-burning
-  const pulse=a.ign&&!a.out&&!roofOpen&&(a.vl||(atticRules(S)&&a.ridgeSealed!=null&&!a.fullInv))?1:0;
+  const pulse=a.ign&&!a.out&&!roofOpen&&(a.vl||(atticRules(S,only)&&a.ridgeSealed!=null&&!a.fullInv))?1:0;
   // Oct 19: a burning attic is involved over a stretch around where it started (a.u0 +/- a.ext); smoke is heaviest there and fills the rest
   // of the attic more lightly, and fire shows only from the involved stretch, and only once the attic is venting (roof open or free-burning) [FSRI-ATTIC 7.5]
-  const AR=atticRules(S),AF=AR&&a.ign&&!a.out&&a.u0!=null;const uOf=x=>atticU(B,side,x);
+  const AR=atticRules(S,only),AF=AR&&a.ign&&!a.out&&a.u0!=null;const uOf=x=>atticU(B,side,x,only);
   const dist=(x0,x1)=>{if(side==='B'||side==='D')return Math.abs(uOf(x0)-a.u0);const u0=uOf(x0),u1=uOf(x1);const lo=Math.min(u0,u1),hi=Math.max(u0,u1);return a.u0<lo?lo-a.u0:a.u0>hi?a.u0-hi:0;};
   const loc=(x0,x1)=>{if(!AF)return 1;const d=Math.max(0,dist(x0,x1)-a.ext);return .3+.7*Math.exp(-d/.15);};
   const venting=roofOpen||!!a.fullInv;
   // Oct 19: the attic smoke reading for an attic-origin fire follows how involved the attic is and what is venting (ATTIC.smoke.read)
-  const smA=()=>{const sm=smokeOf(S,'attic');if(!AF||a.fullInv)return sm;const c=ATTIC.smoke.read[roofOpen?'roof':a.halfInv?'half':'vents'];
+  const smA=()=>{const sm=smokeOf(S,aid);if(!AF||a.fullInv)return sm;const c=ATTIC.smoke.read[roofOpen?'roof':a.halfInv?'half':'vents'];
     return{...sm,vol:Math.min(sm.vol,c[0]),vel:Math.min(sm.vel,c[1]),den:Math.min(sm.den,c[2]),draw:{vol:sm.vol,vel:sm.vel,den:sm.den}};};// draw: the picture keeps the attic's own values (Oct 19 approved look); the reading is capped
   const flameAt=(x0,x1)=>{if(!AR)return a.ign&&!a.out&&a.q>.5?a.q:0;if(!AF||!venting||a.q<=.5)return 0;return dist(x0,x1)<=a.ext+.02?a.q:0;};
   // the part of an eave stretch that is inside the involved stretch (the whole piece on the gable-end sides)
-  const clipX=(x0,x1)=>{if(!AF||side==='B'||side==='D')return[x0,x1];const e=eaveSpan(V);const ux=u=>{const k=side==='C'?1-u:u;return e.x0+k*(e.x1-e.x0);};
+  const clipX=(x0,x1)=>{if(!AF||side==='B'||side==='D')return[x0,x1];const e=eaveSpan(V,only);const ux=u=>{const k=side==='C'?1-u:u;return e.x0+k*(e.x1-e.x0);};
     const p=ux(clamp(a.u0-a.ext,0,1)),q=ux(clamp(a.u0+a.ext,0,1));const lo=Math.max(x0,Math.min(p,q)-12),hi=Math.min(x1,Math.max(p,q)+12);return hi>lo?[lo,hi]:[(x0+x1)/2,(x0+x1)/2];};
   // the top-floor rooms under this side's eave (each side's picture maps them along its own eave)
-  const tops=B.zones.filter(z=>topZ(B,z)&&S.z[z.id]&&(V.zx?V.zx[z.id]:!z.rear));const zr=z=>V.zx?V.zx[z.id]:[z.x0,z.x1];
+  const tops=B.zones.filter(z=>topZ(B,z)&&(!only||atticFor(B,z.id).id===only)&&S.z[z.id]&&(V.zx?V.zx[z.id]:!z.rear));const zr=z=>V.zx?V.zx[z.id]:[z.x0,z.x1];
   // the attic is fed (heat and smoke) mostly over the burning/hot room below it, so weight by that room's fire and heat, not by smoke (which evens out across a floor)
   const feed=z=>(z.ign&&!z.out?Math.min(1,z.q):0)*.7+Math.min(1,z.T)*.3;let fMax=0;for(const bz of tops)fMax=Math.max(fMax,feed(S.z[bz.id]));
   const segs=[];const gap=sm=>({vol:Math.min(2,sm.vol),vel:Math.min(2,sm.vel),den:Math.min(1,sm.den),col:sm.col,P:sm.P});
@@ -891,13 +901,13 @@ function eavesVis(S,side){const B=S.B,a=S.z.attic;side=side||'A';
       if(Math.max(push,share)<=.005)continue;const fromAttic=share>=push;const sm=fromAttic?smA():gap(smokeOf(S,bz.id));
       segs.push({x0,x1,y:e.y,zone:bz.id,src:fromAttic?'attic':'push',rate:Math.max(push,share),pulse:fromAttic?pulse:0,flame:fromAttic?flameAt(x0,x1):0,...sm});}
     if(atticRate>.005){const sm=smA();cover.sort((p,q)=>p[0]-q[0]);let x=e.x0;
-      for(const [c0,c1] of cover.concat([[e.x1,e.x1]])){if(c0-x>20)segs.push({x0:x,x1:c0,y:e.y,zone:'attic',src:'attic',rate:atticRate*.12*(AF?Math.max(1,6*loc(x,c0)):1)*loc(x,c0),pulse,flame:flameAt(x,c0),...sm});x=Math.max(x,c1);}}}
-  if(atticRate>.005){const sm=smA();for(const v of (V.eaveVents||[]))segs.push({x0:v.x-v.w/2,x1:v.x+v.w/2,y:v.y,zone:'attic',src:v.kind||'vent',rate:atticRate*(v.kind==='gable'?1.6:1.2)*loc(v.x-v.w/2,v.x+v.w/2),pulse,flame:flameAt(v.x-v.w/2,v.x+v.w/2),...sm});
+      for(const [c0,c1] of cover.concat([[e.x1,e.x1]])){if(c0-x>20)segs.push({x0:x,x1:c0,y:e.y,zone:aid,src:'attic',rate:atticRate*.12*(AF?Math.max(1,6*loc(x,c0)):1)*loc(x,c0),pulse,flame:flameAt(x,c0),...sm});x=Math.max(x,c1);}}}
+  if(atticRate>.005){const sm=smA();for(const v of (V.eaveVents||[]))segs.push({x0:v.x-v.w/2,x1:v.x+v.w/2,y:v.y,zone:aid,src:v.kind||'vent',rate:atticRate*(v.kind==='gable'?1.6:1.2)*loc(v.x-v.w/2,v.x+v.w/2),pulse,flame:flameAt(v.x-v.w/2,v.x+v.w/2),...sm});
     // early attic fire: light smoke from the ridge vent until the plastic vent melts shut [FSRI-ATTIC Table 7.1, 7.6]
     if(AF&&B.construction==='wood'&&!a.ridgeSealed&&!roofOpen&&V.ridge){let r=V.ridge,X=null;
-      if(V.ridges){const E=eaveSpan(V);X=E.x0+a.u0*(E.x1-E.x0);r=V.ridges.slice().sort((p,q)=>Math.max(p.x0-X,X-p.x1)-Math.max(q.x0-X,X-q.x1))[0];} // the ridge over the section where the attic fire is
+      if(V.ridges&&only){const E=eaveSpan(V,only);X=E.x0+a.u0*(E.x1-E.x0);r=V.ridges.find(q=>q.zone===only)||r;} // the ridge over the section where the attic fire is
       const ux=X!=null?clamp(X,r.x0,r.x1):side==='A'||side==='C'?r.x0+(r.x1-r.x0)*(side==='C'?1-a.u0:a.u0):(r.x0+r.x1)/2;const hw=Math.max(15,Math.min((r.x1-r.x0)/2,(r.x1-r.x0)*(.15+a.ext)));
-      segs.push({x0:ux-hw,x1:ux+hw,y:r.y+4,zone:'attic',src:'ridge',rate:atticRate*.9,pulse:0,flame:0,...sm});}}
+      segs.push({x0:ux-hw,x1:ux+hw,y:r.y+4,zone:aid,src:'ridge',rate:atticRate*.9,pulse:0,flame:0,...sm});}}
   for(const g of segs){if(!AR){delete g.flame;continue;}if(g.flame>0){const [f0,f1]=clipX(g.x0,g.x1);g.fx0=f0;g.fx1=f1;}}
   let best=null;for(const g of segs){g.rgb=SMOKE_RGB[g.col];if(!best||g.rate>best.rate)best=g;}
   // Oct 19 (attic smoke fix): an attic fire's smoke leaves through the vents, so the picture gets discrete soffit-vent points along the
@@ -913,8 +923,8 @@ function eavesVis(S,side){const B=S.B,a=S.z.attic;side=side||'A';
   if(!best){const sm=smA();return{rate:0,flame,segs,pulse,pressure:0,...sm,rgb:SMOKE_RGB[sm.col]};}
   return{rate:best.rate,flame,segs,...(vents?{vents}:{}),pulse,pressure:Math.max(0,...segs.filter(g=>g.src==='push').map(g=>g.rate)),vol:best.vol,vel:best.vel,den:best.den,col:best.col,P:best.P,rgb:best.rgb,zone:best.zone};}
 // Oct 19: where the attic-origin smoke is showing on a side: soffit vents (and the ridge vent until it seals), heaviest near the origin end
-function atticSmokeWhere(S,side){side=side||'A';if(!atticRules(S))return null;const a=S.z.attic,e=eavesVis(S,side);if(!e||!e.vents||!e.vents.length)return null;
-  const ridge=e.vents.some(v=>v.src==='ridge');const u=a.u0;const near=a.ext>=.45?null:side==='B'||side==='D'?null:u<.34?'the Side B end':u>.66?'the Side D end':'the middle of the roof';
+function atticSmokeWhere(S,side){side=side||'A';if(!atticRules(S))return null;const at=S.B.zones.find(z=>z.id===S.scn.origin),a=S.z[at.id],e=eavesVis(S,side);if(!e||!e.vents||!e.vents.length)return null;
+  const ridge=e.vents.some(v=>v.src==='ridge');const u=a.u0;const near=e.multi?'the '+at.name.toLowerCase():a.ext>=.45?null:side==='B'||side==='D'?null:u<.34?'the Side B end':u>.66?'the Side D end':'the middle of the roof';
   return{where:ridge?['soffit vents (eaves)','ridge vent']:['soffit vents (eaves)'],near};}
 function summary(S){const o=S.scn.origin;const burning=Object.values(S.z).filter(z=>z.ign&&!z.out).map(z=>z.id);
   const vis=openingVis(S);let best=null;for(const id in vis){const v=vis[id];const sc=v.rate+v.flame;if(!best||sc>best.sc)best={id,sc,...v};}
@@ -973,7 +983,7 @@ function seenSides(S){return['A',...['B','C','D'].filter(s=>S.walked[s]!=null&&S
 // truth used by the radio report check: what is showing from the sides seen at that moment
 function cmdTruth(S){const vis=openingVis(S);const sides=seenSides(S);const B=S.B;const seen=B.openings.filter(o=>sides.includes(o.side||'A'));
   const fireO=seen.filter(o=>vis[o.id]&&vis[o.id].flame>.05),smokeO=seen.filter(o=>vis[o.id]&&vis[o.id].rate>.03);const ev_=eavesVis(S);
-  const zs=Object.values(S.z);const flashed=zs.filter(z=>z.flashed&&!z.out).length;const att=zs.find(z=>z.attic);const floors=new Set(zs.filter(z=>z.ign&&!z.out&&!z.attic).map(z=>z.floor));
+  const zs=Object.values(S.z);const flashed=zs.filter(z=>z.flashed&&!z.out).length;const att=zs.find(z=>z.attic&&z.ign&&!z.out)||zs.find(z=>z.attic);const floors=new Set(zs.filter(z=>z.ign&&!z.out&&!z.attic).map(z=>z.floor));
   const defensive=flashed>=3||(att&&att.ign&&!att.out&&att.q>.5&&floors.size>=2);
   const problem=defensive?'defensive':fireO.length?'working':(smokeO.length||(ev_&&ev_.rate>.03))?'smoke':'nothing';
   const burn=zs.filter(z=>z.ign&&!z.out);const fz=burn.length?burn.slice().sort((a,b)=>b.q-a.q)[0]:S.z[S.scn.origin];
@@ -1063,6 +1073,6 @@ function cmdAfterAssign(S,a,before){const C=S.cmd;if(!C)return;const n=S.tasks.l
   const kind=a.task||a.kind;const fit={backup:['line'],supply:['supply'],relief:['line','search1','search2'],ems:['rehab']};
   for(const r of C.cans){if(r.acted!=null||!r.need)continue;if(r.need==='assign'?r.co===co:(fit[r.need]||[]).includes(kind)){r.acted=S.t;break;}}}
 
-return{topZ,autoPick,EATTIC,GLOOK,SEEP,UGLASS,VFO,ROOFV,roofHoleSpots,roofVents,ATTIC,atticU,atticRules,atticSmokeWhere,BGLASS,GAPS,STRUCT,CHASE_K,belowGrade,CMD_SET,CMD_SUB,CMD_TERMS,TASK_OBJ,cmdCfg,cmdTruth,gradeIRR,cmdGated,seenSides,SIDES,feats,viewOf,findings,checkFollowup,FIND,FIND_RE,openStair,vlPush,DEF_SET,PRESETS,TASKDEF,CO_TYPES,CONT,newCompany,eqDefault,preDefault,coStatus,freeCrew,crewUsed,canDo,bcInCommand,hoseNeed,lineTimes,coTasks,diaTxt,coById,occByTime,OCC_P,bldgPressure,create,step,run,act,lineSpec,lineReach,stageOf,smokeOf,openingVis,eavesVis,summary,flowPath,FUEL,TASK,VOLN,VELN,DENN,SMOKE_RGB,airMap,front,zname,oname};
+return{topZ,atticFor,atticsOf,autoPick,EATTIC,GLOOK,SEEP,UGLASS,VFO,ROOFV,roofHoleSpots,roofVents,ATTIC,atticU,atticRules,atticSmokeWhere,BGLASS,GAPS,STRUCT,CHASE_K,belowGrade,CMD_SET,CMD_SUB,CMD_TERMS,TASK_OBJ,cmdCfg,cmdTruth,gradeIRR,cmdGated,seenSides,SIDES,feats,viewOf,findings,checkFollowup,FIND,FIND_RE,openStair,vlPush,DEF_SET,PRESETS,TASKDEF,CO_TYPES,CONT,newCompany,eqDefault,preDefault,coStatus,freeCrew,crewUsed,canDo,bcInCommand,hoseNeed,lineTimes,coTasks,diaTxt,coById,occByTime,OCC_P,bldgPressure,create,step,run,act,lineSpec,lineReach,stageOf,smokeOf,openingVis,eavesVis,summary,flowPath,FUEL,TASK,VOLN,VELN,DENN,SMOKE_RGB,airMap,front,zname,oname};
 })();
 if(typeof module!=='undefined')module.exports=SizeupModel;

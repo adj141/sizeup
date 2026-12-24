@@ -66,7 +66,7 @@ function vtTap(e){e.stopPropagation();if(!VT.on||!sideHas(A.side))return;const s
 function vtRoomAt(px){const rs=vtRooms();if(px==null)return(rs.find(z=>z.id===A.S.scn.origin)||rs[0]||{}).id;const V=curView();const s=stage.getBoundingClientRect();
   let best=null,bd=1e9;for(const z of rs){if(z.attic)continue;const span=(V.zx&&V.zx[z.id])||(A.side==='A'?[z.x0,z.x1]:null);if(!span)continue;const b=vtBox(span[0],0,span[1],1);
     const d=px<b.l?b.l-px:px>b.l+b.w?px-(b.l+b.w):0;if(d<bd){bd=d;best=z;}}
-  return best&&bd<12?best.id:(rs.find(z=>z.attic)||rs[0]||{}).id;}
+  return best&&bd<12?best.id:(rs.filter(z=>z.attic).sort((p,q)=>{const d=z=>{const b=vtBox(z.x0,0,z.x1,1);return Math.max(b.l-px,px-b.l-b.w);};return A.side==='A'?d(p)-d(q):0;})[0]||rs[0]||{}).id;}
 function vtPick(o){VT.sel=o;const ms=vtMethods(o);VT.meth=(ms.find(m=>m[0]===VT.k)||ms[0])[0];VT.room=o.roof?vtRoomAt(o.px):null;
   if(o.roof&&o.px!=null&&o.py!=null&&window.__sizeup.clientToScene){const st=stage.getBoundingClientRect();VT.tap=Object.assign({side:o.side},window.__sizeup.clientToScene(st.left+o.px,st.top+o.py));}
   else if(o.roof)VT.tap=null;

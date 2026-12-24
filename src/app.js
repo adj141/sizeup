@@ -23,7 +23,7 @@ function defaultMarks(W,H,stories){return{stories,eave:Math.round(H*.25),grade:M
 /* Dec 24 (Aaron: "I could only pick one level for the eaves"): a split level, or a main house with a lower wing. mk.split = {x, L:{eave,stories},
    R:{eave,stories}}: a divider on the photo, with an eave line and a level count for each side. The side with more levels (then the higher eave)
    is the main section and keeps the usual rooms (L/R/hall per floor); the other side is a wing with its own rooms (W1, or WL1/WR1) and its own
-   roof line. An attached garage can sit in either section. Simplification: both sections share one attic. Without mk.split nothing changes. */
+   roof line. An attached garage can sit in either section. Each section has its own attic; the wall between them is closed. Without mk.split nothing changes. */
 function splitTall(sp){return sp.L.stories!==sp.R.stories?(sp.L.stories>sp.R.stories?'L':'R'):(sp.L.eave<=sp.R.eave?'L':'R');}
 function splitSync(mk){const sp=mk.split;if(!sp)return;const t=sp[splitTall(sp)];mk.eave=t.eave;mk.stories=t.stories;}
 function floorBands(eave,grade,n,H){const bh=(grade-eave)/n,f=[{f:'Roof',y0:0,y1:Math.max(1,eave-H*.09)},{f:'Attic',y0:Math.max(1,eave-H*.09),y1:eave}];
@@ -51,15 +51,15 @@ function splitBuilding(W,H,mk){splitSync(mk);const sp=mk.split,grade=mk.grade,tk
     if(f>1)conns.push({id:`h${f-1}-h${f}`,a:'h'+(f-1),b:'h'+f,type:'stair'},{id:`L${f-1}-L${f}`,a:'L'+(f-1),b:'L'+f,type:'ceiling'},{id:`R${f-1}-R${f}`,a:'R'+(f-1),b:'R'+f,type:'ceiling'});}
   const wn=lk==='L'?'left wing':'right wing',W_={};// wing rooms by floor: one, or two when at least two windows are marked on that floor
   for(let f=1;f<=m;f++){const r=f===1?f1[lk]:rng[lk];if(!r){W_[f]=[];continue;}const nw=ops.filter(o=>sec(o)===lk&&!inGar(o)&&o.type==='window'&&bandOf(o)===String(f)).length,top=f===m;
-    const add=(id,name,a,b)=>{zones.push({id,name,floor:String(f),x0:a,x1:b,vol:nw>=2?1:1.3,wing:true,top});conns.push({id:`h${Math.min(f,n)}-${id}`,a:'h'+Math.min(f,n),b:id,type:f===1?'open':'door',init:'open',name:`${name} door`});return id;};
+    const add=(id,name,a,b)=>{zones.push({id,name,floor:String(f),x0:a,x1:b,vol:nw>=2?1:1.3,wing:true,top,roof:'attic2'});conns.push({id:`h${Math.min(f,n)}-${id}`,a:'h'+Math.min(f,n),b:id,type:f===1?'open':'door',init:'open',name:`${name} door`});return id;};
     if(nw>=2){const c=(r[0]+r[1])/2;W_[f]=[add('WL'+f,`Floor ${f}, ${wn}, left room`,r[0],c),add('WR'+f,`Floor ${f}, ${wn}, right room`,c,r[1])];}else W_[f]=[add('W'+f,`Floor ${f}, ${wn}`,r[0],r[1])];}
   const zAt=(ids,x)=>ids.map(id=>zones.find(z=>z.id===id)).sort((p,q)=>Math.max(p.x0-x,x-p.x1)-Math.max(q.x0-x,x-q.x1))[0].id;
   for(let f=2;f<=m;f++)for(const id of W_[f]){const z=zones.find(z=>z.id===id);if(W_[f-1].length)conns.push({id:`${id}-below`,a:zAt(W_[f-1],(z.x0+z.x1)/2),b:id,type:'ceiling'});}
-  if(gar){const gc=(gar.x0+gar.x1)/2,gs=sp[gk].stories,isTopG=gs===1;zones.push({id:'gar',name:'Attached garage',floor:'1',x0:gar.x0,x1:gar.x1,vol:1.6,garage:true,top:isTopG,tapTop:gar.top-(grade-sp[gk].eave)/gs*.35});
+  if(gar){const gc=(gar.x0+gar.x1)/2,gs=sp[gk].stories,isTopG=gs===1;zones.push({id:'gar',name:'Attached garage',floor:'1',x0:gar.x0,x1:gar.x1,vol:1.6,garage:true,top:isTopG,...(gk===lk?{roof:'attic2'}:{}),tapTop:gar.top-(grade-sp[gk].eave)/gs*.35});
     const inTo=gk===lk&&W_[1].length?zAt(W_[1],gc):'h1';conns.push({id:'gar-h1',a:'gar',b:inTo,type:'door',init:'closed',name:'Garage entry door'},
-      {id:'gar-attic',a:'gar',b:isTopG?'attic':gk===lk?zAt(W_[2],gc):gc<mid(2)?'L2':'R2',type:'ceiling'});}
-  zones.push({id:'attic',name:'Attic',floor:'Attic',x0,x1,vol:1.4,attic:true});
-  conns.push({id:`L${n}-attic`,a:'L'+n,b:'attic',type:'ceiling'},{id:`R${n}-attic`,a:'R'+n,b:'attic',type:'ceiling'},{id:`h${n}-attic`,a:'h'+n,b:'attic',type:'ceiling'},...W_[m].map(id=>({id:id+'-attic',a:id,b:'attic',type:'ceiling'})));
+      {id:'gar-attic',a:'gar',b:isTopG?(gk===lk?'attic2':'attic'):gk===lk?zAt(W_[2],gc):gc<mid(2)?'L2':'R2',type:'ceiling'});}
+  zones.push({id:'attic',name:'Main attic',floor:'Attic',x0:rng[tk][0],x1:rng[tk][1],vol:1.4,attic:true},{id:'attic2',name:(lk==='L'?'Left':'Right')+' wing attic',floor:'Attic',x0:rng[lk][0],x1:rng[lk][1],vol:1.4,attic:true});
+  conns.push({id:`L${n}-attic`,a:'L'+n,b:'attic',type:'ceiling'},{id:`R${n}-attic`,a:'R'+n,b:'attic',type:'ceiling'},{id:`h${n}-attic`,a:'h'+n,b:'attic',type:'ceiling'},...W_[m].map(id=>({id:id+'-attic',a:id,b:'attic2',type:'ceiling'})));
   let front=false,gdoor=false,gn=0;const cnt={};
   ops.forEach((o,i)=>{if(inGar(o)){if(o.type==='garage')gdoor=true;gn++;openings.push({id:'p'+i,name:o.type==='garage'?'Garage door':`Garage ${o.type} ${gn}`,type:o.type,side:'A',zone:'gar',x:o.x,y:o.y,w:o.w,h:o.h});return;}
     const f=bandOf(o),k=sec(o);let zone=k===tk?(o.x<mid(+f)?'L':'R')+f:zAt(W_[f],o.x),isFront=false;if(o.type==='door'&&f==='1'&&!front){if(k===tk)zone='h1';front=true;isFront=true;}
@@ -67,12 +67,12 @@ function splitBuilding(W,H,mk){splitSync(mk);const sp=mk.split,grade=mk.grade,tk
   if(!front)openings.push({id:'pfd',name:'Entry door (not marked)',type:'door',side:'A',zone:W_[1].length?W_[1][lk==='R'?0:W_[1].length-1]:'h1',hidden:true,front:true});
   openings.push({id:'prear',name:'Rear door (Side C)',type:'door',side:'C',zone:'L1',hidden:true});
   if(gar&&!gdoor){const s=gar.right?'D':'B';openings.push({id:'pgd',name:`Garage door (Side ${s}, not marked)`,type:'garage',side:s,zone:'gar',hidden:true});}
-  const roofSpots={};zones.filter(z=>z.attic||(z.top!=null?z.top:z.floor===String(n))).forEach(z=>{const e=z.wing||(z.garage&&gk===lk)?Lo.eave:T.eave,r=z.attic?rng[tk]:[z.x0,z.x1];roofSpots[z.id]={x:(r[0]+r[1])/2,y:Math.max(4,e-H*.05)};});
-  const roof=k=>({x0:rng[k][0],x1:rng[k][1],y:Math.max(4,sp[k].eave-H*.08)});
+  const roofSpots={};zones.filter(z=>z.attic||(z.top!=null?z.top:z.floor===String(n))).forEach(z=>{const e=z.roof||z.id==='attic2'?Lo.eave:T.eave,r=[z.x0,z.x1];roofSpots[z.id]={x:(r[0]+r[1])/2,y:Math.max(4,e-H*.05)};});
+  const roof=k=>({zone:k===tk?'attic':'attic2',x0:rng[k][0],x1:rng[k][1],y:Math.max(4,sp[k].eave-H*.08)});
   // the room at the outside end of the wing, floor by floor (what the end-wall side looks into)
   const end={};for(let f=1;f<=m;f++){const ids=W_[f],outer=ids.length?ids[lk==='R'?ids.length-1:0]:null;end[f]=f===1&&gar&&gk===lk&&(!outer||(lk==='R'?gar.x1>=x1-1:gar.x0<=x0+1))?'gar':outer;}
   return extendPhotoSides({id:'photo',name:'Your photo',W,H,stories:n,atticName:'Attic',construction:'wood',floors:bands[tk],sections:[{x0:0,x1:X,floors:bands.L},{x0:X,x1:W+1,floors:bands.R}],
-    wing:{side:lk==='R'?'D':'B',stories:m,end},bldg:{x0,x1},eaves:[tk,lk].map(k=>({x0:rng[k][0],x1:rng[k][1],y:sp[k].eave,zone:'attic'})),ridge:roof(tk),ridges:[roof(tk),roof(lk)],zones,openings,conns,roofSpots,
+    wing:{side:lk==='R'?'D':'B',stories:m,end},bldg:{x0,x1},eaves:[tk,lk].map(k=>({x0:rng[k][0],x1:rng[k][1],y:sp[k].eave,zone:k===tk?'attic':'attic2'})),ridge:roof(tk),ridges:[roof(tk),roof(lk)],zones,openings,conns,roofSpots,
     facts:{occupancy:'Residential (confirm)',construction:'Unknown, confirm on 360',stories:sp.L.stories===sp.R.stories?String(n):`Split: ${sp.L.stories} left, ${sp.R.stories} right`,exposures:'B: ? · D: ?',life:'Unknown, not yet confirmed'},suggested:{origin:'L1',fuel:'modern',preburn:210}},mk);}
 function photoBuilding(W,H,mk){if(mk.split)return splitBuilding(W,H,mk);const n=mk.stories,eave=mk.eave,grade=mk.grade,bh=(grade-eave)/n;
   const floors=[{f:'Roof',y0:0,y1:Math.max(1,eave-H*.09)},{f:'Attic',y0:Math.max(1,eave-H*.09),y1:eave}];
@@ -218,7 +218,7 @@ async function loadPhoto(file){if(!file)return;$('#fileErr').textContent='';try{
 function buildRoomSel(){const B=A.B;$('#roomSel').innerHTML=B.zones.map(z=>`<option value="${z.id}">${esc(z.name)}${z.hidden?' (interior)':''}</option>`).join('');$('#roomSel').value=A.scn.origin;}
 $('#roomSel').onchange=e=>{A.scn.origin=e.target.value;A.originSet=true;delete A.scn.atticU;const z=zoneOf(A.scn.origin);const o=A.B.openings.find(o=>o.zone===z.id&&!o.hidden);A.originPt=o?{x:o.x,y:o.y,side:'A'}:{side:'A',x:(z.x0+z.x1)/2,y:(F=>F?(F.y0+F.y1)/2:A.B.H/2)(floorsAt(A.B,(z.x0+z.x1)/2).find(f=>f.f===z.floor))};A.S=null;syncUI();};
 function zoneAt(x,y){const B=curView();if(!B||B.has===false||!B.floors)return null;const o=B.openings.find(o=>!o.hidden&&Math.abs(x-o.x)<o.w/2+10&&Math.abs(y-o.y)<o.h/2+10);if(o)return o.zone;
-  let f=null;for(const b of((A.side||'A')==='A'?floorsAt(B,x):B.floors))if(y>=b.y0&&y<b.y1)f=b.f;if(f==='Roof'||f==='Attic')return(B.zones.find(z=>z.attic)||{}).id;
+  let f=null;for(const b of((A.side||'A')==='A'?floorsAt(B,x):B.floors))if(y>=b.y0&&y<b.y1)f=b.f;if(f==='Roof'||f==='Attic'){const E=(B.eaves||[]).filter(e=>e.zone).sort((p,q)=>Math.max(p.x0-x,x-p.x1)-Math.max(q.x0-x,x-q.x1))[0];return(E&&M.atticsOf(B).length>1?E.zone:(B.zones.find(z=>z.attic)||{}).id);}
   if((A.side||'A')==='A'){const g=B.zones.find(z=>z.garage&&x>=z.x0&&x<=z.x1&&y>=z.tapTop);if(g)return g.id;} // Dec 20: the garage wall on a photo
   // Oct 26 (AJ): the room that sits behind this spot on THIS side, from the side's footprint map (hidden/windowless rooms included).
   // Before, hidden rooms were skipped and side pictures used Side A's room positions, so the B/C-corner wall picked Bedroom 3/1/2, not Bedroom 4.
@@ -238,7 +238,7 @@ function onTap(cx,cy){if(!A.B)return;{const V=curView();if(!V||V.has===false)ret
       const keep=A.scn.origin;A.B=photoBuilding(A.B.W,A.B.H,mk);buildRoomSel();if(A.B.zones.some(z=>z.id===keep))A.scn.origin=keep;$('#roomSel').value=A.scn.origin;A.S=null;syncUI();return;}
     {const zid=zoneAt(p.x,p.y);if(!zid)return;A.scn.origin=zid;}A.originPt={...p,side:A.side};A.originSet=true;
     // attic origin: remember where along the attic it starts, so the fire spreads from there (Oct 19)
-    if(zoneOf(A.scn.origin)&&zoneOf(A.scn.origin).attic&&M.atticU)A.scn.atticU=+M.atticU(A.B,A.side,p.x).toFixed(3);else delete A.scn.atticU;$('#roomSel').value=A.scn.origin;A.S=null;syncUI();return;}
+    if(zoneOf(A.scn.origin)&&zoneOf(A.scn.origin).attic&&M.atticU)A.scn.atticU=+M.atticU(A.B,A.side,p.x,M.atticsOf(A.B).length>1?A.scn.origin:undefined).toFixed(3);else delete A.scn.atticU;$('#roomSel').value=A.scn.origin;A.S=null;syncUI();return;}
   if(A.screen===3){const o=curView().openings.find(o=>!o.hidden&&Math.abs(p.x-o.x)<o.w/2+8&&Math.abs(p.y-o.y)<o.h/2+8);if(o){cycleOpening(o.id);}}}
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();onTap(e.clientX-r.left,e.clientY-r.top);});
 $('#undoMark').onclick=()=>{if(!A.photoMarks)return;if(A.side!=='A'){const sm=(A.photoMarks.sides||{})[A.side];if(sm&&sm.openings&&sm.openings.length){sm.openings.pop();rebuildPhoto();}return;}A.photoMarks.openings.pop();A.B=photoBuilding(A.B.W,A.B.H,A.photoMarks);buildRoomSel();A.S=null;syncUI();};
@@ -383,9 +383,9 @@ function setOpts(sel,html,def){const v=sel.value;
 ['#lineSel','#ventSel','#searchSel'].forEach(id=>{const el=$(id);el.addEventListener('change',()=>{el._touched=!!el.value;el.classList.remove('need');});});
 function burningIds(){return Object.values(A.S.z).filter(z=>z.ign&&!z.out).map(z=>z.id);}
 // every line target the player can pick: interior rooms, attic/cockloft via a pulled ceiling, exterior openings (incl. roof vents)
-function lineTargets(){const B=A.B,S=A.S,burn=new Set(burningIds());const att=B.zones.find(z=>z.attic);const T=[];
+function lineTargets(){const B=A.B,S=A.S,burn=new Set(burningIds());const T=[];
   B.zones.filter(z=>!z.attic).forEach(z=>T.push({v:z.id,zone:z.id,g:'room',label:`Interior line to ${z.name}`,short:z.name}));
-  if(att)B.conns.filter(c=>c.type==='ceiling'&&(c.a===att.id||c.b===att.id)).forEach(c=>{const via=c.a===att.id?c.b:c.a;const vz=zoneOf(via);if(!vz||vz.attic)return;
+  for(const att of M.atticsOf(B))B.conns.filter(c=>c.type==='ceiling'&&(c.a===att.id||c.b===att.id)).forEach(c=>{const via=c.a===att.id?c.b:c.a;const vz=zoneOf(via);if(!vz||vz.attic)return;
     T.push({v:'attic:'+via,zone:att.id,g:'attic',label:`Line to ${att.name} via ${vz.name} (pull ceiling)`,short:`${att.name} via ${vz.name}`});});
   // Dec 20: garage doors on any side, Side A included, are a way in (the Side A rule keeps ordinary front-side doors out of the list)
   B.openings.filter(o=>(o.type==='door'&&!o.front&&o.side!=='A')||o.type==='garage').forEach(o=>{const z=zoneOf(o.zone);if(z&&!z.attic)T.push({v:o.zone+'@'+o.id,zone:o.zone,g:'room',label:`Interior line in through ${o.name} to ${z.name}`,short:`${z.name} via ${o.name.replace(/^Side [A-D] /,'')}`});});
