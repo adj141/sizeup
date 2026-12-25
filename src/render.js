@@ -35,13 +35,15 @@ void main(){vec2 p=v*u_size;vec3 base=texture2D(u_img,v).rgb;vec3 col=base*u_amb
    // interior seen through the opening, split at the neutral plane: hot smoke (and rolling flame) above, the room and incoming air below
    float np=mix(.58,.44,clamp(g,0.,1.));
    float n3=texture2D(u_noise,vec2(q.x*ax*.9+P.w*3.1,q.y*.9-u_time*1.4)).a;
-   float lit=smoothstep(np-.3,np,yb);
-   vec3 upper=mix(vec3(.035,.028,.024),vec3(.42,.15,.04),clamp(n*g*.55+lit*g*.55,0.,1.))*fl;
-   upper+=vec3(1.,.5,.12)*clamp(g-.75,0.,.6)*smoothstep(.45,.8,n2*.7+n3*.3+lit*.25)*1.1*fl;
+   // Dec 25 (Aaron: "flame lines in the middle of the windows and garage door"): the glow used to peak AT the neutral plane and then cut to dark,
+   // which drew a line. It is now strongest at the top of the opening, where the flame rolls out, and fades down through a wide, uneven band.
+   float lit=smoothstep(np+.25,0.,yb+(n-.5)*.35);
+   vec3 upper=mix(vec3(.035,.028,.024),vec3(.42,.15,.04),clamp(n*g*.45+lit*g*.6,0.,1.))*fl;
+   upper+=vec3(1.,.5,.12)*clamp(g-.75,0.,.6)*smoothstep(.45,.95,n2*.6+n3*.25+lit*.35)*lit*1.1*fl;
    float floorGlow=smoothstep(np,1.,yb);
    vec3 lower=vec3(.05,.035,.03)+vec3(.62,.24,.06)*g*(.18+.5*floorGlow)*(.55+.45*n2)*fl;
-   lower+=vec3(1.,.55,.15)*clamp(g-.9,0.,.5)*smoothstep(.82,1.,yb+(n3-.5)*.25)*.9;
-   float m=smoothstep(np-.05,np+.05,yb+(n-.5)*.1);
+   lower+=vec3(1.,.55,.15)*clamp(g-.9,0.,.5)*smoothstep(.72,1.1,yb+(n3-.5)*.45)*.9;
+   float m=smoothstep(np-.24,np+.26,yb+(n-.5)*.3+(n3-.5)*.16);
    vec3 room=mix(upper,lower,m);
    vec3 inside;
    if(P.z>.5)inside=mix(vec3(.03,.025,.02),room,clamp(g*1.4+.25,0.,1.));
@@ -112,7 +114,7 @@ void main(){vec2 uv=v_uv;float h=clamp(uv.y,0.,1.);
  float f=side*vert;
  f*=smoothstep(.12,.55,n*.85+.12*n2+.48*(1.-above));
  // inside the opening: little flame near the neutral plane, building to the head (fire rolls out of the top of the opening)
- f*=h<hv?pow(smoothstep(0.,hv,h),2.2)*mix(smoothstep(.25,.7,n+h/hv*.4),1.,smoothstep(hv*.55,hv,h)):1.; // meets the flame above with no line
+ float hj=h+(n2-.5)*hv*1.1*room+(n1-.5)*hv*mix(1.3,.7,room);f*=h<hv?pow(smoothstep(0.,hv,mix(hj,h,smoothstep(hv*.6,hv,h))),1.8)*smoothstep(0.,hv*.2,h)*mix(smoothstep(.25,.7,n+h/hv*.4),1.,smoothstep(hv*.55,hv,h)):1.; // meets the flame above with no line
  // Dec 25: ragged top and foot, so a short flame (porch, eave) never ends in a ruler-straight edge
  f*=1.-smoothstep(.74,.98,h+(.5-n)*mix(.7,.3,room));if(hv<=0.)f*=smoothstep(0.,.16,h+(n-.55)*.22);
  f=clamp(f*I,0.,1.3);
