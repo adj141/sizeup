@@ -50,6 +50,16 @@ const BGLASS={on:true,fallT:.9,k:10,well:.6};
      a 0.8-size bedroom ~1.5-2 min, the 1.4-size kitchen/family room ~2.4-3.5 min, large rooms up to 4.5 min (teaching values fitted to
      those ranges). Legacy contents keep the natural model (FSRI-VVR: vent to flashover more than 8 min). on=false restores the
      pre-Oct-22 rules exactly (older regression suites). */
+/* Dec 24 (Aaron: a closed garage fire "would absolutely break through"): the model gave a garage the same tight leakage as a bedroom, so a closed
+   garage fire smothered itself in every drill and never got out. Garage rooms only:
+   - leak: closed garage openings let in 10x the air of the same opening in the house. Average garages measured about ten times leakier than the
+     houses (Fugler et al. 2002, quoted in NISTIR 7072).
+   - glassT: single-pane garage glass falls out at a lower hot-layer level than house glass. TV.
+   - the overhead door (thin metal, wood or plastic panels, no fire rating) burns through after S.set.garageDoor seconds of a hot garage;
+     heat counts from doorT[0], fully at doorT[1]. TV: no closed-garage test with a door burn-through time was found.
+   - doorK: a burned-through door is a ragged opening, smaller than a raised door (1.5). TV. */
+const GARAGE={on:true,leak:10,glassT:.5,doorT:[.15,.4],doorK:.9};
+const isGar=(B,id)=>{const z=B.zones.find(z=>z.id===id);return!!z&&(!!z.garage||z.id==='gar');};
 const UGLASS={on:true,holdT:1.1};
 const VFO={on:true,
   dA:.2,             // TV: rise in the room's air (airMap units; one failed window in the room = .5) that counts as a new vent
@@ -144,7 +154,7 @@ const TASK={kdHold:10,rekindleDry:600,rekindleDryExt:120,noFireShutdown:20,lowTa
 /* Editable TEACHING VALUES for task times and distances (not SOP, not FSRI). Each drill carries its own copy in scn.settings. */
 const DEF_SET={stretchBase:35,stretchPerFt:.08,perFloor:30,charge:15,reposition:30,layBase:45,layPerFt:.15,hookup:45,
   horizontal:15,vertical:300,aerialFactor:.8, // R4 TV: 5:00 off ground ladders, 4:00 from the aerial (FSRI did not time roof cuts)
-  ppv:60,searchBase:60,searchPerFloor:120,secondaryFactor:1.3,pullCeiling:30,ladder:45,rit:60,lights:90,rehab:60,forceGarage:60,atticWall:900,
+  ppv:60,searchBase:60,searchPerFloor:120,secondaryFactor:1.3,pullCeiling:30,ladder:45,rit:60,lights:90,rehab:60,forceGarage:60,atticWall:900,garageDoor:300,
   setback:50,hydrantDist:400,roomRun:25,floorRun:20,sideRunBD:40,sideRunC:80,
   refStaff:4,shortStaff:.15,cold:1.2,heatPer10:.1,heatCap:.3,
   // multi-side / 360 (teaching values): first look at each other side, fence in the way of a stretch, exposure protection set-up, flame time before an unprotected exposure ignites
@@ -285,7 +295,8 @@ function occByTime(B,tod,R){const zs=B.zones.filter(z=>!z.attic&&(!z.hidden||(z.
 function front(S){return S.B.openings.find(o=>o.front);}
 function connK(S,c){if(c.type==='door')return c.state==='open'?CONN_K.door_open:CONN_K.door_closed;if(c.type==='ceiling'||c.type==='floor')return c.state==='breached'?CONN_K.ceiling_breached:CONN_K[c.type];if(c.type==='atticwall')return c.state==='breached'?CONN_K.ceiling_breached:0;return CONN_K[c.type]||0;}
 function openK(S,o){const st=o.state;let k=OPEN_K[o.type]||.5;
-  if(st==='closed')return o.type==='window'?.004:.007;
+  if(st==='closed')return(o.type==='window'?.004:.007)*(GARAGE.on&&isGar(S.B,o.zone)?GARAGE.leak:1);
+  if(st==='failed'&&o.type==='garage')k=GARAGE.doorK;
   if(st==='controlled')return .15; // door control: pulled closed to the width of a hoseline [FSRI-VV 4.2]
   let w=1;const wd=S.wind||S.scn.wind;if(wd&&wd.dir&&wd.dir!=='calm'&&wd.dir===o.side&&o.type!=='roof')w=1+[.4,.9,1.6][wd.spd||0]; // wind into an opening (simplification)
   return k*w;}
@@ -725,6 +736,10 @@ function step(S){const dt=1;
     if(fl>0&&!ex.prot)ex.heat+=fl*dt;else ex.heat=Math.max(0,ex.heat-dt*.5);
     if(ex.heat>20&&!ex.warned&&!ex.prot){ex.warned=S.t;ev(S,'spread',`Fire showing on Side ${f.side} is putting radiant heat on the exposure (${f.name}). Protect it: assign "Protect an exposure".`,{side:f.side,expo:true});}
     if(ex.heat>S.set.expoHeat&&!ex.ignited){ex.ignited=S.t;ev(S,'spread',`The exposure on Side ${f.side} has ignited from radiant heat (${f.name}). Teaching simplification: the exposure is not modelled room by room.`,{side:f.side,expo:true});}}
+  // an overhead garage door burning through [GARAGE, TV]
+  if(GARAGE.on)for(const oid in S.o){const o=S.o[oid];if(o.type!=='garage'||o.state!=='closed')continue;const z=zs[o.zone];if(!z||z.wet>=.3)continue;
+    o.exp=(o.exp||0)+clamp((z.T-GARAGE.doorT[0])/(GARAGE.doorT[1]-GARAGE.doorT[0]),0,1)*dt;if(o.exp<S.set.garageDoor)continue;
+    o.state='failed';o.selfFailed=true;ev(S,'fail',`${oname(S,oid)} has burned through and the garage fire is venting out of it.`,{zone:o.zone,garage:true});}
   // window failure from heat (timing is a simplification)
   for(const oid in S.o){const o=S.o[oid];if(o.type!=='window'||o.state!=='closed')continue;const z=zs[o.zone];
     // glass heats from the hot gas layer and fails after enough accumulated exposure; 'hold' keeps glass intact unless the room is very hot
@@ -733,7 +748,7 @@ function step(S){const dt=1;
     // falls out (opens a vent) only at roughly 20-35 kW/m2 incident flux, i.e. a near-flashover hot layer [GLASS]; in the FSRI/ISFSI basement
     // experiments the fires stayed ventilation-limited with the windows as set [FSRI-BSMT]. A small window-well window heats more slowly (TV).
     // Oct 22 (UGLASS): the same near-flashover rule for every window above grade; 'hold' fails only at the legacy end of the HV08 range [FSRI-HV08 5.7.2]
-    if(BGLASS.on&&(below||UGLASS.on)&&!(hold&&!UGLASS.on)){const g=Math.max(0,z.T-(hold?UGLASS.holdT:BGLASS.fallT))*BGLASS.k*(bo&&bo.well?BGLASS.well:1);
+    if(BGLASS.on&&(below||UGLASS.on)&&!(hold&&!UGLASS.on)){const g=Math.max(0,z.T-(hold?UGLASS.holdT:GARAGE.on&&isGar(S.B,o.zone)?GARAGE.glassT:BGLASS.fallT))*BGLASS.k*(bo&&bo.well?BGLASS.well:1);
       if(g>0){o.fail+=g*dt;if(o.fail>o.failAt*.35){o.state='failed';o.selfFailed=true;ev(S,'fail',`${oname(S,oid)} has failed from heat and is now venting the fire.`,{zone:o.zone,src:below?'GLASS':'FSRI-HV08'});}}continue;}
     const g=hold?Math.max(0,z.T-.6)*(z.T>.72?1:0):Math.max(0,z.T-.3)*1.0+Math.max(0,z.T-.6)*1.5;
     if(g>0){o.fail+=g*dt;if(o.fail>o.failAt*.35){o.state='failed';o.selfFailed=true;ev(S,'fail',`${oname(S,oid)} has failed from heat and is now venting the fire.`,{zone:o.zone});}}}
@@ -1081,6 +1096,6 @@ function cmdAfterAssign(S,a,before){const C=S.cmd;if(!C)return;const n=S.tasks.l
   const kind=a.task||a.kind;const fit={backup:['line'],supply:['supply'],relief:['line','search1','search2'],ems:['rehab']};
   for(const r of C.cans){if(r.acted!=null||!r.need)continue;if(r.need==='assign'?r.co===co:(fit[r.need]||[]).includes(kind)){r.acted=S.t;break;}}}
 
-return{topZ,atticFor,atticsOf,autoPick,EATTIC,GLOOK,SEEP,UGLASS,VFO,ROOFV,roofHoleSpots,roofVents,ATTIC,atticU,atticRules,atticSmokeWhere,BGLASS,GAPS,STRUCT,CHASE_K,belowGrade,CMD_SET,CMD_SUB,CMD_TERMS,TASK_OBJ,cmdCfg,cmdTruth,gradeIRR,cmdGated,seenSides,SIDES,feats,viewOf,findings,checkFollowup,FIND,FIND_RE,openStair,vlPush,DEF_SET,PRESETS,TASKDEF,CO_TYPES,CONT,newCompany,eqDefault,preDefault,coStatus,freeCrew,crewUsed,canDo,bcInCommand,hoseNeed,lineTimes,coTasks,diaTxt,coById,occByTime,OCC_P,bldgPressure,create,step,run,act,lineSpec,lineReach,stageOf,smokeOf,openingVis,eavesVis,summary,flowPath,FUEL,TASK,VOLN,VELN,DENN,SMOKE_RGB,airMap,front,zname,oname};
+return{GARAGE,topZ,atticFor,atticsOf,autoPick,EATTIC,GLOOK,SEEP,UGLASS,VFO,ROOFV,roofHoleSpots,roofVents,ATTIC,atticU,atticRules,atticSmokeWhere,BGLASS,GAPS,STRUCT,CHASE_K,belowGrade,CMD_SET,CMD_SUB,CMD_TERMS,TASK_OBJ,cmdCfg,cmdTruth,gradeIRR,cmdGated,seenSides,SIDES,feats,viewOf,findings,checkFollowup,FIND,FIND_RE,openStair,vlPush,DEF_SET,PRESETS,TASKDEF,CO_TYPES,CONT,newCompany,eqDefault,preDefault,coStatus,freeCrew,crewUsed,canDo,bcInCommand,hoseNeed,lineTimes,coTasks,diaTxt,coById,occByTime,OCC_P,bldgPressure,create,step,run,act,lineSpec,lineReach,stageOf,smokeOf,openingVis,eavesVis,summary,flowPath,FUEL,TASK,VOLN,VELN,DENN,SMOKE_RGB,airMap,front,zname,oname};
 })();
 if(typeof module!=='undefined')module.exports=SizeupModel;

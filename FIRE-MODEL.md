@@ -483,6 +483,16 @@ Basement window glass now fails only on the **basement's own hot layer**, at a n
 
 Result: with the stair door closed or open and nothing vented, the basement fire stays ventilation-limited with its windows intact (smoke only, no flashover, no floor events in 15 min), as in the FSRI tests. With a basement window open before ignition (like the UL/NIST openings-open experiments), the fire can flash, the remaining glass fails on that heat, and the floor events follow (section 5g). Above-grade windows keep the general rule.
 
+### 5h-2. Closed garage fires [Teaching values] (Dec 24, 2026)
+
+Before this change a closed garage fire always starved and died, whatever the contents. Garage rooms now differ from house rooms in three ways (`GARAGE` in `src/model.js`):
+
+- **Air:** closed garage doors and windows leak **10×** as much as the same opening in the house. A Canadian study (Fugler et al. 2002, quoted in NISTIR 7072) found the average garage about ten times leakier than the houses.
+- **Glass:** garage windows fall out at a hot-layer level of **0.5** (house glass: 0.9). With the glass set to hold, they follow the house rule. [Teaching value]
+- **Overhead door:** burns through after **5:00** of a hot garage (`garageDoor`, editable on the Task times tab; heat counts from 0.15 and fully at 0.4) and then acts as a ragged opening of 0.9 (a raised door is 1.5). Water on the garage stops the clock. [Teaching value]
+
+With modern contents and everything closed, windows fail about 4:40 after ignition, flashover follows about 6:00 and the door burns through a little after 8:00. No closed-garage test with a door burn-through time was found.
+
 ### 5i. Attic fires [Published tests + teaching values] (Oct 19, 2026)
 Applies to fires that **start in the attic** (an attic reached by extension from a room below still uses the earlier rules, so room-fire drills are unchanged). Before this fix an attic-origin fire grew on the room curve with no air supply of its own: at a 5-min arrival it showed fire at **every** eave stretch at once (about 5:15-6:00), then starved for air and decayed to a smoulder by about 9-10 min, so it looked like it went out.
 

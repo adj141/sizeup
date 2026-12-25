@@ -1,9 +1,9 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
- {v:'2026.12.24',date:'Dec 24, 2026',title:'Split-level houses',items:[
-  'On your own photo, tap Split level in Check openings. Drag the divider, then set an eave line and the number of levels for each side.',
-  'Each side gets its own rooms, garage, roof and walled-off attic, so a ranch wing is no longer treated as two stories. After 15 minutes of heavy burning, a lower attic fire breaks into the upstairs room beside it.',
+ {v:'2026.12.24',date:'Dec 24, 2026',title:'Split-level houses and garage fires',items:[
+  'A closed garage fire no longer smothers itself. Garage windows break and the overhead door burns through, so the fire gets out.',
+  'On your own photo, tap Split level in Check openings to set an eave line and levels for each side. Each side gets its own rooms, garage, roof and walled-off attic, so a ranch wing is no longer treated as two stories. After 15 minutes of heavy burning, a lower attic fire breaks into the upstairs room beside it.',
   'Set the number of levels right in Check openings. Tall openings at ground level are now marked as doors.']},
  {v:'2026.12.20.2',date:'Dec 20, 2026',title:'Garage attack and shorter lists',items:[
   'After the garage door is forced, a hoseline can go in through it, or put exterior water through it once it is open.',
