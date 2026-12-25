@@ -147,9 +147,9 @@ function create(canvas){
     const rise=[24,48,82,120][vel]*U*(GP?.55:EV?.6:src.kind==='rear'?.8:1),burst=open?[0,15,45,80][vel]*U:0;
     /* Dec 25 (Aaron: the smoke should spread as it rises): a plume pulls in air and widens with height, so each puff drifts away from the
        column's centre line in proportion to its climb. SPR = sideways per unit of rise at the column's edge (about 17 degrees a side; look-tuned). */
-    const SPR=open?.30:EV?.22:.12;
+    const SPR=open?.30:EV?.08:.12;
     for(let i=0;i<N;i++){if(R.smoke.length>=MAXP)return;const off=rand(-1,1);
-      const x=src.x+off*.48*(EV?w+64*U:w),y=src.y+rand(0,1)*(src.hgt||0)-rise*rand(0,EV?1.1:.12);
+      const x=src.x+off*.48*(EV?w+40*U:w),y=src.y+rand(0,1)*(src.hgt||0)-rise*rand(0,EV?1.1:.12);
       const life=GP?rand(2,3.4):EV?rand(3.2,5.6):src.kind==='leak'?rand(3,5):rand(4.2,7.6);
       const s0=(open?Math.min(Math.max(32*U,w*.7),92*U):EV?34*U:26*U)*rand(.6,1.35);
       const s1=s0*(open?1.6:1.5)+(open?120+src.vol*50:EV?100+src.vol*16:58)*U*rand(.55,1.4);
