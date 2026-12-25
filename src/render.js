@@ -145,13 +145,16 @@ function create(canvas){
     const GP=!!src.gap;// Oct 22: gap seepage from intact glass: slow, thins out within about a storey [FSRI-HV08 9.3]
     const open=!GP&&!EV&&src.kind!=='leak';const N=open?4:EV?5:4;
     const rise=[24,48,82,120][vel]*U*(GP?.55:EV?.6:src.kind==='rear'?.8:1),burst=open?[0,15,45,80][vel]*U:0;
-    for(let i=0;i<N;i++){if(R.smoke.length>=MAXP)return;
-      const x=src.x+rand(-.48,.48)*(EV?w+64*U:w),y=src.y+rand(0,1)*(src.hgt||0)-rise*rand(0,EV?1.1:.12);
+    /* Dec 25 (Aaron: the smoke should spread as it rises): a plume pulls in air and widens with height, so each puff drifts away from the
+       column's centre line in proportion to its climb. SPR = sideways per unit of rise at the column's edge (about 17 degrees a side; look-tuned). */
+    const SPR=open?.30:EV?.22:.12;
+    for(let i=0;i<N;i++){if(R.smoke.length>=MAXP)return;const off=rand(-1,1);
+      const x=src.x+off*.48*(EV?w+64*U:w),y=src.y+rand(0,1)*(src.hgt||0)-rise*rand(0,EV?1.1:.12);
       const life=GP?rand(2,3.4):EV?rand(3.2,5.6):src.kind==='leak'?rand(3,5):rand(4.2,7.6);
       const s0=(open?Math.min(Math.max(32*U,w*.7),92*U):EV?34*U:26*U)*rand(.6,1.35);
-      const s1=s0*(open?1.6:1.5)+(open?88+src.vol*42:EV?100+src.vol*16:58)*U*rand(.55,1.4);
+      const s1=s0*(open?1.6:1.5)+(open?120+src.vol*50:EV?100+src.vol*16:58)*U*rand(.55,1.4);
       const shade=rand(.8,1.15);const rgb=src.rgb.map(c=>Math.min(255,c*shade)/255);
-      R.smoke.push({x,y,vx:(src.side||0)*burst*.25+rand(-1,1)*burst*.2,dx:rand(-1,1)*[5,8,13,20][vel]*U,vy:-rise-burst*rand(.3,1),rise:rise*rand(.85,1.15),age:rand(0,.05),life,s0,s1,a:[.2,.36,.54,.74][den]*(src.alpha||1)*(open?1.2:EV?.6:3.4),
+      R.smoke.push({x,y,vx:(src.side||0)*burst*.25+rand(-1,1)*burst*.2,dx:(off*.75+rand(-.45,.45))*rise*SPR,vy:-rise-burst*rand(.3,1),rise:rise*rand(.85,1.15),age:rand(0,.05),life,s0,s1,a:[.2,.36,.54,.74][den]*(src.alpha||1)*(open?1.2:EV?.6:3.4),
         turb:[7,13,24,42][vel]*U,ph:rand(0,6.28),rgb,seed:rand(0,1),glow:src.glow||0,wind:wind*U,ev:rand(0,6.28),evr:rand(-1,1)*[.15,.25,.4,.7][vel],cool:src.cool==null?.35:src.cool});}}
   R.update=(dt,vis)=>{R.time+=dt;R.vis=vis;if(!vis)return;const U=H/800,wind=vis.wind||0;
     vis.emitters.forEach((s,i)=>{if(s.rate<=0)return;const k='e'+(s.key||i);
