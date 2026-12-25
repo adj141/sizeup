@@ -11,7 +11,7 @@ const mm=t=>t==null?'--':`${Math.floor(t/60)}:${String(Math.round(t%60)).padStar
 const base={sceneId:'house',origin:'kit',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:[],tNow:0,companies:M.PRESETS.generic.companies()};
 const mk=(MM,b,o)=>MM.create(b,JSON.parse(JSON.stringify({...base,...o,sceneId:b.id})));
 function drill(MM,b,o,T,acts=[],hook){const S=mk(MM,b,o);for(let t=0;t<=T;t++){for(const a of acts)if(a.t===t)MM.act(S,a);if(hook)hook(S,t);MM.step(S);}return S;}
-const on=v=>{M.UGLASS.on=v;M.VFO.on=v;M.SEEP.on=v;};
+const on=v=>{M.UGLASS.on=v;M.VFO.on=v;M.SEEP.on=v;if(M.GARAGE)M.GARAGE.on=v;};
 (async()=>{
 sec('switches off: identical to the live build f65045a (events, zones, readings)');
 {on(false);let n=0,d=0;for(const b of [BLD.house,BLD.mixed])for(const z of b.zones)for(const fuel of ['modern','legacy']){const acts=[{t:330,kind:'open',opening:b.openings.find(o=>o.front).id}];
