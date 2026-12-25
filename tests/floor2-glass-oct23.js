@@ -5,7 +5,7 @@
 // the room is near flashover [FSRI-HV08 5.7.2, Tables 9-10]. GLOOK.on=false restores the old picture.
 const {chromium}=require('playwright-core');global.window={};
 const BLD=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');
-let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
+if(M.HGLASS)M.HGLASS.on=false;if(M.GARAGE)M.GARAGE.on=false;let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
 const mm=t=>t==null?'--':`${t<0?'-':''}${Math.floor(Math.abs(t)/60)}:${String(Math.round(Math.abs(t)%60)).padStart(2,'0')}`;
 const base={sceneId:'house',origin:'br4',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:[],tNow:0,companies:M.PRESETS.generic.companies()};
 const mk=(b,o)=>M.create(b,JSON.parse(JSON.stringify({...base,...o,sceneId:b.id})));

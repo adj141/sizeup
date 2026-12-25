@@ -43,7 +43,7 @@ function build(S,B0,M,side){side=side||'A';const B=M.viewOf?M.viewOf(B0,side):B0
     const top=o.y-o.h/2;const broken=v.state!=='closed';
     if(o.type==='window'||(o.type==='door'&&broken)||(o.type==='garage'&&broken)){
       vis.windows.push({x:o.x,y:o.y,w:o.w,h:o.h,glow:o.type==='window'||broken?v.glow*(broken?1:.8):0,stain:o.type==='window'?v.stain:0,broken,seed});}
-    if(v.glow>.05){vis.lights.push({x:o.x,y:o.y-o.h*.2,r:Math.max(o.w,o.h)*(1.1+v.glow*.6+v.flame*1.2),i:Math.min(1.1,(broken?.45:.22)*v.glow+v.flame*.6)});}
+    if(v.glow>.05){vis.lights.push({x:o.x,y:o.y-o.h*.2,r:Math.min(Math.max(o.w,o.h),130*U)*(1.1+v.glow*.6+v.flame*1.2),i:Math.min(1.1,(broken?.45:.22)*v.glow+v.flame*.6)});}
     if(v.flame>.04){// flame starts at the neutral plane, rolls out over the head and licks up the wall above
       const npf=o.type==='door'?.5:.44;const inside=o.h*npf;let up=o.h*(.45+1.3*v.flame);
       if(o.cover!=null)up=Math.min(up,Math.max(8*U,o.cover-top+10*U));

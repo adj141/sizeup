@@ -12,7 +12,7 @@ sec('model: autoPick export (Vent button routing)');
 
 (async()=>{const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const VP={phone:{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true},land:{viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true},desk:{viewport:{width:1280,height:800}}};
-async function drill(vn,b='house',o={}){const p=await br.newPage(VP[vn||'phone']);p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.goto(URL);await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);
+async function drill(vn,b='house',o={}){const p=await br.newPage(VP[vn||'phone']);p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.goto(URL);await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.evaluate(()=>{const M=window.__sizeup&&window.__sizeup.M;if(M&&M.HGLASS)M.HGLASS.on=false;});
  await p.evaluate(async s=>{const z=window.__sizeup;await z.loadScenario(s);z.A.playing=false;z.advance(200);z.syncUI();z.renderBoard();scrollTo(0,0);},scn(b,o));await p.waitForTimeout(500);return p;}
 const E=(p,f,a)=>p.evaluate(f,a);
 const tapEl=async(p,s)=>{await p.locator(s).first().click();await p.waitForTimeout(250);};

@@ -14,7 +14,7 @@ const openRoof=(S,zone,extra={})=>{M.act(S,{kind:'_roofdone',zone,t:S.t,...extra
 sec('w2h is gone; kitchen-fire Side C at 2:05 matches AJ\'s original timeline');
 {ok(!B.house.openings.some(o=>o.id==='w2h'),'buildings.js has no opening w2h');
  ok(!M.viewOf(B.house,'C').openings.some(o=>o.id==='w2h'),'Side C view has no w2h');
- const ug=M.UGLASS.on,vf=M.VFO.on;M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;
+ const ug=M.UGLASS.on,vf=M.VFO.on;M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;
  const S=M.create(B.house,{sceneId:'house',origin:'kit',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:[],tNow:0,companies:M.PRESETS.generic.companies()});
  for(let t=0;t<210+125;t++)M.step(S);const ov=M.openingVis(S);
  ok(['w1k','rd','w1bk'].every(k=>S.o[k].state==='closed'&&ov[k].vol<=1&&ov[k].vel<=1),`T+2:05: kitchen glass intact, gap smoke only (w1k vol ${ov.w1k.vol} vel ${ov.w1k.vel})`);

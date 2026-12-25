@@ -65,23 +65,30 @@ void main(){vec2 p=v*u_size;vec3 base=texture2D(u_img,v).rgb;vec3 col=base*u_amb
  gl_FragColor=vec4(col,1.);}`;
 const VS_P=`attribute vec2 a_pos;attribute vec2 a_uv;attribute vec4 a_col;attribute vec3 a_p;uniform vec4 u_view;uniform vec2 u_size;varying vec2 v_uv;varying vec4 v_col;varying vec3 v_p;
 void main(){v_uv=a_uv;v_col=a_col;v_p=a_p;vec2 n=a_pos/u_size;gl_Position=vec4((u_view.xy+n*u_view.zw)*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);}`;
-const FS_SMOKE=`precision mediump float;varying vec2 v_uv;varying vec4 v_col;varying vec3 v_p;uniform sampler2D u_noise;uniform float u_time,u_sfog;uniform vec3 u_samb,u_fogc;
-float D(vec2 b,float ev){float d1=texture2D(u_noise,b+vec2(ev*.03,-ev*.05)).b;float d2=texture2D(u_noise,b*2.6+vec2(-ev*.05,ev*.02)+d1*.18).b;float d3=texture2D(u_noise,b*5.3+d2*.1).r;return d1*.55+d2*.3+d3*.15;}
+/* Dec 25 (Aaron: "the smoke doesn't look natural at all"): puffs used to be drawn straight on the photo as large round balls. Now many small soft
+   puffs are first gathered into one half-size smoke layer (FS_SMOKE), then that whole layer is drawn once (FS_COMP) with its edges torn by rising
+   noise, so it reads as one billowing column. Picture only; the fire model is not involved. */
+const FS_SMOKE=`precision mediump float;varying vec2 v_uv;varying vec4 v_col;varying vec3 v_p;uniform sampler2D u_noise;uniform float u_sfog;uniform vec3 u_samb,u_fogc;
 void main(){float r=length(v_uv);if(r>1.)discard;
- float ev=v_p.y;vec2 b=v_uv*.42+vec2(v_p.x*3.1,v_p.x*1.37);
- float d=D(b,ev);
- float fall=1.-smoothstep(.2,1.,r);
- float body=d*.9+fall*.75-.62;
- float dens=smoothstep(.0,.22,body)*smoothstep(1.,.75,r);
- vec2 L=vec2(-.06,-.10);float dl=D(b+L,ev)*.9+(1.-smoothstep(.2,1.,length(v_uv+L*2.4)))*.75-.62;
- float lit=clamp(.5+(body-dl)*3.2,0.,1.);
- float top=clamp(-v_uv.y*.5+.5,0.,1.);
- vec3 c=v_col.rgb*(.42+.95*lit)*(.85+.3*top);
- c+=vec3(.08)*lit*top*(1.-dot(v_col.rgb,vec3(.33))); // sky light catching the tops of dark billows
- c*=u_samb; // ambient light: at night smoke colour is hard to read without scene lighting
- c+=vec3(.9,.38,.1)*v_p.z*.55*smoothstep(-.2,1.,v_uv.y)*lit; // under-lit by the fire
+ float an=v_p.y;float cs=cos(an),sn=sin(an);vec2 q=vec2(v_uv.x*cs-v_uv.y*sn,v_uv.x*sn+v_uv.y*cs)*.17+vec2(v_p.x,fract(v_p.x*7.3));
+ float n=texture2D(u_noise,q).b;float n2=texture2D(u_noise,q*2.3+n*.1).r;float bump=clamp((n*.6+n2*.4-.5)*1.7+.5,0.,1.);
+ float fall=1.-smoothstep(.0,1.,r);float dens=fall*smoothstep(.12,.62,fall*.62+bump*.5);
+ // each puff is lit from above like a soft ball, so overlapping puffs build cauliflower folds
+ float lit=clamp(.5-v_uv.y*.42-v_uv.x*.16+(bump-.5)*1.1,0.,1.);
+ vec3 c=v_col.rgb*(.32+1.25*lit);c+=vec3(.085)*lit*lit*(1.-dot(v_col.rgb,vec3(.33)));
+ c*=u_samb;c+=vec3(.9,.36,.09)*v_p.z*.5*smoothstep(-.4,.9,v_uv.y)*(.4+.6*lit); // under-lit by the fire
  c=mix(c,u_fogc,u_sfog);
  float a=dens*v_col.a*(1.-u_sfog*.45);gl_FragColor=vec4(c*a,a);}`;
+const FS_COMP=`precision mediump float;varying vec2 v;uniform sampler2D u_acc,u_noise;uniform vec2 u_size,u_o1,u_o2;
+void main(){vec2 p=v*u_size/u_size.y; // 1 = picture height; noise scrolls up with the smoke
+ vec4 w1=texture2D(u_noise,p*.9+u_o1);vec4 w2=texture2D(u_noise,p*2.6+u_o2);
+ vec4 w3=texture2D(u_noise,p*6.1+u_o2*2.);
+ vec2 w=(w1.rb-.5)*.034+(w2.rb-.5)*.026+(w3.rb-.5)*.011;w.x*=u_size.y/u_size.x;
+ vec2 t=vec2(v.x,1.-v.y)+w;vec4 s=texture2D(u_acc,t);if(s.a<.004)discard;
+ vec3 c=s.rgb/s.a;float n=w1.b*.35+w2.b*.4+w3.b*.25;
+ float a=s.a*clamp(1.-(1.-s.a)*(n-.3)*2.3,0.,1.15);a=min(a,1.); // eat into thin edges only: wisps, not outlines
+ c*=.55+.95*n;
+ gl_FragColor=vec4(c*a,a);}`;
 const FS_FIRE=`precision mediump float;varying vec2 v_uv;varying vec4 v_col;varying vec3 v_p;uniform sampler2D u_noise;uniform float u_time;
 // quad: base at the neutral plane inside the opening; hv = fraction of quad height that is inside the opening (base..head); ow = opening half-width in quad units
 void main(){vec2 uv=v_uv;float h=clamp(uv.y,0.,1.);
@@ -117,27 +124,35 @@ function compile(gl,vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTE
 function create(canvas){
   const gl=canvas.getContext('webgl',{alpha:false,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:true});
   if(!gl)return null;
-  const P={photo:compile(gl,VS_PHOTO,FS_PHOTO),smoke:compile(gl,VS_P,FS_SMOKE),fire:compile(gl,VS_P,FS_FIRE)};
+  const P={photo:compile(gl,VS_PHOTO,FS_PHOTO),smoke:compile(gl,VS_P,FS_SMOKE),comp:compile(gl,VS_PHOTO,FS_COMP),fire:compile(gl,VS_P,FS_FIRE)};
   const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,0,1,1,0,1,1]),gl.STATIC_DRAW);
   const NN=256,noise=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,noise);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NN,NN,0,gl.RGBA,gl.UNSIGNED_BYTE,makeNoise(NN));
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
   const img=gl.createTexture();let W=1,H=1;
-  const MAXP=1400,FL=13,vb=new Float32Array(MAXP*6*FL),pbuf=gl.createBuffer();
+  const MAXP=2600,FL=13,vb=new Float32Array(MAXP*6*FL),pbuf=gl.createBuffer();
+  const acc={tex:gl.createTexture(),fb:gl.createFramebuffer(),w:0,h:0};
+  function accSize(w,h){w=Math.max(2,Math.min(1024,Math.round(w)));h=Math.max(2,Math.min(1024,Math.round(h)));if(acc.w===w&&acc.h===h)return;acc.w=w;acc.h=h;
+    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,acc.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,acc.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,acc.tex,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
   const R={gl,canvas,smoke:[],time:0,acc:{},em:{},vis:null};
   R.setImage=(src,w,h)=>{W=w;H=h;gl.bindTexture(gl.TEXTURE_2D,img);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);R.smoke=[];R.acc={};R.em={};};
   R.clear=()=>{R.smoke=[];R.acc={};R.em={};};
   /* ---- particle simulation (scene pixel units) ---- */
-  function emit(src,U,wind){if(R.smoke.length>=MAXP)return;const vel=src.vel,den=src.den;const w=src.w;
-    const x=src.x+rand(-.45,.45)*w,y=src.y+rand(0,1)*(src.hgt||0);
-    const VT=src.kind==='vent';// Oct 19: attic soffit/ridge vent wisp: narrow source, small puffs that widen only a little as they rise
-    const GP=!!src.gap;// Oct 22: gap seepage from intact glass: slower rise, no burst, shorter life (thins out within about a storey) [FSRI-HV08 9.3]
-    const rise=[16,28,42,55][vel]*U*(src.kind==='roof'?1.4:GP?.9:src.kind==='leak'||VT?1.5:1);const burst=GP?0:VT?[0,10,20,30][vel]*U:[0,25,80,120][vel]*U;
-    const life=(GP?rand(2.2,3.6):VT?rand(4.2,6.2):src.kind==='eave'||src.kind==='leak'?rand(3,5.5):rand(4.5,8))*(vel===0?1.25:1);
-    const s0=VT?rand(14,20)*U:Math.max((src.kind==='leak'?9:14)*U,w*(src.kind==='eave'||src.kind==='leak'?.35:.75))*rand(.8,1.2),s1=VT?s0*rand(2,2.5)+(44+src.vol*16)*U:s0*rand(2.2,3)+(70+src.vol*45)*U*(src.kind==='leak'?.5:1);
-    const shade=rand(.88,1.08);const rgb=src.rgb.map(c=>Math.min(255,c*shade)/255);
-    R.smoke.push({x,y,vx:rand(-6,6)*U*(VT?.4:1)+(src.side||0)*burst*.25,vy:-rise-burst*rand(.5,1),rise,age:0,life,s0,s1,a:[.28,.5,.72,.92][den]*(src.alpha||1),turb:[4,10,18,40][vel]*U,ph:rand(0,99),rot:rand(0,6.28),vr:rand(-.25,.25)*(vel===3?2.5:1),
-      rgb,seed:rand(0,1),glow:src.glow||0,wind:wind*U,ev:rand(0,10),evr:[.18,.3,.45,.8][vel],cool:src.cool==null?.35:src.cool});}
+  /* N(src): how many small puffs replace one of the model's puffs. Each is thinner, so the total smoke stays the same. */
+  function emit(src,U,wind){const vel=src.vel,den=src.den,w=src.w,VT=src.kind==='vent',EV=VT||src.kind==='eave';
+    const GP=!!src.gap;// Oct 22: gap seepage from intact glass: slow, thins out within about a storey [FSRI-HV08 9.3]
+    const open=!GP&&!EV&&src.kind!=='leak';const N=open?4:EV?5:4;
+    const rise=[24,48,82,120][vel]*U*(GP?.55:EV?.6:src.kind==='rear'?.8:1),burst=open?[0,15,45,80][vel]*U:0;
+    for(let i=0;i<N;i++){if(R.smoke.length>=MAXP)return;
+      const x=src.x+rand(-.48,.48)*(EV?w+64*U:w),y=src.y+rand(0,1)*(src.hgt||0)-rise*rand(0,EV?1.1:.12);
+      const life=GP?rand(2,3.4):EV?rand(3.2,5.6):src.kind==='leak'?rand(3,5):rand(4.2,7.6);
+      const s0=(open?Math.min(Math.max(32*U,w*.7),92*U):EV?34*U:26*U)*rand(.6,1.35);
+      const s1=s0*(open?1.6:1.5)+(open?88+src.vol*42:EV?100+src.vol*16:58)*U*rand(.55,1.4);
+      const shade=rand(.8,1.15);const rgb=src.rgb.map(c=>Math.min(255,c*shade)/255);
+      R.smoke.push({x,y,vx:(src.side||0)*burst*.25+rand(-1,1)*burst*.2,dx:rand(-1,1)*[5,8,13,20][vel]*U,vy:-rise-burst*rand(.3,1),rise:rise*rand(.85,1.15),age:rand(0,.05),life,s0,s1,a:[.2,.36,.54,.74][den]*(src.alpha||1)*(open?1.2:EV?.6:3.4),
+        turb:[7,13,24,42][vel]*U,ph:rand(0,6.28),rgb,seed:rand(0,1),glow:src.glow||0,wind:wind*U,ev:rand(0,6.28),evr:rand(-1,1)*[.15,.25,.4,.7][vel],cool:src.cool==null?.35:src.cool});}}
   R.update=(dt,vis)=>{R.time+=dt;R.vis=vis;if(!vis)return;const U=H/800,wind=vis.wind||0;
     vis.emitters.forEach((s,i)=>{if(s.rate<=0)return;const k='e'+(s.key||i);
       /* De-synced, irregular spawning for EVERY emitter (Oct 9 rework): each emitter gets its own random starting counter, its own
@@ -149,8 +164,11 @@ function create(canvas){
         const b=.5+.3*Math.sin(R.time*(s.pulse==='attic'?1.1:1.7)*st.f2+st.p1)+.2*Math.sin(R.time*.53*st.f2+st.p2*1.7);r*=.2+1.3*Math.max(0,b)*Math.max(0,b);}
       st.acc+=r*dt;while(st.acc>=st.thr){st.acc-=st.thr;st.thr=rand(.35,1.65);emit(s,U,wind);}});
     const sm=R.smoke;for(let i=sm.length-1;i>=0;i--){const p=sm[i];p.age+=dt;if(p.age>=p.life){sm[i]=sm[sm.length-1];sm.pop();continue;}const k=p.age/p.life;
-      p.vy+=(-p.rise*(1-k*.4)-p.vy)*Math.min(1,dt*1.3);p.vx+=(p.wind*(.3+k*1.2)-p.vx)*Math.min(1,dt*.8);
-      p.x+=(p.vx+Math.sin(p.y*.02/U+R.time*1.7+p.ph)*p.turb*(.4+k))*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;p.ev+=p.evr*dt;}};
+      p.vy+=(-p.rise*(1-k*.35)-p.vy)*Math.min(1,dt*1.5);p.vx+=(p.wind*(.3+k*1.5)+p.dx-p.vx)*Math.min(1,dt*.8);
+      // eddies shared by neighbouring puffs (they carry whole folds of smoke, not single puffs) and drift upward with the column
+      const X=p.x/U,Y=p.y/U,T=R.time,g=p.turb*(.35+k*.9);
+      const ex=.42*Math.sin(Y*.019+X*.013+T*1.2)+.6*Math.sin(Y*.047+X*.031+T*2.7)+.45*Math.sin(Y*.09-X*.07+T*4.3)+.35*Math.sin(p.ph+T*1.9),ey=.7*Math.sin(X*.027-Y*.012-T*1.1)+.4*Math.sin(X*.061+Y*.03+T*2.4);
+      p.x+=(p.vx+ex*g)*dt;p.y+=(p.vy+ey*g*.6)*dt;p.ev+=p.evr*dt;}};
   R.prewarm=(sec,vis)=>{for(let t=0;t<sec;t+=1/30)R.update(1/30,vis);};
   /* ---- draw ---- */
   R.draw=(view,dpr,opt={})=>{// view: {x,y,w,h} in CSS px inside the canvas
@@ -170,20 +188,26 @@ function create(canvas){
     gl.enable(gl.SCISSOR_TEST);gl.scissor(Math.round(view.x*dpr),Math.round(ch-(view.y+view.h)*dpr),Math.round(view.w*dpr),Math.round(view.h*dpr));
     // smoke particles (premultiplied alpha), sorted: older (higher) first so fresh dense smoke sits in front at the opening
     const EV=vis.env||{};const LT=vis.lights||[];const U=H/800;let n=0;const sm=R.smoke.slice().sort((a,b)=>b.age/b.life-a.age/a.life);
-    for(const p of sm){const k=p.age/p.life;const sz=(p.s0+(p.s1-p.s0)*Math.sqrt(k))*.5;const a=p.a*Math.min(1,k/.12)*(k>.3?Math.pow((1-k)/.7,1.5):1);if(a<.01)continue;
+    for(const p of sm){const k=p.age/p.life;const sz=(p.s0+(p.s1-p.s0)*Math.pow(k,.7))*.5;const a=p.a*Math.min(1,k/.05)*(k>.3?Math.pow((1-k)/.7,1.25):1);if(a<.008)continue;
       const fade=Math.min(1,k*p.cool*2.2);const g=[.47,.46,.45];const c=p.rgb.map((v,j)=>v+(g[j]-v)*fade*.45);
       let glow=p.glow*Math.max(0,1-k*3.5);if(EV.ug>0&&LT.length){let li=0;for(const l of LT){const dx=p.x-l.x,dy=p.y-l.y;const d2=(dx*dx+dy*dy)/(l.r*l.r*6);li+=l.i/(1+d2*3);}glow+=Math.min(1.7,li*EV.ug);}
-      const cs=Math.cos(p.rot)*sz,sn=Math.sin(p.rot)*sz;const corners=[[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]];
-      for(const[u,v]of corners){const o=n*FL;vb[o]=p.x+u*cs-v*sn;vb[o+1]=p.y+u*sn+v*cs;vb[o+2]=u;vb[o+3]=v;vb[o+4]=c[0];vb[o+5]=c[1];vb[o+6]=c[2];vb[o+7]=a;vb[o+8]=p.seed;vb[o+9]=p.ev;vb[o+10]=glow;n++;}}
-    const drawBatch=(prog,count)=>{gl.useProgram(prog.p);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,vb.subarray(0,count*FL),gl.DYNAMIC_DRAW);const S=FL*4;
+      const sy=sz*(1+Math.min(.35,Math.abs(p.vy)/(U*420))*(1-k));const corners=[[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]];
+      for(const[u,v]of corners){const o=n*FL;vb[o]=p.x+u*sz;vb[o+1]=p.y+v*sy;vb[o+2]=u;vb[o+3]=v;vb[o+4]=c[0];vb[o+5]=c[1];vb[o+6]=c[2];vb[o+7]=a;vb[o+8]=p.seed;vb[o+9]=p.ev;vb[o+10]=glow;n++;}}
+    const drawBatch=(prog,count,vv)=>{gl.useProgram(prog.p);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,vb.subarray(0,count*FL),gl.DYNAMIC_DRAW);const S=FL*4;
       gl.enableVertexAttribArray(prog.a.a_pos);gl.vertexAttribPointer(prog.a.a_pos,2,gl.FLOAT,false,S,0);gl.enableVertexAttribArray(prog.a.a_uv);gl.vertexAttribPointer(prog.a.a_uv,2,gl.FLOAT,false,S,8);
       gl.enableVertexAttribArray(prog.a.a_col);gl.vertexAttribPointer(prog.a.a_col,4,gl.FLOAT,false,S,16);gl.enableVertexAttribArray(prog.a.a_p);gl.vertexAttribPointer(prog.a.a_p,3,gl.FLOAT,false,S,32);
-      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,noise);gl.uniform1i(prog.u.u_noise,1);if(prog.u.u_samb){const E=vis.env||{};gl.uniform3fv(prog.u.u_samb,E.samb||[1,1,1]);gl.uniform1f(prog.u.u_sfog,E.sfog||0);gl.uniform3fv(prog.u.u_fogc,E.fogc||[.7,.72,.75]);}gl.uniform4fv(prog.u.u_view,vw);gl.uniform2f(prog.u.u_size,W,H);gl.uniform1f(prog.u.u_time,t);gl.drawArrays(gl.TRIANGLES,0,count);};
+      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,noise);gl.uniform1i(prog.u.u_noise,1);if(prog.u.u_samb){const E=vis.env||{};gl.uniform3fv(prog.u.u_samb,E.samb||[1,1,1]);gl.uniform1f(prog.u.u_sfog,E.sfog||0);gl.uniform3fv(prog.u.u_fogc,E.fogc||[.7,.72,.75]);}gl.uniform4fv(prog.u.u_view,vv||vw);gl.uniform2f(prog.u.u_size,W,H);gl.uniform1f(prog.u.u_time,t);gl.drawArrays(gl.TRIANGLES,0,count);};
     // fire quads (additive). Built first so smoke can be split into behind/in-front sets.
     const fires=vis.flames||[];
     gl.enable(gl.BLEND);
-    // draw smoke that is behind the flames (older), then flames, then the young smoke in front of the opening
-    if(n){gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);drawBatch(P.smoke,n);}
+    // gather the puffs into the half-size smoke layer, then draw that layer once, behind the flames
+    const comp=()=>{const c=P.comp;gl.useProgram(c.p);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(c.a.a);gl.vertexAttribPointer(c.a.a,2,gl.FLOAT,false,0,0);
+      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,noise);gl.uniform1i(c.u.u_noise,1);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,acc.tex);gl.uniform1i(c.u.u_acc,2);
+      gl.uniform4fv(c.u.u_view,vw);gl.uniform2f(c.u.u_size,W,H);gl.uniform2f(c.u.u_o1,.3,(t*.075)%1);gl.uniform2f(c.u.u_o2,.7,(t*.24)%1);
+      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,6);};
+    if(n){accSize(view.w*dpr*.5,view.h*dpr*.5);gl.bindFramebuffer(gl.FRAMEBUFFER,acc.fb);gl.viewport(0,0,acc.w,acc.h);gl.disable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);drawBatch(P.smoke,n,[0,0,1,1]);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cw,ch);gl.enable(gl.SCISSOR_TEST);comp();}
     if(fires.length){let m=0;for(const f of fires){const w=f.w*.5,h=f.h;const c=[[-1,0],[1,0],[-1,1],[-1,1],[1,0],[1,1]];
         for(const[u,v]of c){const o=m*FL;vb[o]=f.x+u*w*1.6*(1+v*.2*(f.hv?0:1))+ (f.lean||0)*v*h*.3;vb[o+1]=f.y-v*h;vb[o+2]=u*1.0;vb[o+3]=v;vb[o+4]=f.i;vb[o+5]=f.seed;vb[o+6]=f.lean||0;vb[o+7]=f.asp||1;vb[o+8]=f.hv||0;vb[o+9]=f.ow||.5;vb[o+10]=0;m++;}}
       gl.blendFunc(gl.ONE,gl.ONE);drawBatch(P.fire,m);}

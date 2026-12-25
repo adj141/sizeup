@@ -11,7 +11,7 @@ const mm=t=>t==null?'--':`${Math.floor(t/60)}:${String(Math.round(t%60)).padStar
 const base={sceneId:'house',origin:'kit',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:[],tNow:0,companies:M.PRESETS.generic.companies()};
 const mk=(MM,b,o)=>MM.create(b,JSON.parse(JSON.stringify({...base,...o,sceneId:b.id})));
 function drill(MM,b,o,T,acts=[],hook){const S=mk(MM,b,o);for(let t=0;t<=T;t++){for(const a of acts)if(a.t===t)MM.act(S,a);if(hook)hook(S,t);MM.step(S);}return S;}
-const on=v=>{M.UGLASS.on=v;M.VFO.on=v;M.SEEP.on=v;if(M.GARAGE)M.GARAGE.on=v;};
+const on=v=>{M.UGLASS.on=v;M.VFO.on=v;M.SEEP.on=v;if(M.GARAGE)M.GARAGE.on=v;if(M.HGLASS)M.HGLASS.on=false;};
 (async()=>{
 sec('switches off: identical to the live build f65045a (events, zones, readings)');
 {on(false);let n=0,d=0;for(const b of [BLD.house,BLD.mixed])for(const z of b.zones)for(const fuel of ['modern','legacy']){const acts=[{t:330,kind:'open',opening:b.openings.find(o=>o.front).id}];
@@ -67,7 +67,7 @@ for(const [lab,acts] of [['front door opened at 5:30',[{t:330,kind:'open',openin
 sec('browser: answer key, debrief, What’s New');
 {const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const p=await br.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
- await p.goto('file:///workspace/sizeup/index.html#noautoplay');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);
+ await p.goto('file:///workspace/sizeup/index.html#noautoplay');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.evaluate(()=>{const M=window.__sizeup&&window.__sizeup.M;if(M&&M.HGLASS)M.HGLASS.on=false;});
  const r=await p.evaluate(async()=>{const z=window.__sizeup,M=z.M;const L=async a=>{await z.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'kit',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:a,tNow:0,mode:'solo',companies:M.PRESETS.generic.companies()});z.A.playing=false;};
    await L([]);z.advance(69);z.setSide('C');const k=z.truthCalls(),txt=z.smokeText();
    await L([]);z.advance(900);const closed={fo:z.A.S.events.filter(e=>e.kind==='flashover').length,fail:z.A.S.events.filter(e=>e.kind==='fail').length};

@@ -230,6 +230,14 @@ fails when glass heat > threshold, threshold = 14 to 31.5 (set randomly per wind
 
 *Before Oct 22* (switch `UGLASS.on=false`, kept for the older regression suites): above-grade glass collected `(T − 0.30) + 1.5 × (T − 0.60)` per second. With modern contents and the default 3½-minute arrival, the fire-room glass failed about 5:25-6:50 after ignition, and windows in unburned smoky rooms failed too.
 
+**Dec 25, 2026 (`HGLASS`), replaces the 0.90 start for the burning room.** With "Fails from heat", a closed house fire peaked at T 0.4-0.65 and never failed any glass, so the setting did nothing and every closed fire starved. Now, in a house room that is burning and not wet (not the basement or garage):
+
+```
+glass heat += (T x sqrt(room size) - 0.55) x 30   each second
+```
+
+T is an average over the room, so the square root of the room size scales it back up to the gas near the fire. 0.55 is about 340 C on this index. Reported fallout: 3 mm float glass about 360 C, 4-6 mm about 450 C, double glazing higher (values quoted in MATEC Web of Conferences 9, 03009, 2013). The 0.55 and 30 are **teaching values**. "Holds" is unchanged: the closed fire starves, which matches FSRI's closed two-story test (fire patterns project, colonial Experiment 1), where the fire went out for lack of oxygen. Slow legacy-contents fires still starve with everything closed. `HGLASS.on=false` restores the Oct 22 rule.
+
 ### 4g-2. Vent-induced flashover (VFO, Oct 22, 2026)
 
 A **ventilation-limited** room fire with **modern contents**, above grade (not the attic or basement), that gets **new air** (the air reaching the room rises by 0.2 or more: a vented window, an opened door, or a flow path to an opening) starts a flashover clock:

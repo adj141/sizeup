@@ -1,6 +1,10 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.12.25',date:'Dec 25, 2026',title:'More natural smoke, and house fires that take hold',items:[
+  'Smoke is redrawn. It rises as one rolling column with torn edges, instead of round puffs.',
+  'With Window Glass on Fails from heat, windows near a growing modern-contents fire can now break on their own, so the fire gets air and grows. Before, a closed house fire always starved.',
+  'Set Window Glass to Holds for a closed-up house where the fire starves, as it did in FSRI testing.']},
  {v:'2026.12.24',date:'Dec 24, 2026',title:'Split-level houses and garage fires',items:[
   'A closed garage fire no longer smothers itself. Garage windows break and the overhead door burns through, so the fire gets out.',
   'On your own photo, tap Split level in Check openings to set an eave line and levels for each side. Each side gets its own rooms, garage, roof and walled-off attic, so a ranch wing is no longer treated as two stories. After 15 minutes of heavy burning, a lower attic fire breaks into the upstairs room beside it.',

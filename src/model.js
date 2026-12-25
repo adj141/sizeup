@@ -59,6 +59,13 @@ const BGLASS={on:true,fallT:.9,k:10,well:.6};
      heat counts from doorT[0], fully at doorT[1]. TV: no closed-garage test with a door burn-through time was found.
    - doorK: a burned-through door is a ragged opening, smaller than a raised door (1.5). TV. */
 const GARAGE={on:true,leak:10,glassT:.5,doorT:[.15,.4],doorK:.9};
+/* Dec 25 (Aaron: a first-floor fire in the sample house "just self extinguished"): with 'Glass can fail on its own' a closed house fire never got
+   hot enough (T >= .9) to fail any glass, so that setting did nothing. Now, in a room that is burning, the glass near the fire falls out at the
+   ordinary single-pane level: 3 mm float glass about 360 C, 4-6 mm about 450 C (values quoted in MATEC Web Conf. 9, 03009, 2013). On this index
+   (1.0 = 600 C) 360 C is about .59; .55 is a TEACHING VALUE. The layer index is an average over the room, so it is scaled back up by the square
+   root of the room size to stand for the gas near the fire. 'Glass holds' keeps the old rule: the closed fire starves, as FSRI's closed two-story
+   test did. Basement and garage keep their own rules. on=false restores the Oct 22 rule. */
+const HGLASS={on:true,T:.55,k:30};
 const isGar=(B,id)=>{const z=B.zones.find(z=>z.id===id);return!!z&&(!!z.garage||z.id==='gar');};
 const UGLASS={on:true,holdT:1.1};
 const VFO={on:true,
@@ -748,7 +755,8 @@ function step(S){const dt=1;
     // falls out (opens a vent) only at roughly 20-35 kW/m2 incident flux, i.e. a near-flashover hot layer [GLASS]; in the FSRI/ISFSI basement
     // experiments the fires stayed ventilation-limited with the windows as set [FSRI-BSMT]. A small window-well window heats more slowly (TV).
     // Oct 22 (UGLASS): the same near-flashover rule for every window above grade; 'hold' fails only at the legacy end of the HV08 range [FSRI-HV08 5.7.2]
-    if(BGLASS.on&&(below||UGLASS.on)&&!(hold&&!UGLASS.on)){const g=Math.max(0,z.T-(hold?UGLASS.holdT:GARAGE.on&&isGar(S.B,o.zone)?GARAGE.glassT:BGLASS.fallT))*BGLASS.k*(bo&&bo.well?BGLASS.well:1);
+    if(BGLASS.on&&(below||UGLASS.on)&&!(hold&&!UGLASS.on)){const gar=GARAGE.on&&isGar(S.B,o.zone);let g=Math.max(0,z.T-(hold?UGLASS.holdT:gar?GARAGE.glassT:BGLASS.fallT))*BGLASS.k*(bo&&bo.well?BGLASS.well:1);
+      if(HGLASS.on&&!hold&&!below&&!gar&&z.ign&&!z.out&&z.wet<.3)g=Math.max(g,(z.T*Math.sqrt(z.vf)-HGLASS.T)*HGLASS.k);
       if(g>0){o.fail+=g*dt;if(o.fail>o.failAt*.35){o.state='failed';o.selfFailed=true;ev(S,'fail',`${oname(S,oid)} has failed from heat and is now venting the fire.`,{zone:o.zone,src:below?'GLASS':'FSRI-HV08'});}}continue;}
     const g=hold?Math.max(0,z.T-.6)*(z.T>.72?1:0):Math.max(0,z.T-.3)*1.0+Math.max(0,z.T-.6)*1.5;
     if(g>0){o.fail+=g*dt;if(o.fail>o.failAt*.35){o.state='failed';o.selfFailed=true;ev(S,'fail',`${oname(S,oid)} has failed from heat and is now venting the fire.`,{zone:o.zone});}}}
@@ -1096,6 +1104,6 @@ function cmdAfterAssign(S,a,before){const C=S.cmd;if(!C)return;const n=S.tasks.l
   const kind=a.task||a.kind;const fit={backup:['line'],supply:['supply'],relief:['line','search1','search2'],ems:['rehab']};
   for(const r of C.cans){if(r.acted!=null||!r.need)continue;if(r.need==='assign'?r.co===co:(fit[r.need]||[]).includes(kind)){r.acted=S.t;break;}}}
 
-return{GARAGE,topZ,atticFor,atticsOf,autoPick,EATTIC,GLOOK,SEEP,UGLASS,VFO,ROOFV,roofHoleSpots,roofVents,ATTIC,atticU,atticRules,atticSmokeWhere,BGLASS,GAPS,STRUCT,CHASE_K,belowGrade,CMD_SET,CMD_SUB,CMD_TERMS,TASK_OBJ,cmdCfg,cmdTruth,gradeIRR,cmdGated,seenSides,SIDES,feats,viewOf,findings,checkFollowup,FIND,FIND_RE,openStair,vlPush,DEF_SET,PRESETS,TASKDEF,CO_TYPES,CONT,newCompany,eqDefault,preDefault,coStatus,freeCrew,crewUsed,canDo,bcInCommand,hoseNeed,lineTimes,coTasks,diaTxt,coById,occByTime,OCC_P,bldgPressure,create,step,run,act,lineSpec,lineReach,stageOf,smokeOf,openingVis,eavesVis,summary,flowPath,FUEL,TASK,VOLN,VELN,DENN,SMOKE_RGB,airMap,front,zname,oname};
+return{HGLASS,GARAGE,topZ,atticFor,atticsOf,autoPick,EATTIC,GLOOK,SEEP,UGLASS,VFO,ROOFV,roofHoleSpots,roofVents,ATTIC,atticU,atticRules,atticSmokeWhere,BGLASS,GAPS,STRUCT,CHASE_K,belowGrade,CMD_SET,CMD_SUB,CMD_TERMS,TASK_OBJ,cmdCfg,cmdTruth,gradeIRR,cmdGated,seenSides,SIDES,feats,viewOf,findings,checkFollowup,FIND,FIND_RE,openStair,vlPush,DEF_SET,PRESETS,TASKDEF,CO_TYPES,CONT,newCompany,eqDefault,preDefault,coStatus,freeCrew,crewUsed,canDo,bcInCommand,hoseNeed,lineTimes,coTasks,diaTxt,coById,occByTime,OCC_P,bldgPressure,create,step,run,act,lineSpec,lineReach,stageOf,smokeOf,openingVis,eavesVis,summary,flowPath,FUEL,TASK,VOLN,VELN,DENN,SMOKE_RGB,airMap,front,zname,oname};
 })();
 if(typeof module!=='undefined')module.exports=SizeupModel;
