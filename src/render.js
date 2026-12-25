@@ -103,18 +103,18 @@ void main(){vec2 uv=v_uv;float h=clamp(uv.y,0.,1.);
  float n2=texture2D(u_noise,vec2(qw.x*1.1+seed*.7,qw.y*1.25-t*1.9)).a;
  float n=n1*.68+n2*.32;
  // width: held by the jambs inside the opening, rolls out wider over the head, then tapers as it licks up the wall
- float roll=smoothstep(0.,.18,above);
+ float room=smoothstep(.12,.5,1.-hv);float roll=smoothstep(0.,.18,above)*room; // under a porch roof there is no room to roll out
  float width=h<hv?ow*.97:mix(ow*.97,ow*1.7,roll)*(1.-.78*pow(above,1.25));
  float xo=x+(n-.5)*(.18+1.2*above)*(h<hv?.4:1.)+(n2-.5)*.15*above;
  float side=1.-smoothstep(width*.45,width,abs(xo));
- float jamb=1.-smoothstep(ow*.9,ow,abs(x));side*=mix(jamb,1.,smoothstep(hv*.9,hv+.06,h));
+ float jamb=1.-smoothstep(ow*.9,ow,abs(x));side*=mix(jamb,1.,smoothstep(hv*.9,hv+.06,h)*room);
  float vert=1.-smoothstep(.2,1.,above+(.5-n)*.7+(.5-n2)*.25);
  float f=side*vert;
  f*=smoothstep(.12,.55,n*.85+.12*n2+.48*(1.-above));
  // inside the opening: little flame near the neutral plane, building to the head (fire rolls out of the top of the opening)
  f*=h<hv?pow(smoothstep(0.,hv,h),2.2)*mix(smoothstep(.25,.7,n+h/hv*.4),1.,smoothstep(hv*.55,hv,h)):1.; // meets the flame above with no line
  // Dec 25: ragged top and foot, so a short flame (porch, eave) never ends in a ruler-straight edge
- f*=1.-smoothstep(.74,.98,h+(.5-n)*.3);if(hv<=0.)f*=smoothstep(0.,.16,h+(n-.55)*.22);
+ f*=1.-smoothstep(.74,.98,h+(.5-n)*mix(.7,.3,room));if(hv<=0.)f*=smoothstep(0.,.16,h+(n-.55)*.22);
  f=clamp(f*I,0.,1.3);
  float core=smoothstep(.55,1.05,f);
  vec3 col=mix(vec3(.55,.08,.01),vec3(1.,.42,.05),smoothstep(.05,.5,f));col=mix(col,vec3(1.,.78,.4),core*.7);
