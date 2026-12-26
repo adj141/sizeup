@@ -105,8 +105,8 @@ void main(){vec2 uv=v_uv;float h=clamp(uv.y,0.,1.);
  float n2=texture2D(u_noise,vec2(qw.x*1.1+seed*.7,qw.y*1.25-t*1.9)).a;
  float n=n1*.68+n2*.32;
  // width: held by the jambs inside the opening, rolls out wider over the head, then tapers as it licks up the wall
- float room=smoothstep(.12,.5,1.-hv);float roll=smoothstep(0.,.18,above)*room; // under a porch roof there is no room to roll out
- float width=h<hv?ow*.97:mix(ow*.97,ow*1.7,roll)*(1.-.78*pow(above,1.25));
+ float wide=hv>0.?smoothstep(1.15,1.9,asp):0.;float room=smoothstep(.12,.5,1.-hv);wide*=smoothstep(.75,1.,room);float roll=smoothstep(0.,.18,above)*room; // under a porch roof there is no room to roll out
+ float width=h<hv?ow*.97:mix(ow*.97,ow*mix(1.7,1.16,wide),roll)*(1.-.78*pow(above,1.25));
  float xo=x+(n-.5)*(.18+1.2*above)*(h<hv?.4:1.)+(n2-.5)*.15*above;
  float side=1.-smoothstep(width*.45,width,abs(xo));
  float jamb=1.-smoothstep(ow*.9,ow,abs(x));side*=mix(jamb,1.,smoothstep(hv*.9,hv+.06,h)*room);
@@ -117,11 +117,20 @@ void main(){vec2 uv=v_uv;float h=clamp(uv.y,0.,1.);
  float hj=h+(n2-.5)*hv*1.1*room+(n1-.5)*hv*mix(1.3,.7,room);f*=h<hv?pow(smoothstep(0.,hv,mix(hj,h,smoothstep(hv*.6,hv,h))),1.8)*smoothstep(0.,hv*.2,h)*mix(smoothstep(.25,.7,n+h/hv*.4),1.,smoothstep(hv*.55,hv,h)):1.; // meets the flame above with no line
  // Dec 25: ragged top and foot, so a short flame (porch, eave) never ends in a ruler-straight edge
  f*=1.-smoothstep(.74,.98,h+(.5-n)*mix(.7,.3,room));if(hv<=0.)f*=smoothstep(0.,.16,h+(n-.55)*.22);
+ // Dec 26 (Aaron: "Fix garage"): a wide opening burned out to one flat yellow mass. Wide ones only: tongues of uneven height with darker gaps
+ // between them, and the flame covers what is behind it instead of adding to it, so orange stays orange over a bright photo.
+ float g3=.5;
+ if(wide>0.){float tg=texture2D(u_noise,vec2(q.x*.62+seed*2.1+(n1-.5)*.10,h*.10-t*.16)).g;tg=clamp((tg-.5)*3.+.5,0.,1.);
+  float n3=texture2D(u_noise,vec2(qw.x*2.1+seed*3.7,qw.y*1.5-t*2.5)).b;g3=clamp((n1*.42+n2*.33+n3*.25-.5)*3.+.5,0.,1.);
+  float top=mix(.34,1.05,tg)+(n2-.5)*.25;float cut=1.-smoothstep(top*.6,top,above);
+  f*=mix(1.,cut*(.20+.78*g3)*(.66+.42*tg),wide);}
  f=clamp(f*I,0.,1.3);
  float core=smoothstep(.55,1.05,f);
  vec3 col=mix(vec3(.55,.08,.01),vec3(1.,.42,.05),smoothstep(.05,.5,f));col=mix(col,vec3(1.,.78,.4),core*.7);
  float a=smoothstep(.02,.25,f);
- gl_FragColor=vec4(col*a*(.5+.6*f),0.);}`;
+ vec3 add=col*a*(.5+.6*f);
+ vec3 sol=mix(vec3(.50,.07,.01),vec3(.95,.30,.03),smoothstep(.06,.34,f));sol=mix(sol,vec3(1.,.55,.11),smoothstep(.32,.70,f));sol=mix(sol,vec3(1.,.80,.36),smoothstep(.70,1.05,f));
+ float sa=smoothstep(.03,.28,f);gl_FragColor=vec4(mix(add,sol*sa,wide),sa*.94*wide);}`;
 function compile(gl,vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={},a={};
   const nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<nu;i++){const inf=gl.getActiveUniform(p,i);const n=inf.name.replace(/\[0\]$/,'');u[n]=gl.getUniformLocation(p,inf.name);}
@@ -219,7 +228,7 @@ function create(canvas){
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cw,ch);gl.enable(gl.SCISSOR_TEST);comp();}
     if(fires.length){let m=0;for(const f of fires){const w=f.w*.5,h=f.h;const c=[[-1,0],[1,0],[-1,1],[-1,1],[1,0],[1,1]];
         for(const[u,v]of c){const o=m*FL;vb[o]=f.x+u*w*1.6*(1+v*.2*(f.hv?0:1))+ (f.lean||0)*v*h*.3;vb[o+1]=f.y-v*h;vb[o+2]=u*1.0;vb[o+3]=v;vb[o+4]=f.i;vb[o+5]=f.seed;vb[o+6]=f.lean||0;vb[o+7]=f.asp||1;vb[o+8]=f.hv||0;vb[o+9]=f.ow||.5;vb[o+10]=0;m++;}}
-      gl.blendFunc(gl.ONE,gl.ONE);drawBatch(P.fire,m);}
+      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);drawBatch(P.fire,m);}
     gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);};
   R.count=()=>R.smoke.length;
   return R;}
