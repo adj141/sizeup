@@ -1,6 +1,9 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.12.29',date:'Dec 29, 2026',title:'Easier to read and tap',items:[
+  'Buttons, tabs and menus now have larger tap areas, and the side and bottom tab labels are easier to read.',
+  'Gray text and colored buttons have stronger contrast on every screen, and the training prototype label is the same clear gray throughout.']},
  {v:'2026.12.25',date:'Dec 25, 2026',title:'More natural smoke, and house fires that take hold',items:[
   'Smoke is redrawn. It rises as one rolling column that widens as it climbs. Flames no longer end in straight lines at eaves and porch windows, and the glowing line across the middle of burning windows and garage doors is gone. Garage fires show separate tongues of flame instead of a solid yellow mass.',
   'With Window Glass on Fails from heat, windows near a growing modern-contents fire can now break on their own, so the fire gets air and grows. Before, a closed house fire always starved.',

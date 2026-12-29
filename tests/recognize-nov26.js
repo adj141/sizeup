@@ -172,9 +172,9 @@ function startServer(dir,port){return new Promise((res,rej)=>{
     ok(pix.nVis>=1&&pix.nVis<=pix.confirmed+1,'renderer windows stay within confirmed openings');
     ok(pix.tree.lum>25,'tree/siding sample is not a hard black box (lum='+pix.tree.lum.toFixed(1)+')');
     ok(pix.lawn.lum>40,'lawn/driveway sample is not a hard black box (lum='+pix.lawn.lum.toFixed(1)+')');
-    // shader uses the soft feather
-    const soft=await p.evaluate(()=>/smoothstep\(1\.,\.74/.test(document.documentElement.innerHTML)||/smoothstep\(1\.,\.74/.test([...document.scripts].map(s=>s.textContent).join('\n')));
-    ok(soft,'photo shader uses the soft-feather edge (1., .74)');
+    // shader uses the current soft feather, scaled to the opening's shape
+    const soft=await p.evaluate(()=>{const edge='float edge=smoothstep(1.,1.-.26*min(1.,R.w/R.z),abs(q.x))*smoothstep(1.,1.-.26*min(1.,R.z/R.w),abs(q.y));';return [...document.scripts].some(s=>s.textContent.includes(edge));});
+    ok(soft,'photo shader uses the current soft-feather edge on both axes');
     await p.close();
   }
 

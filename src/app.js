@@ -151,7 +151,7 @@ new ResizeObserver(()=>layout()).observe(stage);
    than the canvas; toScene(), drawOverlay() and R.draw() all work from rect, so taps and fire/smoke stay on the photo. */
 function fit4(w,B,W,H,wide){const land=!wide&&innerWidth>innerHeight;let maxH;
   if(wide)maxH=innerHeight*(A.mode==='crew'?.78:.6);
-  else if(land){const oh=s=>{const e=$(s);return e?e.offsetHeight:0};maxH=Math.max(160,innerHeight-(oh('.topbar')||44)-(oh('#tabbar')||60)-oh('#viewbar')-oh('#vfoot')-4);}
+  else if(land){const oh=s=>{const e=$(s);return e?e.offsetHeight:0};maxH=Math.max(160,innerHeight-(oh('.topbar')||44)-(oh('#tabbar')||60)-oh('#viewbar')-oh('#vfoot'));}
   else maxH=Math.max(200,innerHeight*.36);
   const fitW=w/W,bx=B&&B.has&&B.bldg;let s=fitW;
   if(bx&&!wide&&w<600){const m=(bx.x1-bx.x0)*.04+W*.01,e0=Math.max(0,bx.x0-m),e1=Math.min(W,bx.x1+m);s=Math.max(fitW,Math.min(w/(e1-e0),fitW*1.3));}
@@ -364,7 +364,7 @@ function renderBoard(){if(!A.B||A.screen!==4||!A.S)return;const F=A.facts,S=A.S,
   $('#facts').innerHTML=(hid?`<div class="frow"><span class="hiddenNote">Answers hidden. Call out what you see: smoke, stage and flow path.</span></div>`:'')+ed('occupancy','home','Occupancy')+ed('construction','brick','Construction')
    +au('flame','Showing',esc(fs.length?'Fire from '+fs.join(', '):'No visible fire from Side A'))+au('cloud','Smoke',esc(smokeText()))+au('wind','Wind',windText())
    +au('stage','Fire stage',esc(burningText()))+ed('stories','layers','Stories')+ed('exposures','bldgs','Exposures')+ed('life','users','Life hazard')
-   +au('flow','Flow path',`${esc('Exhaust: '+(fp.exhaust.join(', ')||'none open (leakage only)'))}<br>${esc('Intake: '+(fp.intake.join(', ')||'none'))} <button class="btn ghost sm" id="flowTog" style="min-height:34px;margin-left:6px">${A.showFlow?'Hide arrows':'Show arrows'}</button>`,true)
+   +au('flow','Flow path',`${esc('Exhaust: '+(fp.exhaust.join(', ')||'none open (leakage only)'))}<br>${esc('Intake: '+(fp.intake.join(', ')||'none'))} <button class="btn ghost sm" id="flowTog" style="min-height:44px;margin-left:6px">${A.showFlow?'Hide arrows':'Show arrows'}</button>`,true)
    +au('gauge','Hostile-event indicators',`${meter()} <span class="muted" style="font-size:13px">${esc(hostile().why.join('; '))}</span>`,true)
    +`<div class="frow">${svg('drop')}<span class="k">Water</span><span class="v">${waterText()} · ${W.lines.length} line${W.lines.length===1?'':'s'}${occ}${occ2}</span></div>`
    +`<div class="frow">${svg('wind')}<span class="k">Light &amp; weather</span><span class="v">${esc(envText())}</span></div>`;

@@ -186,18 +186,18 @@ body.szrec-sug #recZctl,body.szrec-find #recZctl,body.szrec-fire #recZctl,
 .rectools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.recsel{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}.recsel .recseg{width:100%}.recsel .rectools{justify-content:flex-end}
 .recbtn{min-height:44px;min-width:44px;border-radius:12px;padding:0 14px;font:inherit;font-weight:600;font-size:16px;
   display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#2c2c2e;color:#fff;border:0}
-.recbtn.recadd{background:#0a84ff;color:#fff;flex:1}
+.recbtn.recadd{background:#0062cc;color:#fff;flex:1}
 .recbtn.recadd.on{background:#0050c7;box-shadow:inset 0 0 0 2px #7ab8ff}
 .recbtn.recghost{background:transparent;color:#fff;padding:0;font-size:20px}
 .recbtn.recghost[disabled]{opacity:.35}
 .recbtn.recdel{background:#3a1a19;color:#ff7b73;padding:0 12px}
 .recseg{display:flex;flex:1;background:#2c2c2e;border-radius:10px;padding:2px;min-height:44px}
-.recseg button{flex:1;border:0;background:none;border-radius:8px;font:inherit;font-size:14px;font-weight:600;color:#ddd;min-height:40px}
+.recseg button{flex:1;border:0;background:none;border-radius:8px;font:inherit;font-size:14px;font-weight:600;color:#ddd;min-height:44px;min-width:44px}
 .recseg button.on{background:#ffcc00;color:#000}
 .recseg.door button.on{background:#64d2ff}
-.recseg.garage button.on{background:#bf5af2;color:#fff}
+.recseg.garage button.on{background:#bf5af2;color:#000}
 .recrow .cta,#recGo{flex:none;width:100%;margin:0}
-.recnote{font-size:11px;color:var(--sec);text-align:center;padding:2px 0 0;background:none;border:0;width:100%;min-height:24px}
+.recnote{font-size:11px;color:#8e8e93;text-align:center;padding:0;background:none;border:0;width:100%;min-height:44px}
 .reclines{position:absolute;inset:0;z-index:6;pointer-events:none}
 .recline{position:absolute;left:0;right:0;height:44px;margin-top:-22px;cursor:ns-resize;pointer-events:auto;touch-action:none}
 .recline i{position:absolute;left:0;right:0;top:21px;height:0;border-top:2px dashed #ffb300;box-shadow:0 0 0 .5px rgba(0,0,0,.4)}
