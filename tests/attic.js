@@ -67,7 +67,7 @@ for(const [at,via] of [[300,'br2'],[300,'hall2'],[12*60,'br2']]){const S=mk(M);M
 sec('other origins keep the earlier attic rules (equiv suite checks them against the baselines)');
 {const S2=M.create(b,{origin:'br3',fuel:'modern',preburn:300,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:5,companies:M.PRESETS.generic.companies()});
  const S0=M0.create(b,JSON.parse(JSON.stringify(S2.scn)));M.run(S2,25*60);M0.run(S0,25*60);
- ok(!M.atticRules(S2)&&JSON.stringify(S2.events)===JSON.stringify(S0.events),'primary-bedroom fire: same events as the live model for 25 min');}
+ ok(!M.atticRules(S2)&&JSON.stringify(S2.events.filter(e=>e.kind!=='change'))===JSON.stringify(S0.events),'primary-bedroom fire: same events as the live model for 25 min (Dec 31 late-fire "change" updates set aside)');}
 sec('attic smoke at a 5-min arrival leaves through the vents, heaviest near the origin (Oct 19 smoke fix; AJ: "thick cloud blanketing the entire roof line")');
 const VIS=(()=>{const src=fs.readFileSync(require.resolve('/workspace/sizeup/src/visual.js'),'utf8');return new Function(src+';return SizeupVisual;')();})();
 for(const u of [undefined,.15,.85]){const S=mk(M,{u});M.run(S,300);const e=M.eavesVis(S,'A');const u0=S.z.attic.u0;const vs=e.vents||[];

@@ -161,7 +161,7 @@ const TASK={kdHold:10,rekindleDry:600,rekindleDryExt:120,noFireShutdown:20,lowTa
 /* Editable TEACHING VALUES for task times and distances (not SOP, not FSRI). Each drill carries its own copy in scn.settings. */
 const DEF_SET={stretchBase:35,stretchPerFt:.08,perFloor:30,charge:15,reposition:30,layBase:45,layPerFt:.15,hookup:45,
   horizontal:15,vertical:300,aerialFactor:.8, // R4 TV: 5:00 off ground ladders, 4:00 from the aerial (FSRI did not time roof cuts)
-  ppv:60,searchBase:60,searchPerFloor:120,secondaryFactor:1.3,pullCeiling:30,ladder:45,rit:60,lights:90,rehab:60,forceGarage:60,atticWall:900,garageDoor:300,
+  ppv:60,searchBase:60,searchPerFloor:120,secondaryFactor:1.3,pullCeiling:30,ladder:45,rit:60,lights:90,rehab:60,forceGarage:60,atticWall:900,garageDoor:300,garageEntryDoor:1200, // garageEntryDoor TV: closed garage-to-house door burns through after 20:00 of a hot garage (Dec 31)
   setback:50,hydrantDist:400,roomRun:25,floorRun:20,sideRunBD:40,sideRunC:80,
   refStaff:4,shortStaff:.15,cold:1.2,heatPer10:.1,heatCap:.3,
   // multi-side / 360 (teaching values): first look at each other side, fence in the way of a stretch, exposure protection set-up, flame time before an unprotected exposure ignites
@@ -747,6 +747,17 @@ function step(S){const dt=1;
   if(GARAGE.on)for(const oid in S.o){const o=S.o[oid];if(o.type!=='garage'||o.state!=='closed')continue;const z=zs[o.zone];if(!z||z.wet>=.3)continue;
     o.exp=(o.exp||0)+clamp((z.T-GARAGE.doorT[0])/(GARAGE.doorT[1]-GARAGE.doorT[0]),0,1)*dt;if(o.exp<S.set.garageDoor)continue;
     o.state='failed';o.selfFailed=true;ev(S,'fail',`${oname(S,oid)} has burned through and the garage fire is venting out of it.`,{zone:o.zone,garage:true});}
+  /* Dec 31 (AJ approved): the closed door between the garage and the house (sample house gar-kit, uploaded-photo garages gar-h1) can burn
+     through after sustained heat from a garage fire, then stands open so heat, smoke and fire pass into the house under the existing rules.
+     Fire Engineering's attached-garage article shows a hollow-core garage-to-kitchen door burned through, but gives no timing, so the time is a
+     teaching value: S.set.garageEntryDoor, default 1200 s of hot-garage exposure, counted like the overhead door (from doorT[0], fully at doorT[1]).
+     [TV] Only this door; water on the garage, a knocked-down or burned-out garage fire stops the clock. An open door is already open. */
+  if(GARAGE.on)for(const cid in S.c){const c=S.c[cid];if(c.type!=='door'||c.state!=='closed'||c.burnedThrough)continue;
+    const za=S.B.zones.find(q=>q.id===c.a),zb=S.B.zones.find(q=>q.id===c.b);if(!za||!zb)continue;
+    const ga=isGar(S.B,c.a),gb=isGar(S.B,c.b);if(ga===gb)continue;const other=ga?zb:za;if(other.attic)continue;
+    const g=zs[ga?c.a:c.b];if(!g||!g.ign||g.out||g.wet>=.3)continue;
+    c.exp=(c.exp||0)+clamp((g.T-GARAGE.doorT[0])/(GARAGE.doorT[1]-GARAGE.doorT[0]),0,1)*dt;if(c.exp<(S.set.garageEntryDoor||1200))continue;
+    c.state='open';c.burnedThrough=true;ev(S,'fail',`${(S.B.conns.find(q=>q.id===cid)||{}).name||'Garage entry door'} has burned through: fire can spread from the garage into ${zname(S,other.id)}.`,{zone:g.id,conn:cid,garage:true});}
   // window failure from heat (timing is a simplification)
   for(const oid in S.o){const o=S.o[oid];if(o.type!=='window'||o.state!=='closed')continue;const z=zs[o.zone];
     // glass heats from the hot gas layer and fails after enough accumulated exposure; 'hold' keeps glass intact unless the room is very hot
@@ -781,6 +792,8 @@ function step(S){const dt=1;
   {const ign=Object.values(zs).filter(z=>z.ign);const allOut=ign.length>0&&ign.every(z=>z.out);
    if(allOut&&S.underControl==null&&S.t>=S.tArr){S.underControl=S.t;if(!cmdOn(S,'bench'))ev(S,'control','Fire under control: no room is still burning.');}
    else if(!allOut&&S.underControl!=null){S.underControl=null;if(!cmdOn(S,'bench'))ev(S,'control-lost',`Fire is no longer under control: ${ign.filter(z=>!z.out).map(z=>zname(S,z.id)).join(', ')} burning again.`);}}
+  // Dec 31: late-fire changes that used to pass without an event, and the FLASHOVER badge state (see lateFire)
+  lateFire(S);
   if(S.cmd)cmdStep(S);
   S.t+=dt;
   if(S.t%10===0)S.hist.push(snap(S));
@@ -833,6 +846,30 @@ function stageOf(S,id){const z=S.z[id];if(!z.ign)return z.s>.25?'Smoke only':'No
   return z.q<.12?'Incipient':'Growth';}
 const VOLN=['Light','Moderate','Heavy','Very heavy'],VELN=['Lazy','Moderate','Pressurized','Turbulent'],DENN=['Thin','Moderate','Thick','Very thick'];
 // smoke attributes for gases leaving a zone (Reading Smoke: volume, velocity, density, color — widely taught)
+/* Dec 31 (AJ approved). Picture/updates only; the fire itself is unchanged.
+   - Visible flame of a room = the largest flame value the renderer draws at that room's openings (openingVis flame). The renderer draws a
+     flame when that value is above 0.04 (visual.js), so 0.04 is "visible".
+   - FLASHOVER badge: a flashed room stops counting for the badge once its visible flames have died down (z.foDim). It counts again only if
+     the room is back at flashover conditions (T >= 1 and q >= 0.75, the flashover test above) with visible flames. z.flashed itself is untouched.
+   - Updates: when a burning room's visible flames die down, and when a room that was burning well has decayed to a small fire, an event is
+     logged so the update does not say "no major change". Plain description only. */
+const FLAME_VIS=.04;
+function roomFlame(S,ov,id){let f=0;for(const o of S.B.openings){if(o.zone!==id)continue;const v=ov[o.id];if(v&&v.state!=='closed'&&v.flame>f)f=v.flame;}
+  for(const oid in S.o){const o=S.o[oid];if(o.type!=='roof'||o.state==='closed')continue;const v=ov[oid];if(!v)continue;if((o.zone===id||o.over===id)&&v.flame>f)f=v.flame;}
+  return f;}
+function lateFire(S){const ov=openingVis(S);
+  for(const id in S.z){const z=S.z[id];if(!z.ign)continue;const f=roomFlame(S,ov,id);
+    if(z.out){z.foDim=false;continue;}
+    if(f>FLAME_VIS){z.flameSeen=true;if(z.foDim&&z.T>=1&&z.q>=.75)z.foDim=false;z.flameGoneSaid=false;}
+    else if(z.flameSeen){
+      if(z.flashed&&!z.foDim)z.foDim=true;
+      if(!z.flameGoneSaid&&S.t>=S.tArr){z.flameGoneSaid=true;ev(S,'change',`Flames are no longer showing from ${zname(S,id)}.`,{zone:id,late:true});}
+      else if(!z.flameGoneSaid)z.flameGoneSaid=true;}
+    // decay: a room that was burning well (peak q >= 0.6) has dropped below half its peak and is still burning
+    z.qPeak=Math.max(z.qPeak||0,z.q);
+    if(!z.decaySaid&&z.qPeak>=.6&&z.q<.5*z.qPeak&&z.q>=.05){z.decaySaid=true;if(S.t>=S.tArr)ev(S,'change',`${zname(S,id)}: the fire is dying down.`,{zone:id,late:true});}
+    if(z.decaySaid&&z.q>=.8*z.qPeak)z.decaySaid=false;}}
+function flashoverBadge(S){return Object.values(S.z).some(z=>z.flashed&&!z.out&&!z.foDim);}
 function smokeOf(S,zid,o){const z=S.z[zid];const M=FUEL[S.scn.fuel];const air=S._own?S._own[zid]:0;
   const P=z.T*(.6+.6*z.s)*(z.vl?1.25:1);
   let vel=P<.18?0:P<.45?1:P<.8?2:3;if(z.decay)vel=Math.min(vel,1);
@@ -1104,6 +1141,6 @@ function cmdAfterAssign(S,a,before){const C=S.cmd;if(!C)return;const n=S.tasks.l
   const kind=a.task||a.kind;const fit={backup:['line'],supply:['supply'],relief:['line','search1','search2'],ems:['rehab']};
   for(const r of C.cans){if(r.acted!=null||!r.need)continue;if(r.need==='assign'?r.co===co:(fit[r.need]||[]).includes(kind)){r.acted=S.t;break;}}}
 
-return{HGLASS,GARAGE,topZ,atticFor,atticsOf,autoPick,EATTIC,GLOOK,SEEP,UGLASS,VFO,ROOFV,roofHoleSpots,roofVents,ATTIC,atticU,atticRules,atticSmokeWhere,BGLASS,GAPS,STRUCT,CHASE_K,belowGrade,CMD_SET,CMD_SUB,CMD_TERMS,TASK_OBJ,cmdCfg,cmdTruth,gradeIRR,cmdGated,seenSides,SIDES,feats,viewOf,findings,checkFollowup,FIND,FIND_RE,openStair,vlPush,DEF_SET,PRESETS,TASKDEF,CO_TYPES,CONT,newCompany,eqDefault,preDefault,coStatus,freeCrew,crewUsed,canDo,bcInCommand,hoseNeed,lineTimes,coTasks,diaTxt,coById,occByTime,OCC_P,bldgPressure,create,step,run,act,lineSpec,lineReach,stageOf,smokeOf,openingVis,eavesVis,summary,flowPath,FUEL,TASK,VOLN,VELN,DENN,SMOKE_RGB,airMap,front,zname,oname};
+return{HGLASS,GARAGE,topZ,atticFor,atticsOf,autoPick,EATTIC,GLOOK,SEEP,UGLASS,VFO,ROOFV,roofHoleSpots,roofVents,ATTIC,atticU,atticRules,atticSmokeWhere,flashoverBadge,BGLASS,GAPS,STRUCT,CHASE_K,belowGrade,CMD_SET,CMD_SUB,CMD_TERMS,TASK_OBJ,cmdCfg,cmdTruth,gradeIRR,cmdGated,seenSides,SIDES,feats,viewOf,findings,checkFollowup,FIND,FIND_RE,openStair,vlPush,DEF_SET,PRESETS,TASKDEF,CO_TYPES,CONT,newCompany,eqDefault,preDefault,coStatus,freeCrew,crewUsed,canDo,bcInCommand,hoseNeed,lineTimes,coTasks,diaTxt,coById,occByTime,OCC_P,bldgPressure,create,step,run,act,lineSpec,lineReach,stageOf,smokeOf,openingVis,eavesVis,summary,flowPath,FUEL,TASK,VOLN,VELN,DENN,SMOKE_RGB,airMap,front,zname,oname};
 })();
 if(typeof module!=='undefined')module.exports=SizeupModel;

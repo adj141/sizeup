@@ -15,7 +15,7 @@ sec('other fires (until/unless the fire reaches the basement): gap-leak and eave
   const a=[],c=[];const S0=M0.create(b,scn(b,origin,{doors})),S1=M.create(b,scn(b,origin,{doors}));
   for(let t=0;t<=600;t++){if(S0.z.bsmt&&S0.z.bsmt.ign){console.log(`   (${bid}/${origin} ${JSON.stringify(doors)}: fire reached the basement at ${t}s; compared up to then)`);break;}if(t%30===0)for(const side of ['A','B','C','D']){const k=x=>x.emitters.filter(e=>e.kind!=='rear').map(sig).join('|');const x0=V0.build(S0,b,M0,side),x1=V.build(S1,b,M,side);a.push(k(x0)+JSON.stringify(x0.flames));c.push(k(x1)+JSON.stringify(x1.flames));}M0.step(S0);M.step(S1);}
   n++;if(a.join('#')!==c.join('#')){bad++;console.log('   differs:',bid,origin,JSON.stringify(doors));}
-  const SK=z=>JSON.stringify(z,(k,v)=>["sf","structural","t0","onStruct","ceilGone","floorWarn","floorGone","floorCollapse"].includes(k)?undefined:v);ok(SK(S0.z)===SK(S1.z),`model values identical: ${bid}/${origin}`);}}
+  const SK=z=>JSON.stringify(z,(k,v)=>["sf","structural","t0","onStruct","ceilGone","floorWarn","floorGone","floorCollapse","flameSeen","foDim","flameGoneSaid","qPeak","decaySaid"].includes(k)?undefined:v);ok(SK(S0.z)===SK(S1.z),`model values identical: ${bid}/${origin}`);}}
  ok(bad===0,`leak/open/eave/roof emitters and flames identical in ${n} non-basement cases (${bad} differ)`);}
 
 sec('basement fire: no early roof/attic smoke; first-floor gaps with the stair door open; Side C at grade');

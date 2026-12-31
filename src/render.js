@@ -60,6 +60,17 @@ void main(){vec2 p=v*u_size;vec3 base=texture2D(u_img,v).rgb;vec3 col=base*u_amb
      inside=mix(inside,orng*(.72+.3*u_amb),clamp(gv*.66,0.,.66));
      float sh=smoothstep(.3,0.,abs(q.x*.55-q.y*.85+.15))*(.07+.05*P.y)*(1.-mun);inside+=sh*(u_amb+u_flood*.3);
      vec3 frame=base*(u_amb+u_flood*.4)*(1.-P.y*.22)+light*.3*u_gk;inside=mix(inside,frame,mun);}
+   if(P.z>1.5){ // Dec 31: burned-through overhead garage door = open doorway. The door face is gone: a dark cavity with depth (darker
+     // toward the jambs and the head), the glow and flames of the room inside, and a few damaged panel pieces left along the bottom and one jamb.
+     float nb=texture2D(u_noise,vec2(q.x*ax*.35+P.w*2.3,q.y*.6)).r;
+     vec3 cav=mix(vec3(.012,.010,.009),room,clamp(g*1.3+.12,0.,1.));
+     float depth=smoothstep(1.02,.62,abs(q.x))*(.55+.45*smoothstep(-1.05,-.2,q.y));cav*=depth; // shadow at the jambs and under the head
+     float bot=smoothstep(.80+.16*(nb-.5),.86+.16*(nb-.5),yb); // broken panel pieces left at the bottom, torn top edge
+     float side=smoothstep(.90,.97,q.x)*smoothstep(.25,.45,yb)*smoothstep(.62+.2*(n2-.5),.5,yb); // a hanging piece on one jamb
+     float piece=max(bot,side);
+     vec3 panel=base*vec3(.30,.25,.21)*(u_amb+u_flood*.3)+vec3(.25,.09,.02)*g*.35; // charred remains of the door panels
+     inside=mix(cav,panel,piece*.92);
+     float rim=smoothstep(.965,1.,max(abs(q.x),abs(q.y)));inside=mix(inside,base*vec3(.22,.19,.17),rim*.8);} // scorched frame edge
    float edge=smoothstep(1.,1.-.26*min(1.,R.w/R.z),abs(q.x))*smoothstep(1.,1.-.26*min(1.,R.z/R.w),abs(q.y));col=mix(col,inside,edge);} // Nov 26: soft feather (was 1.,.9 hard box)
 
  // fog / precipitation haze: scatters the fire glow into a halo
@@ -198,7 +209,7 @@ function create(canvas){
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,img);gl.uniform1i(pr.u.u_img,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,noise);gl.uniform1i(pr.u.u_noise,1);
     gl.uniform4fv(pr.u.u_view,vw);gl.uniform2f(pr.u.u_size,W,H);gl.uniform1f(pr.u.u_time,t);
     const L=new Float32Array(32),Wd=new Float32Array(96),WP=new Float32Array(96);let nL=0,nW=0,dim=0;
-    if(vis){(vis.lights||[]).slice(0,8).forEach((l,i)=>{L.set([l.x,l.y,l.r,l.i],i*4);nL++;});(vis.windows||[]).slice(0,24).forEach((w,i)=>{Wd.set([w.x,w.y,w.w,w.h],i*4);WP.set([w.glow,w.stain,w.broken?1:0,w.seed],i*4);nW++;});dim=vis.dim||0;}
+    if(vis){(vis.lights||[]).slice(0,8).forEach((l,i)=>{L.set([l.x,l.y,l.r,l.i],i*4);nL++;});(vis.windows||[]).slice(0,24).forEach((w,i)=>{Wd.set([w.x,w.y,w.w,w.h],i*4);WP.set([w.glow,w.stain,w.broken===2?2:w.broken?1:0,w.seed],i*4);nW++;});dim=vis.dim||0;}
     gl.uniform4fv(pr.u.u_L,L);gl.uniform4fv(pr.u.u_W,Wd);gl.uniform4fv(pr.u.u_WP,WP);gl.uniform1i(pr.u.u_nL,nL);gl.uniform1i(pr.u.u_nW,nW);gl.uniform1f(pr.u.u_dim,dim);
     const E=(vis&&vis.env)||{};gl.uniform3fv(pr.u.u_amb,E.amb||[1,1,1]);gl.uniform1f(pr.u.u_gk,E.gk||1);gl.uniform1f(pr.u.u_fog,E.fog||0);gl.uniform3fv(pr.u.u_fogc,E.fogc||[.7,.72,.75]);gl.uniform1f(pr.u.u_flood,E.flood||0);gl.uniform1f(pr.u.u_glook,E.glook==null?1:E.glook);
     gl.drawArrays(gl.TRIANGLES,0,6);

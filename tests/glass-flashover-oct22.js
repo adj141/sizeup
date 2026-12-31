@@ -16,7 +16,7 @@ const on=v=>{M.UGLASS.on=v;M.VFO.on=v;M.SEEP.on=v;if(M.GARAGE)M.GARAGE.on=v;if(M
 sec('switches off: identical to the live build f65045a (events, zones, readings)');
 {on(false);let n=0,d=0;for(const b of [BLD.house,BLD.mixed])for(const z of b.zones)for(const fuel of ['modern','legacy']){const acts=[{t:330,kind:'open',opening:b.openings.find(o=>o.front).id}];
   const S=mk(M,b,{origin:z.id,fuel,seed:7}),S0=mk(M0,b,{origin:z.id,fuel,seed:7});for(let t=0;t<=1100;t++){for(const a of acts)if(a.t===t){M.act(S,a);M0.act(S0,a);}M.step(S);M0.step(S0);
-   if(t%100===0){n++;const f=(MM,SS)=>JSON.stringify({e:SS.events.map(e=>[e.t,e.kind,e.msg]),z:Object.values(SS.z).map(q=>[q.q,q.T,q.s,q.flashed]),o:Object.values(MM.openingVis(SS)).map(v=>[v.rate,v.vol,v.vel,v.den,v.col])});if(f(M,S)!==f(M0,S0))d++;}}}
+   if(t%100===0){n++;const f=(MM,SS)=>JSON.stringify({e:SS.events.filter(e=>e.kind!=='change').map(e=>[e.t,e.kind,e.msg]),z:Object.values(SS.z).map(q=>[q.q,q.T,q.s,q.flashed]),o:Object.values(MM.openingVis(SS)).map(v=>[v.rate,v.vol,v.vel,v.den,v.col])});if(f(M,S)!==f(M0,S0))d++;}}}
  on(true);ok(d===0,`UGLASS/VFO/SEEP off: ${n} frames identical to f65045a (${d} differ)`);}
 
 sec("AJ's drill, closed house (kit, modern, arrival 3:30, seeds 1-30, 15 min after arrival)");
