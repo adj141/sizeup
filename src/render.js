@@ -60,18 +60,31 @@ void main(){vec2 p=v*u_size;vec3 base=texture2D(u_img,v).rgb;vec3 col=base*u_amb
      inside=mix(inside,orng*(.72+.3*u_amb),clamp(gv*.66,0.,.66));
      float sh=smoothstep(.3,0.,abs(q.x*.55-q.y*.85+.15))*(.07+.05*P.y)*(1.-mun);inside+=sh*(u_amb+u_flood*.3);
      vec3 frame=base*(u_amb+u_flood*.4)*(1.-P.y*.22)+light*.3*u_gk;inside=mix(inside,frame,mun);}
-   if(P.z>1.5){ // Dec 31: burned-through overhead garage door = open doorway. The door face is gone: a dark cavity with depth (darker
-     // toward the jambs and the head), the glow and flames of the room inside, and a few damaged panel pieces left along the bottom and one jamb.
-     float nb=texture2D(u_noise,vec2(q.x*ax*.35+P.w*2.3,q.y*.6)).r;
+   float edge=smoothstep(1.,1.-.26*min(1.,R.w/R.z),abs(q.x))*smoothstep(1.,1.-.26*min(1.,R.z/R.w),abs(q.y)); // Nov 26: soft feather (was 1.,.9 hard box)
+   if(P.z>1.5){ // Dec 31: burned-through overhead garage door = open doorway, with a few small, uneven remains of the door.
+     float nr=texture2D(u_noise,vec2(q.x*ax*.9+P.w*2.3,.37)).r;
+     float nt=texture2D(u_noise,vec2(q.x*ax*2.7+P.w*3.1,.71)).g;
      vec3 cav=mix(vec3(.012,.010,.009),room,clamp(g*1.3+.12,0.,1.));
      float depth=smoothstep(1.02,.62,abs(q.x))*(.55+.45*smoothstep(-1.05,-.2,q.y));cav*=depth; // shadow at the jambs and under the head
-     float bot=smoothstep(.80+.16*(nb-.5),.86+.16*(nb-.5),yb); // broken panel pieces left at the bottom, torn top edge
-     float side=smoothstep(.90,.97,q.x)*smoothstep(.25,.45,yb)*smoothstep(.62+.2*(n2-.5),.5,yb); // a hanging piece on one jamb
+     // small broken scraps along the bottom, of different heights and separated by gaps
+     float cell=(q.x+1.)*3.5+P.w*.7;float id=floor(cell);float fx=fract(cell);
+     float pick=fract(id*.618+.27+P.w*1.7);
+     float reach=pick>.43?.035+.085*(pick-.43)/.57:0.;
+     float shape=clamp(1.-abs(fx-(.35+.3*nr))*1.8,0.,1.);
+     float topRem=1.-reach*(.55+.45*shape)*(.7+.5*nt);
+     float bot=0.;
+     if(reach>0.)bot=smoothstep(topRem-.006,topRem+.006,yb)*step(.18,fx)*step(fx,.80);
+     // a small torn scrap on one jamb
+     float side=step(.95,q.x)*step(.52,yb)*step(yb,.60+.05*nt);
      float piece=max(bot,side);
-     vec3 panel=base*vec3(.30,.25,.21)*(u_amb+u_flood*.3)+vec3(.25,.09,.02)*g*.35; // charred remains of the door panels
+     vec3 panel=vec3(.16,.105,.07)*(u_amb+u_flood*.3)+vec3(.30,.12,.03)*g*.45;
      inside=mix(cav,panel,piece*.92);
-     float rim=smoothstep(.965,1.,max(abs(q.x),abs(q.y)));inside=mix(inside,base*vec3(.22,.19,.17),rim*.8);} // scorched frame edge
-   float edge=smoothstep(1.,1.-.26*min(1.,R.w/R.z),abs(q.x))*smoothstep(1.,1.-.26*min(1.,R.z/R.w),abs(q.y));col=mix(col,inside,edge);} // Nov 26: soft feather (was 1.,.9 hard box)
+     // Dec 31.2: sharp charred edge instead of the wide feather, which let the original door show through
+     float dist=min((1.-abs(q.x))*R.z*.5,(1.-abs(q.y))*R.w*.5);
+     float charW=clamp(R.w*.025,1.2,3.5)*(.85+.3*nt);
+     inside=mix(inside,vec3(.025,.018,.014),(1.-smoothstep(charW,charW+1.,dist))*.85);
+     edge=smoothstep(0.,.8,dist);}
+      col=mix(col,inside,edge);}
 
  // fog / precipitation haze: scatters the fire glow into a halo
  float fg=u_fog*(.8+.2*(1.-v.y));col=mix(col,u_fogc+light*.35*u_gk,fg);

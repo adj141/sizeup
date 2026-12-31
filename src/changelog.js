@@ -1,6 +1,9 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2026.12.31.2',date:'Dec 31, 2026',title:'Garage doors: no glow on a closed door, clearer burned-through opening',items:[
+  'A closed garage door no longer has a fire glow on it. Smoke can still leak around its edges.',
+  'A garage door that has burned through now has a sharp, charred edge and only a few small, uneven pieces of the door left.']},
  {v:'2026.12.31',date:'Dec 31, 2026',title:'Garage fires: burned-through door, late updates and spread into the house',items:[
   'A garage door that has burned through now looks like an open doorway: a dark opening with a few broken panel pieces left, with the flames and glow inside it. A closed garage door looks the same as before.',
   'Late in a fire, the updates now say when flames stop showing from a room and when a fire is dying down, instead of "no major change" while things change. The FLASHOVER badge clears once the visible flames in the flashed room die down, and shows again only if that room is back at flashover conditions.',

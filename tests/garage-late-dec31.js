@@ -6,7 +6,7 @@
 //    a knocked-down garage fire, or the door opened by crews, does not burn it through
 // Model checks run in node; picture checks run in Chromium and WebKit at 390x844 with touch.
 const {chromium,webkit}=require('playwright-core');
-const path=require('path'),fs=require('fs');const ROOT=path.resolve(__dirname,'..');
+const path=require('path'),fs=require('fs'),http=require('http');const ROOT=path.resolve(__dirname,'..');
 global.window={};const M=require(ROOT+'/src/model.js'),BLD=require(ROOT+'/src/buildings.js');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m);}};
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
@@ -78,15 +78,66 @@ const shot=async(p,label)=>{await p.waitForTimeout(900);return p.screenshot();};
     return{mid:band(.45,.7),low:band(.86,.97),all:band(.1,.97)};},{b64,box});};
   const adv=async s=>{await p.evaluate(s=>{const z=window.__sizeup;z.advance(s);z.syncUI();},s);};
   const box=async()=>(await doorStats()).r;
-  await load();let b=await box();const closed0=await pixels(await shot(p),b);
-  await adv(270);b=await box();const closed270=await pixels(await shot(p),b);
+  await load();await adv(270);let b=await box();
   ok(b.state==='closed',`${en}: door still closed at T+4:30`);
-  ok(closed270.mid>120,`${en}: closed door face stays light at T+4:30 (mid ${closed270.mid.toFixed(0)})`);
-  ok(Math.abs(closed270.mid-closed0.mid)<45,`${en}: closed door unchanged from arrival (${closed0.mid.toFixed(0)} -> ${closed270.mid.toFixed(0)})`);
   await adv(330);b=await box();const t10=await pixels(await shot(p),b);
   ok(b.state==='failed',`${en}: door burned through by T+10`);
   ok(t10.mid<45,`${en}: burned-through door is a dark opening at T+10 (mid ${t10.mid.toFixed(0)})`);
-  ok(t10.low>t10.mid+8,`${en}: broken panel pieces remain along the bottom at T+10 (bottom ${t10.low.toFixed(0)} vs middle ${t10.mid.toFixed(0)})`);
+  // Dec 31.2: sharp charred edge. Just inside the left and right sides the burned-through door must already be dark.
+  {const bx=b, img=await p.screenshot();const edges=await p.evaluate(async({b64,box})=>{const im=new Image();im.src='data:image/png;base64,'+b64;await im.decode();
+    const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);
+    return [[.025,.065],[.935,.975]].map(([a,z])=>{const x0=Math.round((box.x0+(box.x1-box.x0)*a)*2),x1=Math.round((box.x0+(box.x1-box.x0)*z)*2);
+      const y0=Math.round((box.y0+(box.y1-box.y0)*.25)*2),y1=Math.round((box.y0+(box.y1-box.y0)*.85)*2);const d=g.getImageData(x0,y0,Math.max(1,x1-x0),y1-y0).data;
+      let sum=0;for(let i=0;i<d.length;i+=4)sum+=(d[i]+d[i+1]+d[i+2])/3;return sum/(d.length/4);});},{b64:img.toString("base64"),box:bx});
+   ok(edges.every(v=>v<55),`${en}: burned-through door has sharp edges, dark just inside both sides (${edges.map(v=>v.toFixed(0)).join(', ')})`);}
+
+  // Dec 31.2: closed doors match the unburned photo, on the sample house and on an uploaded photo
+  for(const kind of ['sample','photo']){
+   const q=await br.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true});
+   q.on('pageerror',e=>errs.push(e.message));
+   const srv=http.createServer((req,res)=>{let u=decodeURIComponent(req.url.split('?')[0]);if(u==='/')u='/index.html';const f=path.join(ROOT,path.normalize(u));
+     fs.readFile(f,(e,data)=>{if(e){res.statusCode=404;return res.end();}res.setHeader('Content-Type',{'.html':'text/html','.js':'text/javascript','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[path.extname(f)]||'application/octet-stream');res.end(data);});});
+   await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+   try{
+    await q.goto(`http://127.0.0.1:${srv.address().port}/index.html#noautoplay#nowhatsnew`);await q.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);
+    if(kind==='sample'){
+      await q.evaluate(async()=>{const z=window.__sizeup,M=z.M;await z.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'gar',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:7,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies(),settings:{garageDoor:1e9}});z.A.playing=false;z.syncUI();});
+    }else{
+      await q.setInputFiles('#fileUpload',path.join(ROOT,'assets/house.jpg'));await q.waitForFunction(()=>{const b=document.querySelector('#recGo');return b&&!b.hidden&&window.__sizeup.Recognize.mode==='sug';},null,{timeout:30000});
+      await q.evaluate(()=>{const R=window.__sizeup.Recognize,W=window.__sizeup.A.B.W,H=window.__sizeup.A.B.H;R.ops.length=0;
+       [{type:'garage',x:.68,y:.72,w:.24,h:.2},{type:'window',x:.25,y:.35,w:.05,h:.08},{type:'door',x:.36,y:.7,w:.04,h:.12}].forEach(o=>R.ops.push({...o,x:o.x*W,y:o.y*H,w:o.w*W,h:o.h*H}));
+       document.querySelector('#recGo').click();});
+      await q.waitForTimeout(500);await q.selectOption('#roomSel','gar');
+      await q.evaluate(()=>{window.__sizeup.A.scn.preburn=210;window.__sizeup.A.scn.seed=7;document.querySelector('#toDial').click();document.querySelector('#toBoard').click();});
+      await q.waitForTimeout(800);
+      await q.evaluate(()=>{const z=window.__sizeup;z.A.S.set.garageDoor=1e9;z.A.playing=false;});
+    }
+    let elapsed=0;
+    for(const t of [0,120,270,600]){
+      if(t>elapsed)await q.evaluate(n=>{const z=window.__sizeup;z.advance(n);z.syncUI();},t-elapsed);elapsed=t;
+      await q.waitForTimeout(t===0?1000:400);
+      const r=await q.evaluate(()=>{const z=window.__sizeup,R=z.R(),cv=document.getElementById('cv'),V=z.curView();
+        const o=V.openings.find(o=>o.type==='garage'&&!o.hidden),pr=z.photoRect();
+        const view={x:pr.x-pr.canvas.x,y:pr.y-pr.canvas.y,w:pr.w,h:pr.h},d=cv.width/pr.canvas.w;
+        const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');
+        const x0=Math.round((view.x+(o.x-o.w/2)/V.W*view.w)*d),y0=Math.round((view.y+(o.y-o.h/2)/V.H*view.h)*d);
+        const w=Math.round(o.w/V.W*view.w*d),h=Math.round(o.h/V.H*view.h*d);
+        const vis=R.vis,sm=R.smoke.slice();
+        const grab=v=>{R.vis=v;R.smoke.length=0;R.draw(view,d);g.clearRect(0,0,c.width,c.height);g.drawImage(cv,0,0);return g.getImageData(x0+2,y0+2,Math.max(1,w-4),Math.max(1,h-4)).data;};
+        // unburned photo with the same time-of-day lighting and overall smoke darkening, and no fire effects
+        const actual=grab(vis),photo=grab({...vis,lights:[],windows:[],flames:[]});
+        R.vis=vis;R.smoke.push(...sm);R.draw(view,d);
+        let max=0,changed=0,n=0;
+        for(let i=0;i<actual.length;i+=4){const df=Math.max(Math.abs(actual[i]-photo[i]),Math.abs(actual[i+1]-photo[i+1]),Math.abs(actual[i+2]-photo[i+2]));if(df>max)max=df;if(df>4)changed++;n++;}
+        const em=vis.emitters.filter(e=>e.key===o.id);
+        return{state:z.A.S.o[o.id].state,max,changed,n,doorLight:vis.lights.some(l=>Math.abs(l.x-o.x)<1),smokeGlow:em.some(e=>e.glow>0),leak:em.length>0,rate:z.M.openingVis(z.A.S)[o.id].rate};
+      });
+      ok(r.state==='closed'&&r.changed===0&&!r.doorLight,`${en}: ${kind} closed garage door at T+${fmt(t)} matches the unburned photo (${r.changed}/${r.n} pixels differ, max ${r.max})`);
+      if(r.rate>.01)ok(r.leak&&!r.smokeGlow,`${en}: ${kind} closed garage door at T+${fmt(t)} still leaks smoke, without glow`);
+    }
+   }finally{await q.close();await new Promise(r=>srv.close(r));}
+  }
+
   // late stage, garage-to-house door held shut (setting) so the run matches AJ's: flames gone, badge cleared
   await load({garageEntryDoor:1e9});await adv(63*60);b=await box();const t63=await pixels(await shot(p),b);
   const st=await p.evaluate(()=>{const z=window.__sizeup,S=z.A.S;return{badge:z.M.flashoverBadge(S),chip:document.querySelector('#foChip').classList.contains('show'),flashed:S.z.gar.flashed,state:S.o.gd.state};});

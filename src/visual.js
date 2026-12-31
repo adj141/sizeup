@@ -46,7 +46,9 @@ function build(S,B0,M,side){side=side||'A';const B=M.viewOf?M.viewOf(B0,side):B0
       // A door forced or raised by crews (state 'open') and a closed door are drawn as before.
       const gdBurn=o.type==='garage'&&v.state==='failed';
       vis.windows.push({x:o.x,y:o.y,w:o.w,h:o.h,glow:o.type==='window'||broken?v.glow*(broken?1:.8):0,stain:o.type==='window'?v.stain:0,broken:gdBurn?2:broken,seed});}
-    if(v.glow>.05){vis.lights.push({x:o.x,y:o.y-o.h*.2,r:Math.min(Math.max(o.w,o.h),130*U)*(1.1+v.glow*.6+v.flame*1.2),i:Math.min(1.1,(broken?.45:.22)*v.glow+v.flame*.6)});}
+    // Dec 31.2: a closed garage door shows no fire glow on its face or in the smoke leaking around it; the smoke itself stays.
+    const closedGar=o.type==='garage'&&!broken;
+    if(v.glow>.05&&!closedGar){vis.lights.push({x:o.x,y:o.y-o.h*.2,r:Math.min(Math.max(o.w,o.h),130*U)*(1.1+v.glow*.6+v.flame*1.2),i:Math.min(1.1,(broken?.45:.22)*v.glow+v.flame*.6)});}
     if(v.flame>.04){// flame starts at the neutral plane, rolls out over the head and licks up the wall above
       const npf=o.type==='door'?.5:.44;const inside=o.h*npf;let up=o.h*(.45+1.3*v.flame);
       if(o.cover!=null)up=Math.min(up,Math.max(8*U,o.cover-top+10*U));
@@ -55,7 +57,7 @@ function build(S,B0,M,side){side=side||'A';const B=M.viewOf?M.viewOf(B0,side):B0
       const qw=ww*1.25;vis.flames.push({x:o.x,y:base,w:qw,h:fh,i:.9+v.flame*.45,seed,lean,asp:qw/Math.max(1,fh)*1.6,hv:inside/fh,ow:(ww/2)/(qw*.8)});
       if(o.cover!=null&&v.flame>.5)vis.flames.push({x:o.x,y:o.cover+14*U,w:ww*1.6,h:(30+50*v.flame)*U,i:.6+v.flame*.4,seed:seed+.5,lean,asp:ww*1.6/((30+50*v.flame)*U)*1.6});}
     if(v.rate>.01){const k=o.type==='door'||o.type==='garage'?.45:v.frac;const ey=o.cover!=null?o.cover:top+(broken?o.h*.08:0);
-      vis.emitters.push({key:o.id,kind:broken?'open':'leak',x:o.x,y:ey,w:broken?o.w*.85:o.w*(o.cover!=null?1.6:.9),hgt:broken?o.h*k*.55:4*U,rate:v.rate*(broken?34:gap?45:110)*(o.w>200*U?2:1),vel:v.vel,den:v.drawDen!=null?v.drawDen:v.den,vol:v.vol,rgb:v.steam>.3?[205,203,198]:broken?v.rgb:v.rgb.map((c,j)=>c*.45+[120,117,112][j]*.55),glow:v.flame>.05?.9:v.glow*.25,pulse:v.pulse,alpha:broken?1:gap?.34:.5,...(gap&&!broken?{gap:true}:{}),cool:v.col==='white'?.1:.35});total+=v.rate*(broken?1:.3);}
+      vis.emitters.push({key:o.id,kind:broken?'open':'leak',x:o.x,y:ey,w:broken?o.w*.85:o.w*(o.cover!=null?1.6:.9),hgt:broken?o.h*k*.55:4*U,rate:v.rate*(broken?34:gap?45:110)*(o.w>200*U?2:1),vel:v.vel,den:v.drawDen!=null?v.drawDen:v.den,vol:v.vol,rgb:v.steam>.3?[205,203,198]:broken?v.rgb:v.rgb.map((c,j)=>c*.45+[120,117,112][j]*.55),glow:closedGar?0:v.flame>.05?.9:v.glow*.25,pulse:v.pulse,alpha:broken?1:gap?.34:.5,...(gap&&!broken?{gap:true}:{}),cool:v.col==='white'?.1:.35});total+=v.rate*(broken?1:.3);}
   });
   {const bx=B.bldg||{x0:B.ridge?B.ridge.x0-150*U:0,x1:B.ridge?B.ridge.x1+150*U:B.W};const ey=(B.eaves&&B.eaves[0]?B.eaves[0].y:B.ridge?B.ridge.y+60*U:0);
    // a low plume starts at that floor's band on this picture; a side with no basement band (basement below grade there) starts at grade
