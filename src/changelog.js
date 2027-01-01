@@ -1,6 +1,8 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2027.01.05.1',date:'Jan 1, 2027',title:'Clearer debrief details',items:[
+  'Opening a unit or any other item in the debrief no longer shows its text over the debrief list, and the detail text has proper margins.']},
  {v:'2027.01.05',date:'Jan 1, 2027',title:'Instructor crew drills in the guided path',items:[
   'Instructor, chosen under Practicing as, runs a crew drill with the same steps and the instructor controls under the clock on every step.',
   'In a crew drill the main buttons read Next: Size-Up, Next: Report and Next: Assign. Answers start hidden until the instructor reveals them, and Reassess shows the same updates as in Officer mode.',

@@ -244,7 +244,7 @@ for (const [vn, launch] of engines) {
   // version and label
   p = await mk(390, 844);
   await fresh(p);
-  ok(await p.evaluate(() => window.__sizeup.VERSION === '2027.01.05' && window.__sizeup.CHANGELOG[0].v === '2027.01.05'), vn + ' version 2027.01.05');
+  ok(await p.evaluate(() => window.__sizeup.VERSION === '2027.01.05.1' && window.__sizeup.CHANGELOG[0].v === '2027.01.05.1'), vn + ' version 2027.01.05.1');
   ok(await p.evaluate(() => /Training prototype · not for operational use/.test(document.body.innerText)), vn + ' training prototype label');
   await p.context().close();
   await br.close();

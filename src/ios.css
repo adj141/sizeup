@@ -335,10 +335,13 @@ body.xfer-open #cmdCard .cf-pmt.blue h4{display:none}
 .debrief .ring svg{width:64px;height:64px;flex:none}.debrief .ring b{font-size:20px;display:block}.debrief .ring span{color:var(--sec);font-size:14px}
 .dbl{display:none}.dbl.on{display:block}
 .dbrow .k{font-size:16px}
-.dbdet{position:absolute;inset:0;background:inherit;z-index:8;overflow-y:auto;padding-bottom:30px;min-height:100%}
+.dbdet{position:absolute;inset:0;background:#000;z-index:8;overflow-y:auto;padding-bottom:30px;min-height:100%}
 .modal .box:has(.dbdet:not([hidden])){overflow:hidden}
 .dbdet .dnav{position:sticky;background:#000;padding-top:0;margin-bottom:8px}
-.dbd{padding:0 20px;font-size:15px;border:0}
+.debrief .item.dbd{padding:4px 20px 0;font-size:15px;border:0;overflow-wrap:anywhere}
+.debrief:has(> .dbdet:not([hidden])) > :not(.dbdet){display:none}
+.debrief .dbdet > .note{margin:24px auto 0}
+@media (min-width:700px){.dbdet,.dbdet .dnav{background:#111}}
 .debrief .item b{font-size:17px;margin-bottom:6px}
 .debrief .item small{font-size:15px;color:#d1d1d6;line-height:1.4}
 .debrief .item .q{margin:10px 0 2px;padding:12px 14px;border-left:3px solid var(--tint);background:var(--grp2);border-radius:0 10px 10px 0;font-size:15px;color:#d1d1d6;font-style:normal}
