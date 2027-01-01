@@ -3,7 +3,7 @@
 const CHANGELOG=[
  {v:'2027.01.05',date:'Jan 1, 2027',title:'Instructor crew drills in the guided path',items:[
   'Instructor, chosen under Practicing as, runs a crew drill with the same steps and the instructor controls under the clock on every step.',
-  'In a crew drill the main buttons read Next: Size-Up, Next: Report and Next: Assign, and the crew prompt stays on screen.',
+  'In a crew drill the main buttons read Next: Size-Up, Next: Report and Next: Assign. Answers start hidden until the instructor reveals them, and Reassess shows the same updates as in Officer mode.',
   'The Inject event menu is easier to read on iPhone, and buttons and text were checked again for size and contrast on every screen.']},
  {v:'2027.01.04',date:'Jan 1, 2027',title:'Reassess, and one place to end the drill',items:[
   'After assigning, the Reassess step shows what changed and what you have done so far, and its update notice shows only the latest change. Assign Units goes back to Assign.',

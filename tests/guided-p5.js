@@ -54,6 +54,75 @@ for (const [vn, launch] of engines) {
     ok(/^Step [1-5] of 5, /.test(r.strip), vn + ' ' + st + ': progress strip reads "' + r.strip + '"');
     if (st === 'arrive' || st === 'sizeup') ok(r.prompt === 'Crew: call out the size-up. Instructor runs the clock.', vn + ' ' + st + ': crew prompt "' + r.prompt + '"');
   }
+  // Crew drills start with answers hidden; the instructor can reveal and re-hide them.
+  {
+    const q = await mk(390, 844);
+    await fresh(q);
+    await tap(q, '#roleRow'); await tap(q, '#sh-role [data-role="instructor"]');
+    await tap(q, '#heroHouse');
+    ok(await q.evaluate(() => window.__sizeup.A.hidden === true), vn + ' crew: picking a building keeps answers hidden');
+    await q.selectOption('#roomSel', 'liv'); await tap(q, '#toDial'); await tap(q, '#toBoard'); await q.waitForTimeout(300);
+    const state = () => q.evaluate(() => ({ hidden: window.__sizeup.A.hidden, label: document.querySelector('#hideBtn').textContent.trim(), facts: !!document.querySelector('#facts .hiddenNote') }));
+    let s = await state();
+    ok(s.hidden && s.facts && s.label === 'Reveal answers', vn + ' crew: drill starts with answers hidden ' + JSON.stringify(s));
+    await tap(q, '#hideBtn');
+    s = await state();
+    ok(!s.hidden && !s.facts && s.label === 'Hide answers', vn + ' crew: Reveal answers shows answers ' + JSON.stringify(s));
+    await q.evaluate(() => { window.__sizeup.goStep('assign'); window.__sizeup.renderBoard(); });
+    s = await state();
+    ok(!s.hidden && !s.facts, vn + ' crew: revealed answers stay revealed when moving between steps');
+    await tap(q, '#hideBtn');
+    s = await state();
+    ok(s.hidden && s.facts && s.label === 'Reveal answers', vn + ' crew: Hide answers hides them again ' + JSON.stringify(s));
+    await tap(q, '#hideBtn');
+    await q.evaluate(() => { window.__sizeup.show(1); document.querySelector('#heroHouse').click(); });
+    ok(await q.evaluate(() => window.__sizeup.A.mode === 'crew' && window.__sizeup.A.hidden === true), vn + ' crew: a new building hides answers after a previous reveal');
+    await q.evaluate(() => window.__sizeup.show(1));
+    await q.locator('#fileUpload').setInputFiles(path.join(ROOT, 'assets/house.jpg'));
+    await q.waitForFunction(() => window.__sizeup.A.B && window.__sizeup.A.B.id === 'photo');
+    ok(await q.evaluate(() => window.__sizeup.A.mode === 'crew' && window.__sizeup.A.hidden === true), vn + ' crew: uploading a photo keeps answers hidden');
+    ok(!q.errs.length, vn + ' crew hidden answers: no page errors: ' + q.errs.join(' | '));
+    await q.context().close();
+
+    const o = await mk(390, 844);
+    await fresh(o);
+    await tap(o, '#heroHouse');
+    ok(await o.evaluate(() => window.__sizeup.A.mode === 'solo' && window.__sizeup.A.hidden === false), vn + ' officer: picking a building leaves answers visible');
+    await o.selectOption('#roomSel', 'liv'); await tap(o, '#toDial'); await tap(o, '#toBoard'); await o.waitForTimeout(300);
+    ok(await o.evaluate(() => window.__sizeup.A.mode === 'solo' && window.__sizeup.A.hidden === false && !document.querySelector('#facts .hiddenNote')), vn + ' officer: drill starts with answers visible');
+    ok(!o.errs.length, vn + ' officer answers: no page errors: ' + o.errs.join(' | '));
+    await o.context().close();
+  }
+
+  // Crew Reassess uses the existing Reassess prompts at every time.
+  {
+    const r = await p.evaluate(() => {
+      const z = window.__sizeup, out = {};
+      const read = () => document.querySelector('#prompt').innerText;
+      const pair = () => [document.querySelector('#pH').textContent.trim(), document.querySelector('#pP').textContent.trim()];
+      z.A.playing = false;
+      z.goStep('sizeup'); z.goStep('reassess');
+      out.clock = document.querySelector('#cbT').textContent.trim();
+      out.arrival = pair(); out.arrivalText = read();
+      z.renderBoard(); z.syncUI();
+      out.rendered = pair();
+      const savedLatest = z.A.latest;
+      z.advance(1);
+      z.A.latest = []; z.renderBoard();
+      out.quiet = pair();
+      z.A.latest = ['Test update.']; z.renderBoard();
+      out.changed = pair();
+      z.A.latest = savedLatest; z.renderBoard();
+      return out;
+    });
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    ok(r.clock === 'T+0:00', vn + ' crew Reassess check starts at ' + r.clock);
+    ok(eq(r.arrival, ['Reassess.', 'No major change. Does your plan still fit?']), vn + ' crew Reassess at T+0:00 shows normal prompt ' + JSON.stringify(r.arrival));
+    ok(eq(r.rendered, r.arrival) && !/call out the size-up/i.test(r.arrivalText), vn + ' crew Reassess at T+0:00 never shows the size-up prompt ' + JSON.stringify(r.rendered));
+    ok(eq(r.quiet, ['Reassess.', 'No major change. Does your plan still fit?']), vn + ' crew Reassess with no change ' + JSON.stringify(r.quiet));
+    ok(eq(r.changed, ['Conditions changing.', 'Test update.']), vn + ' crew Reassess with changes ' + JSON.stringify(r.changed));
+  }
+
   // instructor controls work
   await p.evaluate(() => window.__sizeup.goStep('report'));
   const h0 = await p.evaluate(() => window.__sizeup.A.hidden);

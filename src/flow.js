@@ -301,5 +301,13 @@ window.__sizeup.openEndSheet=openEndSheet;window.__sizeup.loadScenario=loadScena
       if(ph&&ph.textContent!=='Crew: call out the size-up.')ph.textContent='Crew: call out the size-up.';
       if(pp&&pp.textContent!=='Instructor runs the clock.')pp.textContent='Instructor runs the clock.';
     }
+    if(A.mode==='crew'&&A.screen===4&&A.step==='reassess'&&A.S){
+      let h='Reassess.',t='No major change. Does your plan still fit?';
+      if(now()!==0&&underControl()){h='Fire under control.';t='Nothing is still burning. Open the debrief, or keep going: a room with no line nearby can rekindle.';}
+      else if(now()!==0&&A.latest.length){h='Conditions changing.';t=A.latest.slice(-3).join(' ');}
+      const ph=$('#pH'),pp=$('#pP');
+      if(ph&&ph.textContent!==h)ph.textContent=h;
+      if(pp&&pp.textContent!==t)pp.textContent=t;
+    }
   };
 }

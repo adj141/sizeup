@@ -206,7 +206,7 @@ function show(n){if(n>A.maxScreen)return;const prev=A.screen;A.screen=n;$$('.scr
 $('#backBtn').onclick=()=>show(Math.max(1,A.screen-1));
 $$('#steps button').forEach(b=>b.onclick=()=>show(+b.dataset.go));
 function reach(n){A.maxScreen=Math.max(A.maxScreen,n);}
-function useBuilding(B,img){A.B=B;A.img=img;A.side='A';A.fu={findings:[]};if(B.id!=='photo'){A.sideImgs={};for(const s of ['B','C','D']){const v=(B.views||{})[s];if(v&&v.img&&IMGS[v.img])A.sideImgs[s]=IMGS[v.img];}}A.scn=newScenario(B);A.S=null;A.originPt=null;A.calls={};A.locked=false;A.lockResult=null;A.checks={};A.facts={...B.facts};A.latest=[];A.finished=false;A.hidden=false;
+function useBuilding(B,img){A.B=B;A.img=img;A.side='A';A.fu={findings:[]};if(B.id!=='photo'){A.sideImgs={};for(const s of ['B','C','D']){const v=(B.views||{})[s];if(v&&v.img&&IMGS[v.img])A.sideImgs[s]=IMGS[v.img];}}A.scn=newScenario(B);A.S=null;A.originPt=null;A.calls={};A.locked=false;A.lockResult=null;A.checks={};A.facts={...B.facts};A.latest=[];A.finished=false;A.hidden=A.mode==='crew';
   $('#radio').value='';setTexture();buildRoomSel();A.maxScreen=2;show(2);}
 $$('.sample').forEach(b=>b.onclick=()=>{const B=BUILDINGS[b.dataset.sample];useBuilding(B,IMGS[b.dataset.sample]);A.originPt=null;A.originSet=false;});
 async function loadPhoto(file){if(!file)return;$('#fileErr').textContent='';try{let src;
