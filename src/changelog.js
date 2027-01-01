@@ -2,7 +2,7 @@
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
  {v:'2027.01.04',date:'Jan 1, 2027',title:'Reassess, and one place to end the drill',items:[
-  'After assigning, the Reassess step shows what changed and what you have done so far. Assign Units goes back to Assign.',
+  'After assigning, the Reassess step shows what changed and what you have done so far, and its update notice shows only the latest change. Assign Units goes back to Assign.',
   'Follow-up reports, command, the checklist and the timeline are in sheets on the Reassess step.',
   'End opens one sheet: Finish & Debrief, Keep Playing, Reset to Arrival or New Building.']},
  {v:'2027.01.03',date:'Jan 1, 2027',title:'Assign step and one order path',items:[

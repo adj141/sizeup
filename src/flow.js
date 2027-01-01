@@ -212,7 +212,16 @@ function doneChipsHTML(){
 const NUDGE={q:[],cur:null,seen:new Set(),evN:0,scn:null,fuWas:false,bcWas:false};
 const COND_KINDS=new Set(['spread','fail','flashover','collapse','change','vent','wind','inject','water','crew','control-lost']);
 function nudgeReset(){NUDGE.q=[];NUDGE.cur=null;NUDGE.seen=new Set();NUDGE.evN=A.S?A.S.events.length:0;NUDGE.scn=A.scn;NUDGE.fuWas=false;NUDGE.bcWas=false;}
-function nudgePush(n){if(NUDGE.seen.has(n.key))return;NUDGE.seen.add(n.key);NUDGE.q.push(n);}
+function nudgePush(n){
+  if(NUDGE.seen.has(n.key))return;NUDGE.seen.add(n.key);
+  if(n.kind==='cond'){
+    // only the latest condition update is kept
+    if(NUDGE.cur&&NUDGE.cur.kind==='cond')NUDGE.cur=n;
+    else{NUDGE.q=NUDGE.q.filter(x=>x.kind!=='cond');NUDGE.q.push(n);}
+    return;
+  }
+  NUDGE.q.push(n);
+}
 function nudgeCheck(){
   const S=A.S;const el=$('#nudge');if(!el)return;
   if(!S||A.screen!==4){el.hidden=true;return;}
@@ -230,7 +239,10 @@ function nudgeCheck(){
   const gone=n=>(n.kind==='fu'&&!fuReady)||(n.kind==='bc'&&!bcReady);
   if(NUDGE.cur&&gone(NUDGE.cur))NUDGE.cur=null;
   NUDGE.q=NUDGE.q.filter(n=>!gone(n));
-  if(!NUDGE.cur&&NUDGE.q.length)NUDGE.cur=NUDGE.q.shift();
+  // follow-up and chief nudges go ahead of condition updates and keep their own order
+  const next=NUDGE.q.findIndex(n=>n.kind!=='cond');
+  if(next>=0&&NUDGE.cur&&NUDGE.cur.kind==='cond'){NUDGE.q.push(NUDGE.cur);NUDGE.cur=null;}
+  if(!NUDGE.cur&&NUDGE.q.length)NUDGE.cur=NUDGE.q.splice(next>=0?next:0,1)[0];
   const show=!!NUDGE.cur&&A.step==='reassess'&&A.pane==='sizeup';
   el.hidden=!show;
   if(show&&$('#nudgeText').textContent!==NUDGE.cur.text)$('#nudgeText').textContent=NUDGE.cur.text;
@@ -274,4 +286,5 @@ $('#irrRow').onclick=()=>{closeSheet();goStep('report');};
     return r;
   };
 }
+window.__sizeup.nudgeState=()=>({cur:NUDGE.cur?{...NUDGE.cur}:null,q:NUDGE.q.map(n=>({...n}))});
 window.__sizeup.openEndSheet=openEndSheet;window.__sizeup.loadScenario=loadScenario;window.__sizeup.show=show;
