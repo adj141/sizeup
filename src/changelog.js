@@ -1,6 +1,10 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2027.01.01',date:'Jan 1, 2027',title:'A simpler start',items:[
+  'The start screen lets you pick a building and who you are practicing as: Officer, or Instructor for a crew drill.',
+  'What\'s New no longer opens by itself. After an update, a small row on the start screen opens it.',
+  'Conditions is now Scene setup. It shows the defaults, so you can start the drill right away, and Command Practice has its own row.']},
  {v:'2026.12.31.2',date:'Dec 31, 2026',title:'Garage doors: no glow on a closed door, clearer burned-through opening',items:[
   'A closed garage door no longer has a fire glow on it. Smoke can still leak around its edges.',
   'A garage door that has burned through now has a sharp, charred edge and only a few small, uneven pieces of the door left.']},
