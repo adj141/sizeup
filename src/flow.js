@@ -9,6 +9,7 @@ function goStep(s){
   if(!STEPS.includes(s))return;
   A.step=s;
   pane(STEP_PANE[s]);
+  if(innerWidth<960)scrollTo({top:0});
   flowSync();
 }
 

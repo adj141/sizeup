@@ -617,7 +617,7 @@ body.scr4 main{padding-bottom:calc(84px + var(--safeb))}
 .stepbar{padding:8px 16px 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .stepbar .cta{margin:0;width:100%}
 .steplnk{min-height:44px;min-width:44px;padding:0 16px;color:var(--tint-text);font-size:16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.sinfo{right:5px;bottom:4px;width:auto;min-width:44px;height:44px;min-height:44px;padding:0 14px;border-radius:22px;background:rgba(0,0,0,.65);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:14px;font-weight:600}
+.sinfo{right:5px;bottom:4px;width:auto;min-width:44px;height:44px;min-height:44px;padding:0 14px;border-radius:22px;background:rgba(0,0,0,.65);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:14px;font-weight:600;font-style:normal}
 .sinfo::before{content:none}
 .cbclock{min-height:44px;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;padding:2px 6px}
 .cbclock #cbSpd{font-size:12px;color:var(--sec);margin-top:1px}
