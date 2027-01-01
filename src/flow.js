@@ -79,6 +79,7 @@ function flowSync(){
       assign:'Done Assigning · Reassess',
       reassess:'Assign Units'
     };
+    if(A.mode==='crew'){M.arrive='Next: Size-Up';M.sizeup='Next: Report';M.report='Next: Assign';}
     const sm=$('#stepMain');if(sm&&sm.textContent!==M[A.step])sm.textContent=M[A.step];
     const sk=$('#stepSkip');if(sk)sk.hidden=!(A.step==='sizeup'&&!A.locked&&A.mode!=='crew');
     const bk=$('#stepBack');if(bk)bk.hidden=A.step!=='report';
@@ -288,3 +289,17 @@ $('#irrRow').onclick=()=>{closeSheet();goStep('report');};
 }
 window.__sizeup.nudgeState=()=>({cur:NUDGE.cur?{...NUDGE.cur}:null,q:NUDGE.q.map(n=>({...n}))});
 window.__sizeup.openEndSheet=openEndSheet;window.__sizeup.loadScenario=loadScenario;window.__sizeup.show=show;
+
+/* ---- Phase 5 (2027.01.05): Instructor crew drill in the guided path ---- */
+/* The instructor controls (#ibar) sit under the clock, so they show on every step and on every screen size. */
+{
+  const _fs=flowSync;
+  flowSync=function(){
+    _fs();
+    if(A.mode==='crew'&&A.screen===4&&(A.step==='arrive'||A.step==='sizeup')&&A.S&&now()===0){
+      const ph=$('#pH'),pp=$('#pP');
+      if(ph&&ph.textContent!=='Crew: call out the size-up.')ph.textContent='Crew: call out the size-up.';
+      if(pp&&pp.textContent!=='Instructor runs the clock.')pp.textContent='Instructor runs the clock.';
+    }
+  };
+}

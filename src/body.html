@@ -146,6 +146,14 @@
       <button class="pill" id="speedPill" data-sheet="clock" aria-label="Clock speed and step" hidden>1×</button>
       <button class="pill" id="adv1">+1 min</button>
     </div>
+    <div class="ibar crewOnly" id="ibar">
+      <div class="sech">Instructor controls</div>
+      <div class="sec"><div class="list">
+       <div class="row"><select id="injectSel" aria-label="Inject event"></select><button class="pill tint" id="injectBtn">Inject</button></div>
+       <button class="row" id="hideBtn">Hide answers</button>
+       <button class="row" id="fsBtn">Present full screen</button>
+      </div></div>
+    </div>
     <div class="vfoot" id="vfoot"><button class="note vnote" data-sheet="about">Training prototype · not for operational use</button></div>
   </div>
   <div class="panes" id="panes">
@@ -166,14 +174,6 @@
      <button class="row chev" id="rcRow"><span class="k">Report, follow-up and command</span></button>
      <button class="row chev" id="ckRow"><span class="k">Checklist and timeline</span></button>
     </div></div>
-    <div class="ibar crewOnly" id="ibar">
-      <div class="sech">Instructor</div>
-      <div class="sec"><div class="list">
-       <div class="row"><select id="injectSel" aria-label="Inject event"></select><button class="pill tint" id="injectBtn">Inject</button></div>
-       <button class="row" id="hideBtn">Hide answers</button>
-       <button class="row" id="fsBtn">Full screen</button>
-      </div></div>
-    </div>
     <div class="calls soloOnly" id="callsCard"></div>
    </div>
    <div class="pane" id="pane-report">
