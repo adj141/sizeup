@@ -1,11 +1,12 @@
+const path=require('path');
 // Oct 14 basement window fix: basement glass failed ~4:50 after ignition, before basement flashover. Now keyed to the basement's own hot
 // layer at a cited fallout condition (BGLASS.fallT, near-flashover; 20-35 kW/m2 fallout flux). FSRI/ISFSI basement experiments: fires stayed
 // ventilation-limited with windows as set until fire service ventilation.
 const {chromium}=require('playwright-core');const fs=require('fs');global.window={};
-const BLD=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;/* Oct 22b: pre-glass/flashover/seepage-reading behaviour (new rules tested in glass-flashover-oct22.js) */
+const BLD=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;/* Oct 22b: pre-glass/flashover/seepage-reading behaviour (new rules tested in glass-flashover-oct22.js) */
 const ld=f=>{delete require.cache[require.resolve(f)];return require(f);};const M0=ld('./base/model.pre-basementwindow.js');
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok:',m);}else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
-const OUT='/workspace/sizeup/screens/basement-window-oct14/';fs.mkdirSync(OUT,{recursive:true});
+const OUT=require('path').resolve(__dirname,'..')+'/screens/basement-window-oct14/';fs.mkdirSync(OUT,{recursive:true});
 const b=BLD.house;const BW=b.openings.filter(o=>o.type==='window'&&(o.level==='B'||b.zones.find(z=>z.id===o.zone).floor==='B')).map(o=>o.id);
 const mk=(MM,o)=>MM.create(b,{sceneId:'house',origin:o.origin||'bsmt',fuel:o.fuel||'modern',preburn:0,openings:o.openings||{},doors:o.doors||{},occupant:'none',wind:o.wind||{dir:'calm',spd:0},glass:'fails',seed:o.seed||5,actions:[],tNow:0,companies:M.PRESETS.generic.companies()});
 const mmss=t=>t==null?'never':`${Math.floor(t/60)}:${String(Math.round(t%60)).padStart(2,'0')}`;
@@ -37,6 +38,6 @@ fs.writeFileSync(OUT+'timeline.md',md);
  const shot=async(url,side,t,doors,file)=>{const p=await br.newPage({viewport:{width:1280,height:900}});await p.goto(url);await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.evaluate(()=>{const M=window.__sizeup.M;if(M.UGLASS){M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;}});
   await p.evaluate(async([t,doors])=>{const u=window.__sizeup,M=u.M;await u.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'bsmt',fuel:'modern',preburn:t,openings:{},doors,occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:5,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies()});u.A.playing=false;},[t,doors]);
   await p.evaluate(s=>{window.__sizeup.setSide(s);window.__sizeup.syncUI();},side);await p.addStyleTag({content:'.toast{display:none!important}'});await p.waitForTimeout(3000);await p.locator('.slot .stage').screenshot({path:file});await p.close();};
- for(const [k,url] of [['before','file:///workspace/sizeup/tests/base/builds/pre-basement-window-f6888c5.html#noautoplay'],['after','file:///workspace/sizeup/index.html#noautoplay']])
+ for(const [k,url] of [['before','file://'+require('path').resolve(__dirname,'..')+'/tests/base/builds/pre-basement-window-f6888c5.html#noautoplay'],['after','file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay']])
   for(const [sd,t,dn,d] of [['C',300,'closed',{}],['B',300,'closed',{}],['C',300,'open',{'kit-bsmt':'open'}],['A',600,'closed',{}]])await shot(url,sd,t,d,`${OUT}${k}-side${sd}-${t/60}min-door-${dn}.png`);
  await br.close();console.log(`\nbasement-window suite: ${pass} pass, ${fail} fail`);process.exit(fail?1:0);})();

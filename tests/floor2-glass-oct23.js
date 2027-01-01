@@ -1,10 +1,11 @@
+const path=require('path');
 // Oct 23 (AJ): "I tried to set a fire in the second floor room in the B/C corner and the window fail immediately" (test build 16bfacd).
 // Bedroom 4 (br4, rear, B/C corner, door closed). The model never failed that glass (closed room stays ventilation-limited, T peaks ~.65),
 // but the renderer darkened a smoke-filled room's INTACT pane to 15% with no frame or muntins, so it looked like a failed, open window.
 // GLOOK: intact glass keeps frame, muntins and a faint sheen; the smoke stain darkens the pane to ~45% (teaching value). Glass holds until
 // the room is near flashover [FSRI-HV08 5.7.2, Tables 9-10]. GLOOK.on=false restores the old picture.
 const {chromium}=require('playwright-core');global.window={};
-const BLD=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');
+const BLD=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');
 if(M.HGLASS)M.HGLASS.on=false;if(M.GARAGE)M.GARAGE.on=false;let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
 const mm=t=>t==null?'--':`${t<0?'-':''}${Math.floor(Math.abs(t)/60)}:${String(Math.round(Math.abs(t)%60)).padStart(2,'0')}`;
 const base={sceneId:'house',origin:'br4',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:[],tNow:0,companies:M.PRESETS.generic.companies()};
@@ -38,7 +39,7 @@ sec('every above-grade room, both buildings, closed and vented: glass falls out 
 sec('picture: intact smoke-stained glass keeps its frame and muntins (does not look failed)');
 const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await br.newPage({viewport:{width:1280,height:640}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto('file:///workspace/sizeup/index.html#noautoplay#nowhatsnew');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.addStyleTag({content:'.toast{display:none!important}'});
+await p.goto('file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay#nowhatsnew');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.addStyleTag({content:'.toast{display:none!important}'});
 async function bright(origin,ops,glook,pre=300){await p.evaluate(async([o,ops,g,pre])=>{const z=window.__sizeup,M=z.M;M.GLOOK.on=g;await z.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:o,fuel:'modern',preburn:pre,openings:ops,doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies()});z.A.playing=false;},[origin,ops,glook,pre]);
  const out={};for(const sd of ['A','B','C','D']){const wins=await p.evaluate(([o,sd])=>{const z=window.__sizeup,M=z.M,S=z.A.S;z.setSide(sd);z.syncUI();const V=M.viewOf(S.B,sd);if(!V.has)return null;const v=M.openingVis(S);
    const r=document.querySelector('canvas').getBoundingClientRect();return{k:r.width/V.W,r:{x:r.x,y:r.y,width:r.width,height:r.height},w:V.openings.filter(x=>!x.hidden&&x.zone===o&&x.type==='window').map(x=>({id:x.id,x:x.x,y:x.y,w:x.w,h:x.h,state:S.o[x.id].state,stain:v[x.id].stain}))};},[origin,sd]);

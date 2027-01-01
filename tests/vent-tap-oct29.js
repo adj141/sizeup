@@ -1,10 +1,11 @@
+const path=require('path');
 // Oct 29 (AJ): "when picking where and how to ventilate, can we make so the user clicks on the window or door that they want to vent through
 // instead a list of words?" Tap to vent: a Vent button on the drill picture (auto-picked company, same routing as Quick Order) and the
 // company Horizontal / Vertical vent tasks pick the opening or the roof on the picture, with a confirm sheet and a List fallback.
-global.window={};const B=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');
+global.window={};const B=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');
 const {chromium}=require('playwright-core');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
-const URL='file:///workspace/sizeup/index.html#noautoplay#nowhatsnew';
+const URL='file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay#nowhatsnew';
 const scn=(b,o={})=>({format:'sizeup-scenario',v:2,sceneId:b,origin:o.origin||(b==='house'?'br4':'a2L'),fuel:'modern',preburn:o.preburn||240,openings:o.openings||{},doors:o.doors||{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:o.seed||7,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies(),...(o.command?{command:o.command}:{})});
 
 sec('model: autoPick export (Vent button routing)');

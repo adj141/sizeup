@@ -1,10 +1,11 @@
+const path=require('path');
 // Oct 22b glass / flashover / seepage reading (AJ). Source: FSRI-HV08 (UL, Impact of Ventilation on Fire Behavior in Legacy and Contemporary
 // Residential Construction). Three changes, each with an old-behaviour switch:
 //  UGLASS: every window (all floors) falls out only on a near-flashover hot layer (the Oct 14 basement rule, T >= .9) [HV08 5.7.2, Tables 9-10]
 //  VFO:    a ventilation-limited room (modern contents) that gets new air flashes over 1.5-4.5 min later unless water or closing the vent stops it [HV08 8.8.4, Table 37]
 //  SEEP:   gap seepage at intact glass reads Gray and at most Moderate density (it is drawn light gray). Teaching value: HV08 gives no colour/density for gap smoke.
 const {chromium}=require('playwright-core');global.window={};
-const BLD=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');
+const BLD=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');
 const ld=f=>{delete require.cache[require.resolve(f)];return require(f);};const M0=ld('./base/model.pre-glass-oct22.js');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
 const mm=t=>t==null?'--':`${Math.floor(t/60)}:${String(Math.round(t%60)).padStart(2,'0')}`;
@@ -67,7 +68,7 @@ for(const [lab,acts] of [['front door opened at 5:30',[{t:330,kind:'open',openin
 sec('browser: answer key, debrief, What’s New');
 {const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const p=await br.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
- await p.goto('file:///workspace/sizeup/index.html#noautoplay');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.evaluate(()=>{const M=window.__sizeup&&window.__sizeup.M;if(M&&M.HGLASS)M.HGLASS.on=false;});
+ await p.goto('file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.evaluate(()=>{const M=window.__sizeup&&window.__sizeup.M;if(M&&M.HGLASS)M.HGLASS.on=false;});
  const r=await p.evaluate(async()=>{const z=window.__sizeup,M=z.M;const L=async a=>{await z.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'kit',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:a,tNow:0,mode:'solo',companies:M.PRESETS.generic.companies()});z.A.playing=false;};
    await L([]);z.advance(69);z.setSide('C');const k=z.truthCalls(),txt=z.smokeText();
    await L([]);z.advance(900);const closed={fo:z.A.S.events.filter(e=>e.kind==='flashover').length,fail:z.A.S.events.filter(e=>e.kind==='fail').length};

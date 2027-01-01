@@ -1,10 +1,11 @@
+const path=require('path');
 // Oct 26 (AJ): "At 3.5 mins after ignition, the smoke is coming from the eaves and when I take the window out there is a large volume of
 // black smoke" (fire in Bedroom 4, 2nd floor, B/C corner, door closed). The old 'pressure push' sent smoke from a smoke-filled top-floor room
 // straight out of the eaves (heavier than the room's own window gaps) while the answer key ignored it. EATTIC: eaves follow the attic.
 // Eave smoke now comes only from the attic's own smoke (> 0.15). Research: FSRI/NIJ Fire Damage Patterns 2019 (ranch bedroom fires show smoke
 // at the window and door gaps; no eave smoke described) [FSRI-FDP]; FSRI attic study for eave behavior [FSRI-ATTIC]. EATTIC.on=false = old push.
 const {chromium}=require('playwright-core');global.window={};
-const BLD=require('/workspace/sizeup-live/src/buildings.js');const M=require('/workspace/sizeup-live/src/model.js');
+const BLD=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
 const mm=t=>t==null?'never':`${Math.floor(t/60)}:${String(Math.round(t%60)).padStart(2,'0')}`;
 const base={sceneId:'house',origin:'br4',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:[],tNow:0,companies:M.PRESETS.generic.companies()};
@@ -78,7 +79,7 @@ sec('attic-origin fires still show eaves (FSRI attic)');
 sec('browser: the answer key and picture agree (no eaves in the key until the attic has smoke)');
 {const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const p=await br.newPage({viewport:{width:1280,height:700}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
- await p.goto('file:///workspace/sizeup-live/index.html#noautoplay#nowhatsnew');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);
+ await p.goto('file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay#nowhatsnew');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);
  for(const vent of [false,true]){
   const r=await p.evaluate(async vent=>{const z=window.__sizeup,M=z.M;await z.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'br4',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies()});z.A.playing=false;
    for(const sd of ['B','C','D'])z.A.S.walked[sd]=0;const S=z.A.S;const out={t0:S.t,keys:{},firstKeyEave:null,atticT:null,truth330:null,preKeyEave:0};

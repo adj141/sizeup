@@ -1,10 +1,11 @@
+const path=require('path');
 // Oct 29 (AJ picked layout mockup A: "make the screen showing the structure bigger because it is obscured when the update text comes across").
 // Drill screen: side tabs + Side/Floor chips in a row above the photo, photo fills the width with no black bands (zoomed up to 1.3x but the
 // whole building stays in view), update line (#toast) in a strip below the photo, never over it, with More -> recent updates sheet.
 // Fire Origin / Conditions keep the old fit, so tap-to-place is unchanged.
 const {chromium}=require('playwright-core');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
-const URL='file:///workspace/sizeup/index.html';
+const URL='file://'+require('path').resolve(__dirname,'..')+'/index.html';
 const VP={phone:{viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true},land:{viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true},desk:{viewport:{width:1280,height:800}}};
 const I=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
 (async()=>{const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});

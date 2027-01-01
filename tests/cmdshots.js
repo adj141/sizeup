@@ -1,6 +1,7 @@
-const {chromium}=require('playwright-core');const OUT='/workspace/sizeup/screens/command/';
+const path=require('path');
+const {chromium}=require('playwright-core');const OUT=require('path').resolve(__dirname,'..')+'/screens/command/';
 (async()=>{const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});require('./ui-reveal.js')(br);
-async function setup(vp){const p=await br.newPage({viewport:vp,deviceScaleFactor:vp.width<500?2:1});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file:///workspace/sizeup/index.html#noautoplay');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);
+async function setup(vp){const p=await br.newPage({viewport:vp,deviceScaleFactor:vp.width<500?2:1});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);
  await p.evaluate(async()=>{const M=window.__sizeup.M;await window.__sizeup.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'liv',fuel:'modern',preburn:360,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:5,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies(),command:{on:true,sub:{},set:{},terms:{}}});window.__sizeup.A.playing=false;});
  await p.waitForTimeout(400);return p;}
 const adv=(p,n)=>p.evaluate(n=>{const u=window.__sizeup;const ne=u.advance(n);if(ne.length)u.A.latest=ne.map(e=>e.msg);u.syncUI();u.renderBoard();},n);

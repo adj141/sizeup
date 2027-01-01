@@ -1,7 +1,7 @@
 // Dec 29 UI Stage 2: 44 pt targets, readable contrast, tab labels and the training label.
 const {chromium,webkit}=require('playwright-core');
 const http=require('http'),fs=require('fs'),path=require('path');
-const ROOT='/workspace/sizeup-live';
+const ROOT=require('path').resolve(__dirname,'..');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL: '+m);}};
 const audit=function audit(){
  const desc=e=>{let s=e.tagName.toLowerCase();if(e.id)s+='#'+e.id;if(e.classList.length)s+='.'+[...e.classList].join('.');return s;};

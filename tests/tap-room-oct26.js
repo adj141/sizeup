@@ -1,13 +1,14 @@
+const path=require('path');
 // Oct 26 (AJ approved): tapping a wall on the Fire Origin screen must pick the room that sits behind that spot on THAT side and floor.
 // Bug: hidden/windowless rooms were skipped and side pictures used Side A's room positions, so the floor-2 B/C-corner wall on Sides B and C
 // picked Bedroom 3/1/2 instead of Bedroom 4. Fix: per-side footprint map (views[side].taps) in buildings.js; zoneAt uses it.
 const {chromium}=require('playwright-core');global.window={};
-const BLD=require('/workspace/sizeup/src/buildings.js');
+const BLD=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
 (async()=>{
 const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await br.newPage({viewport:{width:1280,height:800}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.goto('file:///workspace/sizeup/index.html#noautoplay#nowhatsnew');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);
+await p.goto('file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay#nowhatsnew');await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);
 async function open(sample){await p.evaluate(s=>{document.querySelector(`.sample[data-sample=${s}]`).click();const z=window.__sizeup;z.A.maxScreen=Math.max(z.A.maxScreen,2);z.show(2);},sample);await p.waitForTimeout(300);}
 const at=(sd,pts)=>p.evaluate(([sd,pts])=>{const z=window.__sizeup;z.setSide(sd);const V=z.curView();return pts.map(q=>z.zoneAt(q[0],q[1]));},[sd,pts]);
 const V=(b,sd)=>{const v=(b.views||{})[sd]||{};return sd==='A'?{...b,...v,W:b.W,H:b.H,floors:b.floors,bldg:b.bldg}:v;};

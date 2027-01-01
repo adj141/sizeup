@@ -1,6 +1,7 @@
+const path=require('path');
 // Regression: with Command fundamentals OFF, the model must behave exactly as the Phase 1 build (git 08a5429).
-global.window={};const B=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');
-delete require.cache[require.resolve('/workspace/sizeup/src/model.js')];const M0=require('./base/model.js');
+global.window={};const B=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');
+delete require.cache[require.resolve(require('path').resolve(__dirname,'..')+'/src/model.js')];const M0=require('./base/model.js');
 // Baselines: every scenario is compared with the Phase 1 model (base/model.js), EXCEPT basement-origin fires, which the basement smoke fix
 // (Oct 11, 2026) deliberately changed: a slow basement-to-attic chase (NIOSH 2018-154, teaching rate) moves attic smoke values. Those are compared
 // with base/model.basementfix.js, a snapshot of the model at that fix, and are also required to DIFFER from Phase 1 (so the change stays deliberate).

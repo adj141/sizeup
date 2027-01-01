@@ -1,6 +1,7 @@
+const path=require('path');
 // Command fundamentals mode: node model tests + browser UI tests. Run: node command.js
 const {chromium}=require('playwright-core');const fs=require('fs');
-global.window={};const BLD=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;/* Oct 22b: pre-glass/flashover/seepage-reading behaviour (new rules tested in glass-flashover-oct22.js) */
+global.window={};const BLD=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;/* Oct 22b: pre-glass/flashover/seepage-reading behaviour (new rules tested in glass-flashover-oct22.js) */
 let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;}else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('\n# '+n);
 const NOTE='not affiliated with, endorsed by, or a substitute for any commercial incident-command certification program';
 function mk(o={}){const sc={sceneId:'house',origin:o.origin||'liv',fuel:'modern',preburn:o.preburn||360,openings:{},doors:{},occupant:o.occ||'none',wind:{dir:'calm',spd:0},glass:'fails',seed:o.seed||5,actions:[],tNow:0,
@@ -78,7 +79,7 @@ sec('model: export/replay determinism');
 
 /* ---------------- browser ---------------- */
 const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});require('./ui-reveal.js')(br);
-const URL='file:///workspace/sizeup/index.html#noautoplay';
+const URL='file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay';
 async function page(vp){const p=await br.newPage({viewport:vp||{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.errs=errs;await p.goto(URL);await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.evaluate(()=>{const M=window.__sizeup.M;if(M.UGLASS){M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;}});return p;}
 async function drill(p,o={}){await p.evaluate(async o=>{const M=window.__sizeup.M;await window.__sizeup.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'liv',fuel:'modern',preburn:o.preburn||360,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:5,actions:[],tNow:0,mode:o.mode||'solo',hideAnswers:!!o.hide,
   companies:M.PRESETS.generic.companies(),...(o.off?{}:{command:{on:true,sub:{...(o.sub||{})},set:{...(o.set||{})},terms:{}}})});window.__sizeup.A.playing=false;window.__sizeup.syncUI();},o);await p.waitForTimeout(150);}
@@ -186,11 +187,11 @@ sec('browser: Oct 13 fixes: assign staged companies from the board, BC transfer,
   const r=await p.evaluate(()=>{const s=document.querySelector('#s4 .slot').getBoundingClientRect(),tb=document.querySelector('.topbar').getBoundingClientRect(),c=document.querySelector('#coList').getBoundingClientRect();return{top:s.top,bot:s.bottom,h:s.height,tb:tb.bottom,co:c.top,y:scrollY,fits:document.scrollingElement.scrollHeight<=innerHeight+2};});
   ok((r.y>100||r.fits)&&r.top>=r.tb-2&&r.top<=r.tb+16,`${vp.width}px: scene stays pinned under the top bar after scrolling (${JSON.stringify(r)})`);
   if(vp.width<500){ok(r.bot<vp.height*.45,'phone: pinned scene uses under 45% of the screen ('+Math.round(r.bot)+'px)');ok(r.co<vp.height,'phone: company list visible below the scene');
-   await p.screenshot({path:'/workspace/sizeup/screens/fixes-oct13/after/04-sticky-phone-390.png'});}
-  else await p.screenshot({path:'/workspace/sizeup/screens/fixes-oct13/after/04-sticky-desktop.png'});
+   await p.screenshot({path:require('path').resolve(__dirname,'..')+'/screens/fixes-oct13/after/04-sticky-phone-390.png'});}
+  else await p.screenshot({path:require('path').resolve(__dirname,'..')+'/screens/fixes-oct13/after/04-sticky-desktop.png'});
   ok(!p.errs.length,'no errors '+p.errs.join());await p.close();}}
 sec('browser: pick lists (one compact row per company, one panel open)');
-{const D='/workspace/sizeup/screens/picklists-built/';require('fs').mkdirSync(D,{recursive:true});
+{const D=require('path').resolve(__dirname,'..')+'/screens/picklists-built/';require('fs').mkdirSync(D,{recursive:true});
  for(const [off,vp,name] of [[true,{width:390,height:844},'phone-cmd-off'],[false,{width:1280,height:900},'desktop-cmd-on'],[false,{width:390,height:844},'phone-cmd-on'],[true,{width:1280,height:900},'desktop-cmd-off']]){const p=await page(vp);await drill(p,{off,preburn:210});await adv(p,200);
   ok((await p.$$('#coList .copanel:not([hidden])')).length===0,name+': all rows collapsed at first');
   await openCo(p,'E1');await openCo(p,'L1');ok((await p.$$('#coList .copanel:not([hidden])')).length===1&&await vis(p,'#coList .corow2[data-co="L1"] .copanel'),name+': opening L1 closes E1 (one panel at a time)');

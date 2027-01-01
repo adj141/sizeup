@@ -1,6 +1,7 @@
+const path=require('path');
 // Oct 21 iOS-style redesign: layout, reachability and What's New checks. Run: node redesign.js (runall.sh rewrites the path)
 const {chromium}=require('playwright-core');
-const URL0='file:///workspace/sizeup/index.html';const URL=URL0+'#noautoplay';
+const URL0='file://'+require('path').resolve(__dirname,'..')+'/index.html';const URL=URL0+'#noautoplay';
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL: '+m);}};const sec=t=>console.log('\n# '+t);
 const PH={width:390,height:844};
 (async()=>{const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});require('./ui-reveal.js')(br);
@@ -69,7 +70,7 @@ sec('What’s New and About');
 {const p=await page(PH,URL0);await p.waitForTimeout(700);const V=await p.evaluate(()=>window.__sizeup.VERSION);
  const r=await p.evaluate(()=>{const s=document.querySelector('#sh-whatsnew');return{on:s.classList.contains('on'),btns:[...s.querySelectorAll('button')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())};});
  ok(r.on,'first launch: What’s New sheet shows');ok(r.btns.length===1&&r.btns[0]==='Continue','one Continue button ('+r.btns.join('|')+')');
- await p.screenshot({path:'/workspace/sizeup/screens/ios-redesign/after-00-whats-new.png'}).catch(()=>{});
+ await p.screenshot({path:require('path').resolve(__dirname,'..')+'/screens/ios-redesign/after-00-whats-new.png'}).catch(()=>{});
  await p.click('#dim',{position:{x:20,y:20}}).catch(()=>{});ok(await p.evaluate(()=>document.querySelector('#sh-whatsnew').classList.contains('on')),'backdrop tap does not dismiss it');
  await p.click('#wnContinue');ok(await p.evaluate(V=>localStorage.getItem(window.__sizeup.WN_KEY)===V,V),'Continue stores the version');
  await p.reload();await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.evaluate(()=>{const M=window.__sizeup.M;if(M.UGLASS){M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;}});await p.waitForTimeout(700);ok(await p.evaluate(()=>!document.querySelector('#sh-whatsnew').classList.contains('on')),'second launch: no sheet');

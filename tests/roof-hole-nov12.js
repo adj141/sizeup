@@ -1,12 +1,13 @@
+const path=require('path');
 // Nov 12 2026 (AJ): remove the Side C hall window (w2h); build the approved roof-hole rules R1–R7
 // (not R8 cut-and-hold). Fire behavior is cited to the UL FSRI vertical ventilation study (Kerber 2013)
 // and the FSRI attic study. Cut times are teaching values (TV).
 // Run: node roof-hole-nov12.js
-global.window={};const B=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');
-const fs=require('fs');const V=eval(fs.readFileSync('/workspace/sizeup/src/visual.js','utf8')+';SizeupVisual');
+global.window={};const B=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');
+const fs=require('fs');const V=eval(fs.readFileSync(require('path').resolve(__dirname,'..')+'/src/visual.js','utf8')+';SizeupVisual');
 const {chromium}=require('playwright-core');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
-const URL='file:///workspace/sizeup/index.html#noautoplay#nowhatsnew';
+const URL='file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay#nowhatsnew';
 const scn=(o={})=>({format:'sizeup-scenario',v:2,sceneId:'house',origin:o.origin||'br3',fuel:o.fuel||'modern',preburn:o.preburn||360,openings:o.openings||{fd:'open'},doors:o.doors||{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:o.seed||7,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies()});
 const mk=(o={})=>{const S=M.create(B.house,scn(o));M.run(S,S.tArr);return S;};
 const openRoof=(S,zone,extra={})=>{M.act(S,{kind:'_roofdone',zone,t:S.t,...extra});M.run(S,1);};

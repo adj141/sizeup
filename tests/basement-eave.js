@@ -1,9 +1,10 @@
+const path=require('path');
 // Oct 13 (2): basement fire must not put smoke at the 2nd-floor eaves, or floating plumes, without a model reason. Run: node basement-eave.js
 const {chromium}=require('playwright-core');const fs=require('fs'),cp=require('child_process');
-global.window={};const BLD=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;/* Oct 22b: pre-glass/flashover/seepage-reading behaviour (new rules tested in glass-flashover-oct22.js) */M.STRUCT.on=false;M.BGLASS.on=false;
-const V=eval(fs.readFileSync('/workspace/sizeup/src/visual.js','utf8')+';SizeupVisual');
+global.window={};const BLD=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;/* Oct 22b: pre-glass/flashover/seepage-reading behaviour (new rules tested in glass-flashover-oct22.js) */M.STRUCT.on=false;M.BGLASS.on=false;
+const V=eval(fs.readFileSync(require('path').resolve(__dirname,'..')+'/src/visual.js','utf8')+';SizeupVisual');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('\n# '+n);
-const B=BLD.house,OUT='/workspace/sizeup/screens/basement-eave-oct13/';
+const B=BLD.house,OUT=require('path').resolve(__dirname,'..')+'/screens/basement-eave-oct13/';
 const mk=door=>M.create(B,{sceneId:'house',origin:'bsmt',fuel:'modern',preburn:0,openings:{},doors:{'kit-bsmt':door},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:5,actions:[],tNow:0,companies:M.PRESETS.generic.companies()});
 sec('model: basement fire, 0-10 min, every side');
 for(const door of ['closed','open']){const S=mk(door);let bad=[],float=[],ridge=[];
@@ -28,7 +29,7 @@ from PIL import Image,ImageStat
 a=Image.open('${a}').convert('L');b=Image.open('${b}').convert('L');W,H=a.size
 box=(int(W*.15),int(H*.0),int(W*.98),int(H*.42)) # sky and roof above the 2nd-floor eave
 print(ImageStat.Stat(a.crop(box)).mean[0]-ImageStat.Stat(b.crop(box)).mean[0])`],{encoding:'utf8'}).trim();const R={};
- for(const [k,url] of [['before','file:///workspace/sizeup/tests/base/builds/pre-eave-fix-c970ed3.html#noautoplay'],['after','file:///workspace/sizeup/index.html#noautoplay']]){fs.mkdirSync(OUT+k,{recursive:true});
+ for(const [k,url] of [['before','file://'+require('path').resolve(__dirname,'..')+'/tests/base/builds/pre-eave-fix-c970ed3.html#noautoplay'],['after','file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay']]){fs.mkdirSync(OUT+k,{recursive:true});
   for(const sd of ['A','C','D']){await shot(url,sd,5,`${OUT}${k}/side${sd}-0s.png`);for(const t of [360,540]){await shot(url,sd,t,`${OUT}${k}/side${sd}-${t}s.png`);R[k+sd+t]=lum(`${OUT}${k}/side${sd}-0s.png`,`${OUT}${k}/side${sd}-${t}s.png`);}}}
  console.log(JSON.stringify(R));// Side C is excluded: its walk-out basement window is in view and its own smoke column rises past the eave (justified)
  for(const sd of ['A','D'])for(const t of [360,540])ok(R['after'+sd+t]<R['before'+sd+t]*.5&&R['after'+sd+t]<6,`Side ${sd} at ${t/60} min: darkening above the upper eave ${R['before'+sd+t].toFixed(1)} before -> ${R['after'+sd+t].toFixed(1)} after`);

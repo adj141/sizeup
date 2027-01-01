@@ -4,7 +4,7 @@
 global.window={};const {chromium}=require('playwright-core');
 const http=require('http');const fs=require('fs');const path=require('path');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
-const ROOT='/workspace/sizeup-live';
+const ROOT=require('path').resolve(__dirname,'..');
 const HOUSE=path.join(ROOT,'assets/house.jpg');
 const AJ='/workspace/uploads/aj-photo-standin.png';
 

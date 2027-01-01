@@ -1,9 +1,10 @@
+const path=require('path');
 // Oct 29 (AJ): "When I click end and then go to the next screen I can't reset the sim."
 // Root cause: Reset to Arrival (and Start Drill) rebuilt the clock and fire but left the locked-in size-up (calls, score, revealed
 // answers), the checklist ticks, the typed radio report and (Start Drill) the ended flag. After End -> Done -> Reset the Size-Up tab
 // still showed the old locked result and no way to make new calls. clearRun() now clears all of it. Phone (390x844) and desktop.
 const {chromium}=require('playwright-core');
-const URL='file:///workspace/sizeup/index.html#noautoplay#nowhatsnew'.replace('#noautoplay','');
+const URL='file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay#nowhatsnew'.replace('#noautoplay','');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
 (async()=>{const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 for(const [vn,vp,phone] of [['phone',{width:390,height:844},true],['desktop',{width:1280,height:800},false]]){

@@ -1,3 +1,4 @@
+const path=require('path');
 // Oct 22 smoke fix (AJ, live redesign 3b7c3ca): 2-story house, 1st-floor B/C-corner kitchen fire, arrival 3.5 min, default doors/windows.
 //  1. Smoke through the gaps of INTACT glass was read and drawn as Heavy / Pressurized black smoke that climbed past the floor above
 //     (it looked like heavy smoke from the 2nd-floor windows). FSRI-HV08 9.3 / Fig. 481: smoke visible from the windows of the closed
@@ -6,9 +7,9 @@
 //     footprint (house + 1-storey garage) as its corner. Now it rises at the corner of the upper-floor eave, from window height.
 // Every plume, on every side, 0-15 min, must sit on the building's roofline or openings.
 const fs=require('fs');global.window={};
-const BLD=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');
+const BLD=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');
 const ld=f=>{delete require.cache[require.resolve(f)];return require(f);};const M0=ld('./base/model.pre-smoke-oct22.js');
-const V=new Function(fs.readFileSync('/workspace/sizeup/src/visual.js','utf8')+';return SizeupVisual;')();
+const V=new Function(fs.readFileSync(require('path').resolve(__dirname,'..')+'/src/visual.js','utf8')+';return SizeupVisual;')();
 const V0=new Function(fs.readFileSync('./base/visual.pre-smoke-oct22.js','utf8')+';return SizeupVisual;')();
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
 const base={sceneId:'house',origin:'kit',fuel:'modern',preburn:0,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:10,actions:[],tNow:0,companies:M.PRESETS.generic.companies()};

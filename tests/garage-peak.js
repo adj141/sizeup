@@ -1,9 +1,10 @@
+const path=require('path');
 // Oct 13 garage peak fix: a garage fire showed smoke at the roof peak on Side B (the garage is a 1-story wing on the D end, hidden behind
 // the house from B). Cause: the far-side (Side D) garage window failed and the hidden-side rule drew a "behind the ridge" plume at the peak.
 const {chromium}=require('playwright-core');const fs=require('fs');global.window={};
-const BLD=require('/workspace/sizeup/src/buildings.js');const M=require('/workspace/sizeup/src/model.js');M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;/* Oct 22b: pre-glass/flashover/seepage-reading behaviour (new rules tested in glass-flashover-oct22.js) */
+const BLD=require(require('path').resolve(__dirname,'..')+'/src/buildings.js');const M=require(require('path').resolve(__dirname,'..')+'/src/model.js');M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;/* Oct 22b: pre-glass/flashover/seepage-reading behaviour (new rules tested in glass-flashover-oct22.js) */
 const ld=f=>{delete require.cache[require.resolve(f)];return require(f);};const M0=ld('./base/model.pre-garagefix.js');
-const V=new Function(fs.readFileSync('/workspace/sizeup/src/visual.js','utf8')+';return SizeupVisual;')();
+const V=new Function(fs.readFileSync(require('path').resolve(__dirname,'..')+'/src/visual.js','utf8')+';return SizeupVisual;')();
 const V0=new Function(fs.readFileSync('./base/visual.pre-garagefix.js','utf8')+';return SizeupVisual;')();
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
 const b=BLD.house;const scn={sceneId:'house',origin:'gar',fuel:'modern',preburn:0,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:12345,actions:[],tNow:0,companies:M.PRESETS.generic.companies()};
@@ -30,11 +31,11 @@ ok(firstB&&firstB.t>=10*60,`not before 10 min (first at ${firstB&&(firstB.t/60).
 sec('other origins unchanged by the fix (no garage zone involved)');
 {M.GAPS.on=false;/* Oct 22: compared with the Oct 22 smoke fixes off (they change gap smoke and corner plumes for every fire) */let bad=0,n=0;for(const o of ['liv','kit','br1','br3','bsmt']){const a=M.create(b,{...JSON.parse(JSON.stringify(scn)),origin:o});for(let t=0;t<=600;t++){if(a.z.gar.ign)break;if(t%60===0)for(const sd of 'ABCD'){n++;if(JSON.stringify(V.build(a,b,M,sd).emitters)!==JSON.stringify(V0.build(a,b,M,sd).emitters))bad++;}M.step(a);}}
  M.GAPS.on=true;ok(bad===0,`emitters identical old vs new for non-garage fires (${n} frames, ${bad} differ)`);}
-(async()=>{const OUT='/workspace/sizeup/screens/garage-peak-oct13/';fs.mkdirSync(OUT,{recursive:true});
+(async()=>{const OUT=require('path').resolve(__dirname,'..')+'/screens/garage-peak-oct13/';fs.mkdirSync(OUT,{recursive:true});
  const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const shot=async(url,side,t,file)=>{const p=await br.newPage({viewport:{width:1280,height:900}});await p.goto(url);await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.evaluate(()=>{const M=window.__sizeup.M;if(M.UGLASS){M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;}});
   await p.evaluate(async t=>{const u=window.__sizeup,M=u.M;await u.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'gar',fuel:'modern',preburn:t,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:12345,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies()});u.A.playing=false;},t);
   await p.evaluate(s=>{window.__sizeup.setSide(s);window.__sizeup.syncUI();},side);await p.addStyleTag({content:'.toast{display:none!important}'});await p.waitForTimeout(3000);await p.locator('.slot .stage').screenshot({path:file});await p.close();};
- for(const [k,url] of [['before','file:///workspace/sizeup/tests/base/builds/pre-garage-fix-be661a9.html#noautoplay'],['after','file:///workspace/sizeup/index.html#noautoplay']])
+ for(const [k,url] of [['before','file://'+require('path').resolve(__dirname,'..')+'/tests/base/builds/pre-garage-fix-be661a9.html#noautoplay'],['after','file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay']])
   for(const [sd,t] of [['B',480],['B',840],['B',1200],['A',480],['C',480],['D',480]])await shot(url,sd,t,`${OUT}${k}-side${sd}-${t/60}min.png`);
  await br.close();console.log(`\ngarage-peak suite: ${pass} pass, ${fail} fail`);process.exit(fail?1:0);})();

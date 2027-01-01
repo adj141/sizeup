@@ -3,7 +3,7 @@
 global.window={};const {chromium}=require('playwright-core');
 const http=require('http');const fs=require('fs');const path=require('path');
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('  FAIL:',m);}};const sec=n=>console.log('# '+n);
-const ROOT='/workspace/sizeup-live';
+const ROOT=require('path').resolve(__dirname,'..');
 const HOUSE=path.join(ROOT,'assets/house.jpg');
 const AJ='/workspace/uploads/aj-photo-standin.png';
 
@@ -23,7 +23,7 @@ function startServer(dir,port){return new Promise((res,rej)=>{
 (async()=>{
   const srv=await startServer(ROOT,8766);
   const URL_HTTP='http://127.0.0.1:8766/index.html#noautoplay#nowhatsnew';
-  const URL_FILE='file:///workspace/sizeup-live/index.html#noautoplay#nowhatsnew';
+  const URL_FILE='file://'+require('path').resolve(__dirname,'..')+'/index.html#noautoplay#nowhatsnew';
   const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const VP={viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true};
 
