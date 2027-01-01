@@ -34,6 +34,7 @@ for(const [name,launch] of [
     const bg=getComputedStyle(det).backgroundColor;
     const title=item.querySelector('b'),tr=title.getBoundingClientRect(),dr=det.getBoundingClientRect(),cs=getComputedStyle(item);
     const nav=det.querySelector('.dnav').getBoundingClientRect();
+    const modalBox=document.querySelector('#modal .box');
     const hit=document.elementFromPoint(tr.left+Math.min(20,tr.width/2),tr.top+tr.height/2);
     const note=det.querySelector(':scope > .note');
     const bad=[];
@@ -43,6 +44,9 @@ for(const [name,launch] of [
     if(parseFloat(cs.paddingLeft)<16||parseFloat(cs.paddingRight)<16||tr.left<dr.left+16||tr.right>dr.right-16)bad.push('missing side padding');
     if(tr.top<nav.bottom-1)bad.push('title overlaps header');
     if(!hit||!det.contains(hit))bad.push('title covered');
+    if(Math.abs(dr.height-modalBox.clientHeight)>2||Math.abs(dr.width-modalBox.clientWidth)>2)bad.push('detail does not fill the debrief window');
+    const navTitle=det.querySelector('.dnav b').getBoundingClientRect();
+    if(Math.abs((navTitle.left+navTitle.right)/2-(dr.left+dr.right)/2)>4)bad.push('header title not centered');
     if(!note||!visible(note)||note.textContent.trim()!=='Training prototype · not for operational use')bad.push('training label missing');
     return bad.map(b=>i+': '+b);
    },i);

@@ -339,7 +339,7 @@ body.xfer-open #cmdCard .cf-pmt.blue h4{display:none}
 .modal .box:has(.dbdet:not([hidden])){overflow:hidden}
 .dbdet .dnav{position:sticky;background:#000;padding-top:0;margin-bottom:8px}
 .debrief .item.dbd{padding:4px 20px 0;font-size:15px;border:0;overflow-wrap:anywhere}
-.debrief:has(> .dbdet:not([hidden])) > :not(.dbdet){display:none}
+.debrief:has(> .dbdet:not([hidden])) > :not(.dbdet){visibility:hidden}
 .debrief .dbdet > .note{margin:24px auto 0}
 @media (min-width:700px){.dbdet,.dbdet .dnav{background:#111}}
 .debrief .item b{font-size:17px;margin-bottom:6px}
