@@ -22,7 +22,7 @@ for(const [vn,vp,phone] of [['phone',{width:390,height:844},true],['desktop',{wi
  const fresh=await snap('#toBoard');
  ok(fresh.t===210&&fresh.acts===0&&!fresh.locked&&fresh.lockBtn,`fresh drill at T+0 (t ${fresh.t}), size-up unlocked`);
  const dirty=async()=>{await T('#adv1');await p.evaluate(()=>{const z=window.__sizeup;z.setSide('B');z.setSide('C');z.A.calls.vol=2;z.A.calls.col='gray';z.renderBoard();document.querySelector('#radio').value='Engine 1 on scene, two-story, smoke showing';});
-   await T('#adv1');await T('#tabbar [data-pane=sizeup]');await T('#lockBtn');await T('#tabbar [data-pane=check]');await T('#checks .check');const d=await snap();
+   await T('#adv1');await p.evaluate(()=>window.__sizeup.goStep('sizeup'));await p.waitForTimeout(200);await T('#stepMain');await T('#tabbar [data-pane=check]');await T('#checks .check');const d=await snap();
    ok(d.t>300&&d.acts>0&&d.locked&&d.checks===1&&d.radio&&d.walked!==fresh.walked,`drill played: t ${d.t}, ${d.acts} actions, size-up locked ${d.lock&&d.lock.score}, 1 check, radio typed, sides walked`);
    await T('#navEnd');ok(await p.isVisible('#modal.show'),'End opens the debrief');const fin=await p.evaluate(()=>window.__sizeup.A.finished);ok(fin,'drill marked ended');
    await T('#mClose');ok(!(await p.isVisible('#modal.show')),'Done closes the debrief');await T('#tabbar [data-pane=check]');};
@@ -30,7 +30,7 @@ for(const [vn,vp,phone] of [['phone',{width:390,height:844},true],['desktop',{wi
    const bad=keys.filter(k=>JSON.stringify(a[k])!==JSON.stringify(fresh[k]));ok(bad.length===0,`${label}: state identical to a fresh drill (${bad.map(k=>k+'='+JSON.stringify(a[k]).slice(0,60)+' vs '+JSON.stringify(fresh[k]).slice(0,60)).join('; ')||'clock, fire, companies, answer key, size-up, checklist, radio'})`);};
  for(const r of [1,2]){await dirty();await p.locator('#resetBtn').scrollIntoViewIfNeeded();const a=await snap('#resetBtn');same(a,`Reset to Arrival, round ${r}`);
    ok(await p.evaluate(()=>window.__sizeup.A.playing),`round ${r}: clock running after reset`);
-   await T('#tabbar [data-pane=sizeup]');const panel=await p.evaluate(()=>document.querySelector('#pane-sizeup').innerText);const lv=await p.isVisible('#lockBtn');ok(!/You: .*Model: /.test(panel)&&lv,`round ${r}: Size-Up tab shows fresh calls and Lock In again, no old result (lock button visible ${lv}; panel: ${panel.slice(0,160).replace(/\n/g,' | ')})`);
+   await p.evaluate(()=>window.__sizeup.goStep('sizeup'));await p.waitForTimeout(200);const panel=await p.evaluate(()=>document.querySelector('#pane-sizeup').innerText);const lv=await p.isVisible('#stepMain')&&/Lock In/.test(await p.textContent('#stepMain'));ok(!/You: .*Model: /.test(panel)&&lv,`round ${r}: Size-Up step shows fresh calls and Lock In again, no old result (lock button visible ${lv}; panel: ${panel.slice(0,160).replace(/\n/g,' | ')})`);
    // the clock keeps running after a modal now that the ended flag is clear
    await p.evaluate(()=>{const z=window.__sizeup;z.A.playing=true;});await T('[data-info]').catch(()=>{});if(await p.isVisible('#modal.show')){await T('#mClose');ok(await p.evaluate(()=>window.__sizeup.A.playing),`round ${r}: clock resumes after closing an info card`);}}
  // End -> Edit Conditions -> Start Drill

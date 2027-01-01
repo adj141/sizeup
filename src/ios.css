@@ -604,17 +604,17 @@ summary{min-height:44px;box-sizing:border-box;align-content:center}
 
 /* ---- Guided path phase 2 (2027.01.02): progress strip, step bar, Facts pill, clock speed ---- */
 html{scroll-padding-bottom:calc(96px + var(--safeb))}
-body.scr4 main{padding-bottom:calc(104px + var(--safeb))}
-.gstrip{display:flex;align-items:flex-start;justify-content:space-between;padding:8px 16px 10px;background:#000;border-bottom:.5px solid var(--sep);position:relative}
-.gstrip::before{content:"";position:absolute;left:36px;right:36px;top:20px;height:1px;background:var(--sep);z-index:0}
-.gstep{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0;user-select:none}
-.gstep i{width:24px;height:24px;border-radius:50%;background:var(--grp2);color:var(--sec);font-style:normal;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+body.scr4 main{padding-bottom:calc(84px + var(--safeb))}
+.gstrip{display:flex;align-items:flex-start;justify-content:space-between;padding:5px 16px 6px;background:#000;border-bottom:.5px solid var(--sep);position:relative}
+.gstrip::before{content:"";position:absolute;left:36px;right:36px;top:16px;height:1px;background:var(--sep);z-index:0}
+.gstep{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;min-width:0;user-select:none}
+.gstep i{width:22px;height:22px;border-radius:50%;background:var(--grp2);color:var(--sec);font-style:normal;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .gstep span{font-size:11px;color:var(--sec);white-space:nowrap}
 .gstep.on i{background:var(--fill-red);color:#fff}
 .gstep.on span{color:#fff;font-weight:600}
 .gstep.done i{background:var(--grp2);color:#fff}
 .kicker{font-size:12px;letter-spacing:.4px;color:var(--sec);text-transform:uppercase;margin-bottom:4px;font-weight:600}
-.stepbar{padding:12px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.stepbar{padding:8px 16px 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .stepbar .cta{margin:0;width:100%}
 .steplnk{min-height:44px;min-width:44px;padding:0 16px;color:var(--tint-text);font-size:16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .sinfo{right:5px;bottom:4px;width:auto;min-width:44px;height:44px;min-height:44px;padding:0 14px;border-radius:22px;background:rgba(0,0,0,.65);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:14px;font-weight:600}

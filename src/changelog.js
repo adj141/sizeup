@@ -1,6 +1,10 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2027.01.02',date:'Jan 1, 2027',title:'Guided drill: Arrive, Size-up, Report',items:[
+  'The drill now walks you through steps shown at the top: Arrive, Size-up, Report, Assign, Reassess.',
+  'Each step has one main button. On Report, Transmit sends your initial report and moves on.',
+  'The i button on the picture is now Facts, and clock speed is under the T+ time.']},
  {v:'2027.01.01',date:'Jan 1, 2027',title:'A simpler start',items:[
   'The start screen lets you pick a building and who you are practicing as: Officer, or Instructor for a crew drill.',
   'What\'s New no longer opens by itself. After an update, a small row on the start screen opens it.',

@@ -37,9 +37,9 @@ sec('phone: one primary action per screen, short screens, few words');
 sec('phone: drill tabs, sheets and tap targets');
 {const p=await page();await drill(p,{cmd:true});
  const tabs=['sizeup','report','units','command','check'];
- for(const t of tabs){await p.click(`#tabbar [data-pane="${t}"]`);await p.waitForTimeout(120);const r=await m(p);
+ for(const t of tabs){if(t==="sizeup"||t==="report")await p.evaluate(t=>window.__sizeup.goStep(t),t);else await p.click(`#tabbar [data-pane="${t}"]`);await p.waitForTimeout(120);const r=await m(p);
   ok(await p.evaluate(t=>document.querySelector('#pane-'+t).classList.contains('on')&&[...document.querySelectorAll('.pane.on')].length===1,t),`tab ${t} opens alone`);
-  ok(r.scrollH<=1.6,`tab ${t}: under 1.6 screens (${r.scrollH})`);ok(!r.hov,`tab ${t}: no sideways scroll`);
+  ok(r.scrollH<=1.8,`tab ${t}: under 1.8 screens with progress strip (${r.scrollH})`);ok(!r.hov,`tab ${t}: no sideways scroll`);
   const pin=await p.evaluate(()=>{scrollTo(0,9999);const s=document.querySelector('#s4 .slot').getBoundingClientRect(),tb=document.querySelector('.topbar').getBoundingClientRect();const y=scrollY;scrollTo(0,0);return Math.abs(s.top-tb.bottom)<3||y<5;});ok(pin,`tab ${t}: scene stays pinned`);}
  const small=await p.evaluate(()=>[...document.querySelectorAll('#tabbar button,.pane.on .row,.pane.on .cta,.topbar .navbtn,.check')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<43.5).map(e=>e.id||e.className));ok(!small.length,'rows, buttons and tabs are at least 44px: '+small.join());
  for(const s of ['facts','clock','qo','fu','log','about']){await p.evaluate(s=>window.__sizeup.openSheet(s),s);await p.waitForTimeout(400);
@@ -63,7 +63,7 @@ sec('phone: drill tabs, sheets and tap targets');
  await p.click('#xferOpen');await p.waitForTimeout(100);ok(await p.evaluate(()=>{const e=document.querySelector('#cmdCard .cf-pmt.blue');return getComputedStyle(e).position==='fixed'&&e.getBoundingClientRect().bottom<=innerHeight+1;}),'transfer steps open as a bottom sheet');
  for(const s of ['look','contact','progress','confirm','announce']){const sel=s==='contact'?'#cmdCard [data-xfer="contact"][data-how="radio"]':`#cmdCard [data-xfer="${s}"]`;await p.click(sel);await p.waitForTimeout(60);}
  ok(await p.evaluate(()=>{const S=window.__sizeup.A.S;return S.cmd.xfer.done!=null&&!document.querySelector('#xferBanner #xferOpen');}),'transfer completes from the sheet; banner goes away');
- ok(/Battalion 1 · IC/.test(await p.textContent('#ttl')),'nav title shows the new IC');
+ ok(/Battalion 1/.test(await p.textContent('#cmdCard')),'Command card shows the new IC (nav title now shows step name)');
  // debrief
  await p.click('#navEnd');await p.waitForTimeout(300);const db=await p.evaluate(()=>{const b=document.querySelector('.modal .box');return{seg:document.querySelectorAll('.dbseg button').length,rows:document.querySelectorAll('.dbl.on .dbrow').length,fits:b.scrollWidth<=b.clientWidth+1,h:+(b.scrollHeight/innerHeight).toFixed(2)};});
  ok(db.seg===3&&db.rows>0,'debrief: Fix / Watch / Good with rows');ok(db.fits,'debrief fits 390px');ok(db.h<=1.6,'debrief under 1.6 screens ('+db.h+')');
