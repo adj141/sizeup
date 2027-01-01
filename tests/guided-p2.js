@@ -29,7 +29,7 @@ for(const [vn,launch] of engines){
  ok((await p.textContent('#stepMain')).trim()==='Start Size-Up',vn+' Arrive main button is Start Size-Up');
  ok(!(await p.isVisible('#stepSkip'))&&!(await p.isVisible('#stepBack')),vn+' Arrive hides Skip and Back');
  ok(!(await p.isVisible('#tabbar [data-pane=sizeup]'))&&!(await p.isVisible('#tabbar [data-pane=report]')),vn+' Size-Up and Report tabs hidden in tabbar');
- ok(await p.isVisible('#tabbar [data-pane=units]')&&await p.isVisible('#tabbar [data-pane=command]')&&await p.isVisible('#tabbar [data-pane=check]'),vn+' Units, Command, Checklist tabs remain visible');
+ ok(!(await p.isVisible('#tabbar [data-pane=units]'))&&await p.isVisible('#tabbar [data-pane=command]')&&await p.isVisible('#tabbar [data-pane=check]'),vn+' Units tab hidden (Phase 3), Command and Checklist remain visible');
  ok((await p.textContent('.sinfo')).trim()==='Facts',vn+' photo pill reads Facts instead of i');
  ok(!(await p.isVisible('#speedPill')),vn+' old #speedPill is hidden');
  ok(/1×/.test(await p.textContent('#cbClock')),vn+' clock speed shown under T+ time');

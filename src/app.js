@@ -314,7 +314,7 @@ function syncUI(){const sc=A.scn;
   $$('#steps button').forEach(b=>{const n=+b.dataset.go;b.disabled=n>A.maxScreen;b.classList.toggle('on',n===A.screen);b.classList.toggle('done',n<A.screen);});
   $$('.modesw button').forEach(b=>b.classList.toggle('on',b.dataset.mode===A.mode));document.body.classList.toggle('crew',A.mode==='crew');document.body.classList.toggle('solo',A.mode==='solo');
   $('#playBtn').textContent=A.playing?'❚❚ Pause':'▶ Play';$('#playBtn').classList.toggle('primary',!A.playing);$('#playBtn').classList.toggle('outline',A.playing);$('#playBtn').setAttribute('aria-label',A.playing?'Pause the drill clock':'Start the drill clock');$('#hideBtn').textContent=A.hidden?'Reveal answers':'Hide answers';$('#evLbl').textContent=`Evolve +${A.stepSize<60?A.stepSize+' s':A.stepSize/60+' min'}`;
-  $('#dcToggle').setAttribute('aria-pressed',!!(A.S&&A.S.doorControl));$$('#checks .check').forEach(b=>b.setAttribute('aria-pressed',!!A.checks[b.dataset.k]));}
+  if($('#dcToggle'))$('#dcToggle').setAttribute('aria-pressed',!!(A.S&&A.S.doorControl));$$('#checks .check').forEach(b=>b.setAttribute('aria-pressed',!!A.checks[b.dataset.k]));}
 $$('.modesw button').forEach(b=>b.onclick=()=>{A.mode=b.dataset.mode;if(A.mode==='crew')A.hidden=true;layout();syncUI();renderBoard();});
 function isHidden(){return A.mode==='crew'?A.hidden:(A.hidden&&!A.locked);}
 function floorLabel(f){if(f==='Attic')return A.B.atticName||'Attic';if(f==='B')return'Basement';return'Floor '+f;}
@@ -382,7 +382,7 @@ function envText(){const S=A.S,e=S.scn.env||{};return [({day:'Daylight',dusk:'Du
 function setOpts(sel,html,def){const v=sel.value;
   if(sel._h!==html){sel.innerHTML=html;sel._h=html;if(sel._touched&&v&&[...sel.options].some(o=>o.value===v&&!o.disabled))sel.value=v;else{sel._touched=false;sel.value=def||'';}}
   else if(!sel._touched&&(def||'')!==v)sel.value=def||'';}
-['#lineSel','#ventSel','#searchSel'].forEach(id=>{const el=$(id);el.addEventListener('change',()=>{el._touched=!!el.value;el.classList.remove('need');});});
+['#lineSel','#ventSel','#searchSel'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>{el._touched=!!el.value;el.classList.remove('need');});});
 function burningIds(){return Object.values(A.S.z).filter(z=>z.ign&&!z.out).map(z=>z.id);}
 // every line target the player can pick: interior rooms, attic/cockloft via a pulled ceiling, exterior openings (incl. roof vents)
 function lineTargets(){const B=A.B,S=A.S,burn=new Set(burningIds());const T=[];
@@ -405,17 +405,17 @@ function defaultLine(T){const def=A.S.strategy==='Defensive';const c=T.filter(t=
 function lineStatus(l){const S=A.S;if(S.t<l.readyAt)return`en route, in position in ${fmt(l.readyAt-S.t)}`;if(l.flowing)return'flowing';
   const E=S.cos.find(e=>e.id===l.eng);if(E&&!(E.supplied||E.tankLeft>0))return`no water (${E.id} tank empty)`;return'standing by: no fire within reach';}
 function renderOrders(){const B=A.B,S=A.S;const T=lineTargets();const W=S.water;
-  setOpts($('#lineSel'),`<option value="">Attack line…</option>`+lineOptsHTML(T),defaultLine(T));
+  if($('#lineSel'))setOpts($('#lineSel'),`<option value="">Attack line…</option>`+lineOptsHTML(T),defaultLine(T));
   const fr=B.openings.find(o=>o.front);
-  setOpts($('#ventSel'),`<option value="">Ventilation…</option>`+B.openings.filter(o=>o.type==='window'||(o.type==='door'&&!o.front)).map(o=>`<option value="h:${o.id}">Horizontal: ${esc(o.name)}</option>`).join('')
+  if($('#ventSel'))setOpts($('#ventSel'),`<option value="">Ventilation…</option>`+B.openings.filter(o=>o.type==='window'||(o.type==='door'&&!o.front)).map(o=>`<option value="h:${o.id}">Horizontal: ${esc(o.name)}</option>`).join('')
     +B.zones.filter(z=>M.topZ(B,z)&&!z.hidden||z.attic).map(z=>`<option value="v:${z.id}">Vertical: roof over ${esc(z.name)}</option>`).join('')+(fr?`<option value="ppv">PPV/PPA fan at ${esc(fr.name)}</option><option value="fanoff">Fan off</option>`:''),'');
   const floors=[...new Set(B.zones.filter(z=>!z.attic).map(z=>z.floor))].sort();
-  setOpts($('#searchSel'),`<option value="">Search…</option>`+floors.map(f=>`<option value="${f}">Primary search: floor ${f}</option>`).join('')+floors.map(f=>`<option value="s2:${f}">Secondary search: floor ${f}</option>`).join(''),'');
-  {const e=S.scn.env||{};const lg=$('#lightsGo');lg.hidden=e.tod==='day'||S.lights||S.tasks.some(t=>t.kind==='lights'&&t.active);}
+  if($('#searchSel'))setOpts($('#searchSel'),`<option value="">Search…</option>`+floors.map(f=>`<option value="${f}">Primary search: floor ${f}</option>`).join('')+floors.map(f=>`<option value="s2:${f}">Secondary search: floor ${f}</option>`).join(''),'');
+  {const e=S.scn.env||{};const lg=$('#lightsGo');if(lg)lg.hidden=e.tod==='day'||S.lights||S.tasks.some(t=>t.kind==='lights'&&t.active);}
   // quick one-tap chips for burning places without a line
   const def=S.strategy==='Defensive';let q=[];
   {const seen=new Set();for(const t of T){if(!t.burn||t.used||seen.has(t.zone))continue;if(def?t.g!=='ext':t.g==='ext')continue;if(t.g==='attic'&&T.some(x=>x.zone===t.zone&&x.used))continue;seen.add(t.zone);q.push(t);}q=q.slice(0,4);}
-  const qh=q.map(t=>`<button data-t="${t.v}">＋ ${t.g==='ext'?'Exterior':'Line'} → ${esc(t.short)}</button>`).join('');
+  const qh=q.length?q.map(t=>`<button class="achip fire" data-t="${t.v}">${t.g==='ext'?'Exterior':'Line'} to ${esc(t.short)}</button>`).join(''):`<button class="achip" data-t="">Stretch a hoseline</button>`;
   const qe=$('#lineQuick');if(qe._h!==qh){qe.innerHTML=qh;qe._h=qh;}
   // lines list with reassign / withdraw; structure rebuilt only when lines or targets change
   const sig=JSON.stringify(W.lines.map(l=>[l.id,l.key]))+lineOptsHTML(T);const LL=$('#linesList');
@@ -429,17 +429,16 @@ function renderOrders(){const B=A.B,S=A.S;const T=lineTargets();const W=S.water;
   $('#opsStat').textContent=`Strategy: ${S.strategy||'not set'} · Lines: ${lines.join('; ')||'none'} · Search: ${srch.join('; ')||'none'}${S.fan&&S.fan.on?' · Fan running':''}`;}
 function needPick(sel){toast('Pick an option from the list first, then press the button.');sel.classList.add('need');sel.focus();setTimeout(()=>sel.classList.remove('need'),2500);}
 function doneSel(sel){sel._touched=false;}
-$('#lineGo').onclick=()=>{const el=$('#lineSel'),v=el.value;if(!v)return needPick(el);doneSel(el);order({kind:'line',target:v});};
-$('#ventGo').onclick=()=>{const el=$('#ventSel'),v=el.value;if(!v)return needPick(el);doneSel(el);if(v.startsWith('h:'))order({kind:'vent',type:'horizontal',opening:v.slice(2)});else if(v.startsWith('v:'))order({kind:'vent',type:'vertical',zone:v.slice(2)});else if(v==='ppv')order({kind:'vent',type:'ppv'});else order({kind:'vent',type:'none'});};
-$('#searchGo').onclick=()=>{const el=$('#searchSel'),v=el.value;if(!v)return needPick(el);doneSel(el);if(v.startsWith('s2:'))order({kind:'search',floor:v.slice(3),secondary:true});else order({kind:'search',floor:v});};
-$('#lightsGo').onclick=()=>{const S=A.S;const best=S.cos.filter(c=>!M.canDo(c,'lights')&&M.freeCrew(S,c)>=1).sort((a,b)=>Math.max(S.t,a.arriveAt)-Math.max(S.t,b.arriveAt))[0];if(!best){toast('No company has a free member for scene lighting. Release a task first.');return;}order({kind:'assign',co:best.id,task:'lights'});};
-$('#lineQuick').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)order({kind:'line',target:b.dataset.t});};
+if($('#lineGo'))$('#lineGo').onclick=()=>{const el=$('#lineSel'),v=el.value;if(!v)return needPick(el);doneSel(el);order({kind:'line',target:v});};
+if($('#ventGo'))$('#ventGo').onclick=()=>{const el=$('#ventSel'),v=el.value;if(!v)return needPick(el);doneSel(el);if(v.startsWith('h:'))order({kind:'vent',type:'horizontal',opening:v.slice(2)});else if(v.startsWith('v:'))order({kind:'vent',type:'vertical',zone:v.slice(2)});else if(v==='ppv')order({kind:'vent',type:'ppv'});else order({kind:'vent',type:'none'});};
+if($('#searchGo'))$('#searchGo').onclick=()=>{const el=$('#searchSel'),v=el.value;if(!v)return needPick(el);doneSel(el);if(v.startsWith('s2:'))order({kind:'search',floor:v.slice(3),secondary:true});else order({kind:'search',floor:v});};
+if($('#lightsGo'))$('#lightsGo').onclick=()=>{const S=A.S;const best=S.cos.filter(c=>!M.canDo(c,'lights')&&M.freeCrew(S,c)>=1).sort((a,b)=>Math.max(S.t,a.arriveAt)-Math.max(S.t,b.arriveAt))[0];if(!best){toast('No company has a free member for scene lighting. Release a task first.');return;}order({kind:'assign',co:best.id,task:'lights'});};
 $('#linesList').addEventListener('change',e=>{const s=e.target.closest('select.lre');if(!s||!s.value)return;const id=+s.closest('.lrow').dataset.id;order({kind:'reassign',line:id,target:s.value});});
 $('#linesList').addEventListener('click',e=>{if(e.target.id==='lwdAll'){order({kind:'line',target:'none'});return;}const b=e.target.closest('.lwd');if(!b)return;order({kind:'withdraw',line:+b.closest('.lrow').dataset.id});});
 $('#ucDebrief').onclick=()=>$('#finishBtn').click();
 $('#ucKeep').onclick=()=>{A.ucDismissed=A.S.underControl;A.playing=true;A.simAcc=0;syncUI();};
-$('#dcToggle').onclick=()=>order({kind:'doorcontrol',on:!A.S.doorControl});
-$('#supplyGo').onclick=()=>order({kind:'supply'});
+if($('#dcToggle'))$('#dcToggle').onclick=()=>order({kind:'doorcontrol',on:!A.S.doorControl});
+if($('#supplyGo'))$('#supplyGo').onclick=()=>order({kind:'supply'});
 function renderLog(){const S=A.S;const items=S.events.filter(e=>e.t>=S.tArr).slice().reverse();
   const pre=A.preEvents||[];
   $('#log').innerHTML=(items.length?items.map(e=>`<div class="e"><b>T+${fmt(e.t-S.tArr)}</b> · ${esc(e.msg)}${e.src&&SRC[e.src]?` <small><a href="${SRC[e.src].url}" target="_blank" rel="noopener">${e.src}</a></small>`:''}</div>`).join(''):'<div class="muted" style="font-size:14px">T+0: first-due arrival. Give orders, then Evolve to advance the clock.</div>')

@@ -1,6 +1,10 @@
 /* What's New (Oct 21). One entry per release, newest first. To publish a release, add an entry at the top:
    v = release id (also the version label), date = shown to the user, items = 1-3 short plain-language bullets for firefighters. */
 const CHANGELOG=[
+ {v:'2027.01.03',date:'Jan 1, 2027',title:'Assign step and one order path',items:[
+  'Assign is now step 4 with quick chips for burning rooms, water supply, and primary search above the unit list.',
+  'Place an order in 2 taps from a quick chip or 3 taps from a unit row.',
+  'Quick Order and the Units tab are removed now that Assign holds the chips and unit rows.']},
  {v:'2027.01.02',date:'Jan 1, 2027',title:'Guided drill: Arrive, Size-up, Report',items:[
   'The drill now walks you through steps shown at the top: Arrive, Size-up, Report, Assign, Reassess.',
   'Each step has one main button. On Report, Transmit sends your initial report and moves on.',

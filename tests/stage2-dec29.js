@@ -98,8 +98,8 @@ const tour=async function tour(p,visit){
    await p.evaluate(()=>scrollTo(0,0));
    await go('drill-'+t);
  }
- for(const s of ['mode','preview','mark','clock','facts','qo','vt','vtlist','fu','updates','log','about','whatsnew']){
-   await p.evaluate(s=>{document.querySelectorAll('.sheet.on').forEach(e=>e.classList.remove('on'));document.querySelector('#dim')&&document.querySelector('#dim').classList.remove('on');window.__sizeup.openSheet(s);},s);
+ for(const s of ['mode','preview','mark','clock','facts','target','vt','vtlist','fu','updates','log','about','whatsnew']){
+   await p.evaluate(s=>{document.querySelectorAll('.sheet.on').forEach(e=>e.classList.remove('on'));document.querySelector('#dim')&&document.querySelector('#dim').classList.remove('on');if(s==='target')window.__sizeup.openTargetSheet('line');else window.__sizeup.openSheet(s);},s);
    await go('sheet-'+s,true);
  }
  await p.evaluate(()=>{document.querySelectorAll('.sheet.on').forEach(e=>e.classList.remove('on'));window.__sizeup.showTab&&0;});

@@ -176,7 +176,15 @@
     <div class="sec"><div class="list"><button class="row chev" data-sheet="fu" id="fuRow"><span class="k">Follow-Up Report</span><span class="v" id="vFu">After 360</span></button></div></div>
    </div>
    <div class="pane" id="pane-units">
-    <div class="prompt ph"><div><h3>Units</h3><p>Tap a unit to assign it.</p></div><button class="pill tint" data-sheet="qo">Quick Order</button></div>
+    <div class="prompt">
+     <div class="kicker">STEP 4 OF 5 · ASSIGN</div>
+     <h3>Give your first orders</h3>
+     <div class="achips" id="assignChips">
+      <div class="quick" id="lineQuick" aria-label="Quick line orders"></div>
+      <button class="achip" id="chipSupply">Water supply</button>
+      <button class="achip" id="chipSearch">Primary search</button>
+     </div>
+    </div>
     <div class="sec"><div class="list colist" id="coList"></div><div class="secf">Times are arrival after you (T+).</div></div>
     <div class="sech">Hoselines</div>
     <div class="sec"><div class="lines" id="linesList"></div><div class="statline secf" id="opsStat"></div></div>
@@ -214,7 +222,7 @@
  <nav class="tabbar" id="tabbar" aria-label="Drill sections">
   <button data-pane="sizeup" class="on" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Size-Up</button>
   <button data-pane="report" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 3V1M10 8h4"/></svg>Report</button>
-  <button data-pane="units"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="13" height="9" rx="1"/><path d="M15 11h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Units</button>
+  <button data-pane="units" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="13" height="9" rx="1"/><path d="M15 11h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Units</button>
   <button data-pane="command"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V4h11l-2 4 2 4H4"/></svg>Command<span class="bdg" id="cmdBdg" hidden></span></button>
   <button data-pane="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Checklist</button>
  </nav>
@@ -268,18 +276,10 @@
  <button class="cta" id="evolveBtn"><span id="evLbl">Evolve +1 min</span></button></div>
 <div class="sheet" id="sh-facts" role="dialog" aria-label="Scene facts"><div class="grab"></div><div class="sh"><b>Scene Facts</b><button class="x" data-close aria-label="Close">✕</button></div>
  <div class="sec"><div class="list facts" id="facts"></div></div></div>
-<div class="sheet" id="sh-qo" role="dialog" aria-label="Quick order"><div class="grab"></div><div class="sh"><b>Quick Order<small>Goes to the soonest unit that can do it</small></b><button class="x" data-close aria-label="Close">✕</button></div>
- <div class="quick" id="lineQuick" aria-label="Quick line orders for burning rooms"></div>
- <div class="sec"><div class="list">
-  <div class="row"><select id="lineSel" aria-label="Attack line"></select><button class="pill tint" id="lineGo">Line</button></div>
-  <div class="row"><select id="ventSel" aria-label="Ventilation"></select><button class="pill tint" id="ventGo">Vent</button></div>
-  <div class="row"><select id="searchSel" aria-label="Primary search"></select><button class="pill tint" id="searchGo">Search</button></div>
- </div></div>
- <div class="sec"><div class="list">
-  <button class="row toggle" id="dcToggle" aria-pressed="false"><span class="k">Door Control<small>Entry door held to hose width</small></span><span class="sw"></span></button>
-  <button class="row tint" id="supplyGo">Establish Water Supply</button>
-  <button class="row tint" id="lightsGo" hidden>Scene Lighting</button>
- </div></div></div>
+<div class="sheet" id="sh-target" role="dialog" aria-label="Pick a target"><div class="grab"></div>
+ <div class="sh"><button class="navbtn back" data-close>‹ Assign</button><b id="tgtTitle">Line to…</b><button class="x" data-close aria-label="Close">✕</button></div>
+ <div class="tgtbody" id="tgtBody"></div>
+ <div class="secf pad" id="tgtNote"></div></div>
 <div class="sheet nodim" id="sh-vt" role="dialog" aria-label="Vent this opening"></div>
 <div class="sheet nodim" id="sh-vtlist" role="dialog" aria-label="Openings list"></div>
 <div class="sheet" id="sh-fu" role="dialog" aria-label="Follow-up report"><div class="grab"></div><div class="sh"><b>Follow-Up Report<small>After the 360</small></b><button class="x" data-close aria-label="Close">✕</button></div>

@@ -37,12 +37,12 @@ sec('phone: one primary action per screen, short screens, few words');
 sec('phone: drill tabs, sheets and tap targets');
 {const p=await page();await drill(p,{cmd:true});
  const tabs=['sizeup','report','units','command','check'];
- for(const t of tabs){if(t==="sizeup"||t==="report")await p.evaluate(t=>window.__sizeup.goStep(t),t);else await p.click(`#tabbar [data-pane="${t}"]`);await p.waitForTimeout(120);const r=await m(p);
+ for(const t of tabs){if(t==="sizeup"||t==="report"||t==="units")await p.evaluate(t=>window.__sizeup.goStep(t==="units"?"assign":t),t);else await p.click(`#tabbar [data-pane="${t}"]`);await p.waitForTimeout(120);const r=await m(p);
   ok(await p.evaluate(t=>document.querySelector('#pane-'+t).classList.contains('on')&&[...document.querySelectorAll('.pane.on')].length===1,t),`tab ${t} opens alone`);
   ok(r.scrollH<=1.8,`tab ${t}: under 1.8 screens with progress strip (${r.scrollH})`);ok(!r.hov,`tab ${t}: no sideways scroll`);
   const pin=await p.evaluate(()=>{scrollTo(0,9999);const s=document.querySelector('#s4 .slot').getBoundingClientRect(),tb=document.querySelector('.topbar').getBoundingClientRect();const y=scrollY;scrollTo(0,0);return Math.abs(s.top-tb.bottom)<3||y<5;});ok(pin,`tab ${t}: scene stays pinned`);}
  const small=await p.evaluate(()=>[...document.querySelectorAll('#tabbar button,.pane.on .row,.pane.on .cta,.topbar .navbtn,.check')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<43.5).map(e=>e.id||e.className));ok(!small.length,'rows, buttons and tabs are at least 44px: '+small.join());
- for(const s of ['facts','clock','qo','fu','log','about']){await p.evaluate(s=>window.__sizeup.openSheet(s),s);await p.waitForTimeout(400);
+ for(const s of ['facts','clock','fu','log','about']){await p.evaluate(s=>window.__sizeup.openSheet(s),s);await p.waitForTimeout(400);
   // Oct 29: wait for the slide-up to finish so a slow box doesn't catch the sheet mid-animation
   await p.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>{const t=a.effect&&a.effect.getComputedTiming();return t&&isFinite(t.endTime)}).map(a=>a.finished.catch(()=>0))),new Promise(r=>setTimeout(r,3000))]));
   const r=await p.evaluate(s=>{const e=document.querySelector('#sh-'+s);const b=e.getBoundingClientRect();return e.classList.contains('on')&&b.bottom<=innerHeight+1&&b.height<=innerHeight*.9&&document.querySelector('#dim').classList.contains('on');},s);ok(r,`sheet ${s} opens from the bottom with a dimmed backdrop`);
@@ -50,7 +50,7 @@ sec('phone: drill tabs, sheets and tap targets');
  await p.click('#navFacts');ok(await p.evaluate(()=>/Occupancy/.test(document.querySelector('#facts').innerText)),'Facts in the nav bar opens scene facts');await p.click('#sh-facts [data-close]');
  // every task a company can take right now is reachable in its sheet
  await p.evaluate(()=>{const u=window.__sizeup;u.advance(400);u.syncUI();u.renderBoard();});
- for(const co of ['E1','E2','L1','M1','R1']){const r=`#coList .corow2[data-co="${co}"]`;await p.click('#tabbar [data-pane="units"]');await p.click(r+' .cohead');await p.waitForTimeout(80);
+ for(const co of ['E1','E2','L1','M1','R1']){const r=`#coList .corow2[data-co="${co}"]`;await p.evaluate(()=>window.__sizeup.goStep('assign'));await p.click(r+' .cohead');await p.waitForTimeout(80);
   const got=await p.evaluate(r=>[...document.querySelectorAll(r+' .coquick [data-k],'+r+' .comoreb [data-k]')].map(b=>b.dataset.k).sort().join(),r);const want=await p.evaluate(co=>window.__sizeup.coNow(co).sort().join(),co);
   ok(got===want&&want.length>0,`${co}: all ${want.split(',').length} available tasks reachable in the sheet`);
   const sh=await p.evaluate(r=>{const e=document.querySelector(r+' .copanel');const b=e.getBoundingClientRect();return getComputedStyle(e).position==='fixed'&&b.bottom<=innerHeight+1&&!!e.querySelector('.co-close');},r);ok(sh,`${co}: opens as a bottom sheet with a close button`);

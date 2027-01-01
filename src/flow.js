@@ -131,3 +131,50 @@ $('#stepBack').onclick=()=>goStep('sizeup');
 }
 window.__sizeup.goStep=goStep;window.__sizeup.loadScenario=loadScenario;window.__sizeup.show=show;window.__sizeup.syncUI=syncUI;window.__sizeup.renderBoard=renderBoard;
 window.__sizeup.transmitReport=transmitReport;
+
+/* ---- Phase 3 (2027.01.03): Assign quick chips and target sheet ---- */
+function soonestEngine(){
+  if(!A.S)return null;
+  const S=A.S;
+  return S.cos.filter(c=>c.type==='engine'&&M.freeCrew(S,c)>=2).sort((a,b)=>Math.max(S.t,a.arriveAt)-Math.max(S.t,b.arriveAt))[0]
+    || S.cos.filter(c=>c.type==='engine').sort((a,b)=>Math.max(S.t,a.arriveAt)-Math.max(S.t,b.arriveAt))[0] || null;
+}
+function openTargetSheet(kind){
+  if(!A.S)return;
+  const S=A.S,B=A.B;
+  const title=$('#tgtTitle'),body=$('#tgtBody'),note=$('#tgtNote');
+  if(kind==='line'){
+    title.textContent='Line to…';
+    const tmp=document.createElement('select');
+    tmp.innerHTML=lineOptsHTML(lineTargets());
+    const gs=[...tmp.querySelectorAll('optgroup')];
+    const chip=(o,hi)=>`<button class="tgtchip${hi?' hi':''}" data-lt="${esc(o.value)}"${o.disabled?' disabled':''}>${esc(o.dataset.s||o.textContent)}</button>`;
+    if(gs.length){
+      body.innerHTML=gs.map((g,i)=>{
+        const os=[...g.querySelectorAll('option')];
+        if(i===0)return `<div class="sech">${esc(g.label)}</div><div class="tgtchips">${os.map(o=>chip(o,true)).join('')}</div>`;
+        return `<details class="cogx"><summary>${esc(g.label)} <span>${os.length}</span></summary><div class="tgtchips">${os.map(o=>chip(o,false)).join('')}</div></details>`;
+      }).join('');
+    }else{
+      body.innerHTML=`<div class="tgtchips">${[...tmp.options].filter(o=>o.value).map(o=>chip(o,true)).join('')}</div>`;
+    }
+    const eng=soonestEngine();
+    note.textContent=eng?`Goes to the soonest engine that can do it: ${eng.name}.`:'Goes to the soonest engine that can do it.';
+  }else if(kind==='search'){
+    title.textContent='Primary search';
+    const floors=[...new Set(B.zones.filter(z=>!z.attic).map(z=>z.floor))].sort();
+    body.innerHTML=`<div class="sech">Which floor?</div><div class="tgtchips">`+floors.map(f=>`<button class="tgtchip hi" data-sf="${esc(f)}">Floor ${esc(f)}</button>`).join('')+`</div>`;
+    note.textContent='Goes to the soonest crew that can do it.';
+  }
+  openSheet('target');
+}
+if($('#lineQuick'))$('#lineQuick').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)openTargetSheet('line');};
+if($('#chipSupply'))$('#chipSupply').onclick=()=>order({kind:'supply'});
+if($('#chipSearch'))$('#chipSearch').onclick=()=>openTargetSheet('search');
+if($('#tgtBody'))$('#tgtBody').onclick=e=>{
+  const lt=e.target.closest('[data-lt]');
+  if(lt&&!lt.disabled){order({kind:'line',target:lt.dataset.lt});closeSheet();return;}
+  const sf=e.target.closest('[data-sf]');
+  if(sf&&!sf.disabled){order({kind:'search',floor:sf.dataset.sf});closeSheet();return;}
+};
+window.__sizeup.openTargetSheet=openTargetSheet;

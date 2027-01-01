@@ -64,7 +64,7 @@ sec('Vent button on the drill picture -> tap -> confirm -> Vent (Quick Order rou
  ok(p.errs.length===0,'no page errors '+p.errs.join(' | '));await p.close();}
 
 sec('company Horizontal / Vertical vent: pick on the picture instead of the word list');
-{const p=await drill('phone');await tapEl(p,'#tabbar [data-pane="units"]');await tapEl(p,'.corow2[data-co="L1"] .cohead');await tapEl(p,'.corow2[data-co="L1"] .copanel [data-k="hvent"]');
+{const p=await drill('phone');await p.evaluate(()=>window.__sizeup.goStep('assign'));await tapEl(p,'.corow2[data-co="L1"] .cohead');await tapEl(p,'.corow2[data-co="L1"] .copanel [data-k="hvent"]');
  const st=await E(p,()=>{const z=window.__sizeup;return{on:z.VT.on,co:z.VT.co,fixed:z.VT.fixed,chips:document.querySelectorAll('.corow2[data-co="L1"] .cowhere [data-tgt]').length,panel:z.A.coOpen,dim:document.querySelector('#dim').classList.contains('on'),msg:document.querySelector('#vtBar .vtmsg').textContent};});
  ok(st.on&&st.co==='L1'&&st.fixed&&!st.panel&&!st.dim,'Ladder 1 > Horizontal vent: the panel closes and the picture is in pick mode for L1');ok(st.chips===0,'no word list of windows');ok(/^L1 · Tap a window or door/.test(st.msg),'bar: '+st.msg);
  await tapAt(p,await ctr(p,'w2a'));let sh=await sheet(p);ok(sh.cos.find(c=>c.on).id==='L1','L1 is the company');await tapEl(p,'#sh-vt .vtgo');
@@ -128,10 +128,10 @@ sec('List fallback and sides with no picture');
  ok(r.side==='A'&&r.t===t0&&r.on,'list pick on a side not yet walked: no side switch, no 360 time, sheet opens');
  await p.evaluate(()=>{const z=window.__sizeup;z.closeSheet();z.setSide('C');z.setSide('A');z.syncUI();});await tapEl(p,'#vtBar .vtlistb');await tapEl(p,'#sh-vtlist [data-o="w2r"]');
  r=await E(p,()=>({side:window.__sizeup.A.side,sel:document.querySelector('#vtLayer .vto.sel')&&document.querySelector('#vtLayer .vto.sel').dataset.id}));ok(r.side==='C'&&r.sel==='w2r','walked side: list switches to Side C and highlights the window');
- ok(await E(p,()=>[...document.querySelector('#ventSel').options].some(o=>o.value==='h:w2r')&&![...document.querySelector('#ventSel').options].some(o=>o.value==='h:w2h')),'Quick Order list still there, includes the Side C bedroom window, and has no hall window');ok(p.errs.length===0,'no page errors');await p.close();}
+ ok(await E(p,()=>!!document.querySelector('#sh-vtlist [data-o="w2r"]')&&!document.querySelector('#sh-vtlist [data-o="w2h"]')),'Vent list includes the Side C bedroom window and has no hall window');ok(p.errs.length===0,'no page errors');await p.close();}
 
 sec('command practice with tactical objectives: hand back to the company row');
-{const p=await drill('phone','house',{command:{on:true,sub:{tlo:true},set:{},terms:{}}});await tapEl(p,'#tabbar [data-pane="units"]');await tapEl(p,'.corow2[data-co="L1"] .cohead');await tapEl(p,'.corow2[data-co="L1"] .copanel [data-k="hvent"]');
+{const p=await drill('phone','house',{command:{on:true,sub:{tlo:true},set:{},terms:{}}});await p.evaluate(()=>window.__sizeup.goStep('assign'));await tapEl(p,'.corow2[data-co="L1"] .cohead');await tapEl(p,'.corow2[data-co="L1"] .copanel [data-k="hvent"]');
  ok(await E(p,()=>window.__sizeup.VT.on),'TLO on: still picks on the picture');await tapAt(p,await ctr(p,'w2d'));await tapEl(p,'#sh-vt .vtgo');
  const r=await E(p,()=>{const r=document.querySelector('.corow2[data-co="L1"]');return{open:window.__sizeup.A.coOpen,task:r.querySelector('.co-task').value,tgt:r.querySelector('.co-tgt').value,chips:[...r.querySelectorAll('.cowhere .cochip')].map(b=>b.textContent),go:!r.querySelector('.copick').hidden};});
  ok(r.open==='L1'&&r.task==='hvent'&&r.tgt==='w2d'&&r.go,'row reopens with the window filled in to finish the objective and Assign ('+JSON.stringify(r)+')');

@@ -76,7 +76,7 @@ function shellBoard(){if(A.screen!==4||!A.S)return;const S=A.S,C=S.cmd;
   dimSync();}
 let lastCoOpen=null;
 function shellCompanies(){const el=$('#coList');if(!el||!A.S)return;
-  if(A.coOpen&&A.coOpen!==lastCoOpen&&A.pane!=='units'&&A.screen===4)pane('units');lastCoOpen=A.coOpen;
+  lastCoOpen=A.coOpen;
   const r=A.coOpen&&el.querySelector(`.corow2[data-co="${CSS.escape(A.coOpen)}"] .copanel`);
   if(r&&!r.querySelector('.co-top')){const c=A.S.cos.find(x=>x.id===A.coOpen);r.insertAdjacentHTML('afterbegin',`<div class="grab"></div><div class="sh co-top"><b>${esc(c?c.name:A.coOpen)}</b><button class="x co-close" aria-label="Close">✕</button></div>`);}
   dimSync();}
