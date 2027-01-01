@@ -86,7 +86,7 @@ function renderAbout(){$('#verAbout').textContent=VER_LABEL;const w=$('#wnList')
 for(const id of ['#verStart']){$(id).textContent=`${VER_LABEL} · What’s New`;}$('#verRow').textContent=VERSION;
 function whatsNewDue(){if(document.getElementById('sizeup-scenario')||/noautoplay|nowhatsnew/.test(location.hash))return null;let seen;try{seen=localStorage.getItem(WN_KEY);}catch(e){return null;}
   if(seen===VERSION)return null;const i=CHANGELOG.findIndex(r=>r.v===seen);return CHANGELOG.slice(0,i>0?i:1);}
-function checkWhatsNew(){const list=whatsNewDue();if(!list)return;$('#wnVer').textContent=VER_LABEL;$('#wnOnce').innerHTML=wnHTML(list.slice(0,3));openSheet('whatsnew');}
+function checkWhatsNew(){/* Phase 1: start.js replaces this; What's New no longer opens by itself. */}
 $('#wnContinue').onclick=()=>{try{localStorage.setItem(WN_KEY,VERSION);}catch(e){}closeSheet();};
 /* ---- wrap the existing renderers (same scope) ---- */
 {const _s=syncUI;syncUI=function(){_s();shellSync();};const _b=renderBoard;renderBoard=function(){_b();shellBoard();};
@@ -95,8 +95,8 @@ $('#wnContinue').onclick=()=>{try{localStorage.setItem(WN_KEY,VERSION);}catch(e)
  const _w=show;show=function(n){if(n!==4)closeSheet();document.body.classList.remove('xfer-open');_w(n);const L=$('#s'+A.screen+' .large');if(L&&L.nextElementSibling!==$('#steps'))L.after($('#steps'));};}
 {const L=$('#s1 .large');if(L)L.after($('#steps'));}
 function shellSync(){const b=document.body;$$('#steps button').forEach(x=>{const n=+x.dataset.go;x.disabled=n>A.maxScreen;x.classList.toggle('on',n===A.screen);x.classList.toggle('done',n<A.screen);});for(let i=1;i<=4;i++)b.classList.toggle('scr'+i,A.screen===i);
-  const m=A.mode==='crew'?'Crew ▾':'Solo ▾';const nm=$('#navMode');if(nm.textContent!==m)nm.textContent=m;
-  $('#navMode').hidden=A.screen===4;$('#navPreview').hidden=A.screen!==3;$('#navFacts').hidden=A.screen!==4;$('#navEnd').hidden=A.screen!==4;
+  const m=A.mode==='crew'?'Crew ▾':'Solo ▾';const nm=$('#navMode');if(nm&&nm.textContent!==m)nm.textContent=m;
+  if($('#navMode'))$('#navMode').hidden=A.screen===4;$('#navPreview').hidden=A.screen!==3;$('#navFacts').hidden=A.screen!==4;$('#navEnd').hidden=A.screen!==4;
   const sp=`${A.speed}×`,se=$('#speedPill');if(se.textContent!==sp)se.textContent=sp;
   const ph=A.B&&A.B.id==='photo';$('#markRow').hidden=!ph;
   $('#playBtn').classList.toggle('on',!!A.playing);}

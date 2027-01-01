@@ -197,7 +197,7 @@ function drawOverlay(){const c=octx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,
       if(out)arrow(o.x,o.y-o.h/2-12*U,-1,'#ff7043');if(inn)arrow(o.x,o.y+o.h/2-14*U,1,'#64b5f6');}}}
 
 /* ---------- navigation ---------- */
-const TITLES={1:['New Drill','Capture'],2:['Fire Origin','Fire origin'],3:['Conditions','Conditions'],4:['Drill','Drill']};
+const TITLES={1:['New Drill','Building'],2:['Fire Origin','Fire origin'],3:['Scene setup','Scene setup'],4:['Drill','Drill']};
 function show(n){if(n>A.maxScreen)return;const prev=A.screen;A.screen=n;$$('.screen').forEach(s=>s.classList.toggle('on',s.id==='s'+n));
   const slot=$('#s'+n+' .slot');if(slot){const us=slot.querySelector('#updStrip');if(us)slot.insertBefore(stage,us);else slot.appendChild(stage);stage.style.display='';}else{document.body.appendChild(stage);stage.style.display='none';}placeBits(n);
   $('#ttl').textContent=n===4?TITLES[4][0]:'';$('#sub').textContent=n===4?'':`Step ${n} of 4 · ${TITLES[n][1]}`;$('#backBtn').hidden=n===1||n===4;stage.classList.toggle('tapmode',n===2||n===3);

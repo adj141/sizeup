@@ -4,39 +4,35 @@
   <button class="navbtn" id="navEnd" hidden>End</button>
   <div class="ttl"><b id="ttl">SizeUp</b><small id="sub"></small></div>
   <div class="navr">
-    <button class="navbtn" id="navMode" data-sheet="mode" aria-label="Mode">Solo ▾</button>
     <button class="navbtn" id="navPreview" data-sheet="preview" hidden>Preview</button>
     <button class="navbtn" id="navFacts" data-sheet="facts" hidden>Facts</button>
   </div>
 </header>
 <main>
 <nav class="steps" id="steps" aria-label="Progress">
-  <button data-go="1" aria-label="Step 1: Capture"><i></i><span>Capture</span></button>
-  <button data-go="2" aria-label="Step 2: Fire origin"><i></i><span>Fire origin</span></button>
-  <button data-go="3" aria-label="Step 3: Conditions"><i></i><span>Conditions</span></button>
-  <button data-go="4" aria-label="Step 4: Drill"><i></i><span>Drill</span></button>
+  <button data-go="1" data-lab="building" aria-label="Step 1: Building"><i></i><span>Building</span></button>
+  <button data-go="2" data-lab="openings" aria-label="Step 2: Openings"><i></i><span>Openings</span></button>
+  <button data-go="2" data-lab="origin" aria-label="Step 3: Fire origin"><i></i><span>Fire origin</span></button>
+  <button data-go="3" data-lab="scene" aria-label="Step 4: Scene setup"><i></i><span>Scene setup</span></button>
 </nav>
 
 <section class="screen on" id="s1">
  <h1 class="large">New Drill</h1>
- <div class="s1grid"><div>
- <label class="camera" for="fileCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><b>Photograph Side A</b><span>Get the whole building in frame</span></label>
- <label class="cta" for="fileCam" id="shutter" role="button">Take Photo</label>
+ <p class="s1lead">Pick a building. We'll walk you through the incident step by step.</p>
+ <div class="wnrow" id="wnRowWrap" hidden><button class="wnrowbtn" id="wnRow"><span class="wndot" aria-hidden="true"></span><span id="wnRowText"></span></button><button class="wnrowx" id="wnRowX" aria-label="Dismiss what's new">✕</button></div>
+ <button class="hero sample" data-sample="house" id="heroHouse"><img alt="" id="th_house"><span class="herotxt"><b>2-Story House</b><small>Sample · quickest way to try it</small></span><span class="chev" aria-hidden="true">›</span></button>
  <div class="sec"><div class="list">
-  <label class="row chev" for="fileUpload" role="button"><span class="k">Upload Photo</span></label>
+  <label class="row chev" for="fileCam" role="button"><span class="k">Photograph a Building</span></label>
+  <label class="row chev" for="fileUpload" role="button"><span class="k">Upload a Photo</span></label>
+  <button class="sample row chev" data-sample="mixed"><img alt="" id="th_mixed"><span class="k">3-Story Mixed-Use</span><span class="tag">Sample</span></button>
   <label class="row chev" for="fileScn" role="button"><span class="k">Open Saved Drill</span></label>
  </div></div>
+ <div class="sech">Practicing as</div>
+ <div class="sec"><div class="list"><button class="row chev" id="roleRow"><span class="k" id="roleVal">Officer · size-up, report, assignments</span></button></div><div class="secf">Photos stay on this device.</div></div>
  <input class="vh" type="file" id="fileCam" accept="image/*" capture="environment">
  <input class="vh" type="file" id="fileUpload" accept="image/*">
  <input class="vh" type="file" id="fileScn" accept=".json,.html,.htm,application/json,text/html">
  <div class="tip err" id="fileErr"></div>
- </div><div>
- <div class="sech">Sample Buildings</div>
- <div class="sec"><div class="list">
-  <button class="sample row chev" data-sample="house"><img alt="" id="th_house"><span class="k">2-Story House<small>Wood frame</small></span></button>
-  <button class="sample row chev" data-sample="mixed"><img alt="" id="th_mixed"><span class="k">3-Story Mixed-Use<small>Store + apartments</small></span></button>
- </div><div class="secf">Photos stay on this device.</div></div>
- </div></div>
  <button class="note" data-sheet="about">Training prototype · not for operational use</button>
  <button class="ver" data-sheet="about" id="verStart"></button>
 </section>
@@ -58,12 +54,24 @@
 </section>
 
 <section class="screen" id="s3">
- <h1 class="large">Conditions</h1>
+ <h1 class="large">Scene setup</h1>
  <div class="twocol">
   <div class="sticky"><div class="slot"></div></div>
   <div class="pane2">
   <div id="setupTabs">
    <div class="tabp on" id="tab-cond">
+    <div class="defcard" id="setupDefaults"><div class="deflbl">Defaults · ready to drill</div><b id="defLine1"></b><div id="defLine2"></div></div>
+    <div class="sech">Change if you want</div>
+    <div class="sec"><div class="list">
+     <button class="row chev" data-tab="fire"><span class="k">Fire and openings</span><span class="v" id="vFire"></span></button>
+     <button class="row chev" data-tab="wx"><span class="k">Weather and time of day</span><span class="v" id="vWx"></span></button>
+     <button class="row chev" data-tab="resp"><span class="k">Dispatch and task times</span><span class="v" id="vDisp"></span></button>
+     <button class="row chev" data-tab="cmd" id="cmdRow"><span class="k">Command Practice</span><span class="v" id="vCmd"></span></button>
+     <button class="row chev" id="surprise"><span class="k">Surprise Me<small>Random setup, answers hidden</small></span></button>
+    </div></div>
+    <p class="prevline">Preview of arrival conditions: <button class="lnk" id="prevShow" data-sheet="preview">Show</button> (shows the answers)</p>
+   </div>
+   <div class="tabp detail" id="tab-fire"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Scene setup</button><b>Fire and openings</b><span></span></div>
     <div class="sech">Fire</div>
     <div class="sec"><div class="list">
      <div class="row stack"><div class="lab"><span>Contents</span><span class="v" id="vFuel" hidden></span></div><div class="seg big" data-key="fuel"><button data-v="modern">Modern</button><button data-v="legacy">Legacy</button></div></div>
@@ -76,25 +84,25 @@
      <button class="row chev" data-tab="open"><span class="k">Doors &amp; Windows</span><span class="v" id="vOpen"></span></button>
      <button class="row chev" data-tab="idoor"><span class="k">Interior Doors</span><span class="v" id="vIdoor"></span></button>
      <label class="row selrow"><span class="k">Occupant</span><span class="v" id="vOcc"></span><select id="occSel" aria-label="Occupant"></select></label>
-     <button class="row chev" data-tab="wx"><span class="k">Weather</span><span class="v" id="vWx"></span></button>
-    </div></div>
-    <div class="sech">Response</div>
-    <div class="sec"><div class="list">
-     <button class="row chev" data-tab="disp"><span class="k">Dispatch</span><span class="v" id="vDisp"></span></button>
-     <button class="row chev" data-tab="times"><span class="k">Task Times</span><span class="v" id="vTimes"></span></button>
-     <button class="row chev" data-tab="cmd"><span class="k">Command Practice</span><span class="v" id="vCmd"></span></button>
+     <button class="row chev" data-tab="wx"><span class="k">Weather</span><span class="v" id="vWx2"></span></button>
     </div></div>
    </div>
-   <div class="tabp detail" id="tab-arr"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Conditions</button><b>Arrival</b><span></span></div>
+   <div class="tabp detail" id="tab-resp"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Scene setup</button><b>Dispatch and task times</b><span></span></div>
+    <div class="sec"><div class="list">
+     <button class="row chev" data-tab="disp"><span class="k">Dispatch</span><span class="v" id="vDisp2"></span></button>
+     <button class="row chev" data-tab="times"><span class="k">Task Times</span><span class="v" id="vTimes"></span></button>
+    </div></div>
+   </div>
+   <div class="tabp detail" id="tab-arr"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Scene setup</button><b>Arrival</b><span></span></div>
     <div class="sech">Time since ignition</div>
     <div class="sec"><div class="seg vlist" data-key="preburn" data-num><button data-v="150">2½ min</button><button data-v="210">3½ min</button><button data-v="300">5 min</button><button data-v="480">8 min</button><button data-v="720">12 min</button><button data-v="900">15 min</button><button data-v="1200">20 min</button></div>
     <div class="secf" id="preHint"></div></div></div>
-   <div class="tabp detail" id="tab-open"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Conditions</button><b>Doors &amp; Windows</b><span></span></div>
+   <div class="tabp detail" id="tab-open"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Scene setup</button><b>Doors &amp; Windows</b><span></span></div>
     <div class="sec"><div class="seg" id="openSide" aria-label="Filter by side"></div></div>
     <div class="sec"><div class="list olist" id="olist"></div><div class="secf">At arrival. You can also tap an opening on the photo.</div></div></div>
-   <div class="tabp detail" id="tab-idoor"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Conditions</button><b>Interior Doors</b><span></span></div>
+   <div class="tabp detail" id="tab-idoor"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Scene setup</button><b>Interior Doors</b><span></span></div>
     <div class="sec"><div class="list olist" id="dlist"></div></div></div>
-   <div class="tabp detail" id="tab-wx"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Conditions</button><b>Weather</b><span></span></div>
+   <div class="tabp detail" id="tab-wx"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Scene setup</button><b>Weather</b><span></span></div>
     <div class="sec"><div class="list">
      <div class="row stack"><div class="lab"><span>Time of Day</span><span class="v" id="vTod"></span></div><div class="seg" data-key="tod"><button data-v="day">Day</button><button data-v="dusk">Dusk</button><button data-v="night">Night</button></div><div class="rhint" id="todHint"></div></div>
      <div class="row stack"><div class="lab"><span>Precipitation</span><span class="v" id="vPrecip"></span></div><div class="seg" data-key="precip"><button data-v="none">Clear</button><button data-v="rain">Rain</button><button data-v="snow">Snow</button><button data-v="fog">Fog</button></div></div>
@@ -111,12 +119,11 @@
      <div class="row stack"><div class="lab"><span>New Direction</span></div><div class="seg" data-key="shiftDir"><button data-v="A">A</button><button data-v="B">B</button><button data-v="C">C</button><button data-v="D">D</button></div></div>
      <div class="row stack"><div class="lab"><span>New Speed</span></div><div class="seg" data-key="shiftSpd" data-num><button data-v="0">Light</button><button data-v="1">Moderate</button><button data-v="2">Strong</button></div></div>
     </div><div class="secf">Runs on the drill clock, so it replays exactly.</div></div></div>
-   <div class="tabp detail" id="tab-disp"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Conditions</button><b>Dispatch</b><button class="navbtn info" data-info="disp" aria-label="About dispatch">ⓘ</button></div><div id="dispatch"></div></div>
-   <div class="tabp detail" id="tab-times"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Conditions</button><b>Task Times</b><button class="navbtn info" data-info="times" aria-label="About task times">ⓘ</button></div><div id="settings"></div></div>
-   <div class="tabp detail" id="tab-cmd"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Conditions</button><b>Command Practice</b><button class="navbtn info" data-info="cmd" aria-label="About command practice">ⓘ</button></div><div id="cmdSetup"></div></div>
+   <div class="tabp detail" id="tab-disp"><div class="dnav"><button class="navbtn back" data-tab="resp"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Scene setup</button><b>Dispatch</b><button class="navbtn info" data-info="disp" aria-label="About dispatch">ⓘ</button></div><div id="dispatch"></div></div>
+   <div class="tabp detail" id="tab-times"><div class="dnav"><button class="navbtn back" data-tab="resp"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Scene setup</button><b>Task Times</b><button class="navbtn info" data-info="times" aria-label="About task times">ⓘ</button></div><div id="settings"></div></div>
+   <div class="tabp detail" id="tab-cmd"><div class="dnav"><button class="navbtn back" data-tab="cond"><svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2L2 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Scene setup</button><b>Command Practice</b><button class="navbtn info" data-info="cmd" aria-label="About command practice">ⓘ</button></div><div id="cmdSetup"></div></div>
   </div>
   <button class="cta" id="toBoard">Start Drill</button>
-  <button class="tbtn" id="surprise">Surprise Me</button>
   </div>
  </div>
  <button class="note" data-sheet="about">Training prototype · not for operational use</button>
@@ -224,6 +231,12 @@
   <button class="row" data-mode="solo"><span class="k">Solo<small>You make the calls and get a debrief</small></span><span class="ck">✓</span></button>
   <button class="row" data-mode="crew"><span class="k">Crew<small>Big screen · instructor runs the clock</small></span><span class="ck">✓</span></button>
  </div></div></div>
+<div class="sheet" id="sh-role" role="dialog" aria-label="Practicing as"><div class="grab"></div><div class="sh"><b>Practicing as</b><button class="x" data-close aria-label="Close">✕</button></div>
+ <div class="sec"><div class="list rolesw" role="group" aria-label="Practicing as">
+  <button class="row" data-role="officer"><span class="k">Officer<small>Run the incident yourself: size-up, report, assignments</small></span><span class="ck" aria-hidden="true">✓</span></button>
+  <button class="row" data-role="instructor"><span class="k">Instructor<small>Crew drill on a big screen · instructor runs the clock</small></span><span class="badge">Crew mode today</span><span class="ck" aria-hidden="true">✓</span></button>
+  <button class="row dis" data-role="firefighter" aria-disabled="true"><span class="k">Firefighter<small>Practice tactics as a crew member</small></span><span class="badge">Coming later</span></button>
+ </div><div class="secf">You can change this before each drill.</div></div></div>
 <div class="sheet" id="sh-preview" role="dialog" aria-label="At arrival"><div class="grab"></div><div class="sh"><b>At Arrival<small>Shows the answers</small></b><button class="x" data-close aria-label="Close">✕</button></div>
  <div class="sec"><div class="reading" id="reading"></div></div><div class="secf pad" id="setupSum"></div></div>
 <div class="sheet nodim" id="sh-mark" role="dialog" aria-label="Mark your photo"><div class="grab"></div><div class="sh"><b>Mark Your Photo<small id="markHint">Tap to place</small></b><button class="x" data-close aria-label="Done">✕</button></div>
