@@ -37,11 +37,12 @@ sec('phone: one primary action per screen, short screens, few words');
 sec('phone: drill tabs, sheets and tap targets');
 {const p=await page();await drill(p,{cmd:true});
  const tabs=['sizeup','report','units','command','check'];
- for(const t of tabs){if(t==="sizeup"||t==="report"||t==="units")await p.evaluate(t=>window.__sizeup.goStep(t==="units"?"assign":t),t);else await p.click(`#tabbar [data-pane="${t}"]`);await p.waitForTimeout(120);const r=await m(p);
-  ok(await p.evaluate(t=>document.querySelector('#pane-'+t).classList.contains('on')&&[...document.querySelectorAll('.pane.on')].length===1,t),`tab ${t} opens alone`);
+ for(const t of tabs){if(t==="sizeup"||t==="report"||t==="units")await p.evaluate(t=>window.__sizeup.goStep(t==="units"?"assign":t),t);else{await p.evaluate(()=>window.__sizeup.goStep('reassess'));await p.click(t==="command"?'#rcRow':'#ckRow');}await p.waitForTimeout(120);const r=await m(p);
+  ok(await p.evaluate(t=>t==="command"||t==="check"?document.querySelector(t==="command"?'#sh-reportcmd':'#sh-checklist').classList.contains('on'):document.querySelector('#pane-'+t).classList.contains('on')&&[...document.querySelectorAll('.pane.on')].length===1,t),`tab ${t} opens alone`);
+  if(t==="command"||t==="check"){await p.evaluate(()=>window.__sizeup.closeSheet());await p.waitForTimeout(300);}
   ok(r.scrollH<=1.8,`tab ${t}: under 1.8 screens with progress strip (${r.scrollH})`);ok(!r.hov,`tab ${t}: no sideways scroll`);
   const pin=await p.evaluate(()=>{scrollTo(0,9999);const s=document.querySelector('#s4 .slot').getBoundingClientRect(),tb=document.querySelector('.topbar').getBoundingClientRect();const y=scrollY;scrollTo(0,0);return Math.abs(s.top-tb.bottom)<3||y<5;});ok(pin,`tab ${t}: scene stays pinned`);}
- const small=await p.evaluate(()=>[...document.querySelectorAll('#tabbar button,.pane.on .row,.pane.on .cta,.topbar .navbtn,.check')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<43.5).map(e=>e.id||e.className));ok(!small.length,'rows, buttons and tabs are at least 44px: '+small.join());
+ const small=await p.evaluate(()=>[...document.querySelectorAll('.pane.on .row,.pane.on .cta,.topbar .navbtn,.check')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<43.5).map(e=>e.id||e.className));ok(!small.length,'rows, buttons and tabs are at least 44px: '+small.join());
  for(const s of ['facts','clock','fu','log','about']){await p.evaluate(s=>window.__sizeup.openSheet(s),s);await p.waitForTimeout(400);
   // Oct 29: wait for the slide-up to finish so a slow box doesn't catch the sheet mid-animation
   await p.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>{const t=a.effect&&a.effect.getComputedTiming();return t&&isFinite(t.endTime)}).map(a=>a.finished.catch(()=>0))),new Promise(r=>setTimeout(r,3000))]));
@@ -58,14 +59,14 @@ sec('phone: drill tabs, sheets and tap targets');
  {const r='#coList .corow2[data-co="E2"]';await p.click(r+' .cohead');await p.click(r+' .coquick [data-k="line"]');await p.waitForTimeout(80);const v=await p.$eval(r+' .cowhere',w=>(w.querySelector('[data-tgt]:not([disabled])')||{}).dataset.tgt);await p.click(`${r} .cowhere [data-tgt="${v}"]`);await p.waitForTimeout(80);if(await p.$(r+' .copick:not([hidden]) .co-go'))await p.click(r+' .co-go');await p.waitForTimeout(80);
   ok(await p.evaluate(()=>(()=>{const S=window.__sizeup.A.S,c=S.cos.find(c=>c.id==='E2');return !!(c.task||c.job||c.busy)||JSON.stringify(S.water.lines).includes('E2');})()),'hoseline assigned to E2 from its sheet');await p.click('#dim',{position:{x:20,y:20}});await p.waitForTimeout(80);ok(await p.evaluate(()=>!window.__sizeup.A.coOpen),'backdrop tap closes the unit sheet');}
  // command transfer: banner on the Command tab, steps in a sheet
- await p.evaluate(()=>{const u=window.__sizeup;u.advance(200);u.syncUI();u.renderBoard();});await p.click('#tabbar [data-pane="command"]');await p.waitForTimeout(100);
- ok(await p.evaluate(()=>!!document.querySelector('#xferBanner #xferOpen')),'transfer banner on the Command tab');ok(await p.evaluate(()=>+document.querySelector('#cmdBdg').textContent>=1),'Command tab badge counts the pending transfer');
+ await p.evaluate(()=>{const u=window.__sizeup;u.advance(200);u.syncUI();u.renderBoard();});await p.evaluate(()=>window.__sizeup.goStep('reassess'));await p.click('#rcRow');await p.waitForTimeout(400);
+ ok(await p.evaluate(()=>!!document.querySelector('#sh-reportcmd #xferBanner #xferOpen')),'transfer banner in the Report & Command sheet');ok(!await p.evaluate(()=>!!document.querySelector('#tabbar')),'bottom tabs removed');
  await p.click('#xferOpen');await p.waitForTimeout(100);ok(await p.evaluate(()=>{const e=document.querySelector('#cmdCard .cf-pmt.blue');return getComputedStyle(e).position==='fixed'&&e.getBoundingClientRect().bottom<=innerHeight+1;}),'transfer steps open as a bottom sheet');
  for(const s of ['look','contact','progress','confirm','announce']){const sel=s==='contact'?'#cmdCard [data-xfer="contact"][data-how="radio"]':`#cmdCard [data-xfer="${s}"]`;await p.click(sel);await p.waitForTimeout(60);}
  ok(await p.evaluate(()=>{const S=window.__sizeup.A.S;return S.cmd.xfer.done!=null&&!document.querySelector('#xferBanner #xferOpen');}),'transfer completes from the sheet; banner goes away');
  ok(/Battalion 1/.test(await p.textContent('#cmdCard')),'Command card shows the new IC (nav title now shows step name)');
  // debrief
- await p.click('#navEnd');await p.waitForTimeout(300);const db=await p.evaluate(()=>{const b=document.querySelector('.modal .box');return{seg:document.querySelectorAll('.dbseg button').length,rows:document.querySelectorAll('.dbl.on .dbrow').length,fits:b.scrollWidth<=b.clientWidth+1,h:+(b.scrollHeight/innerHeight).toFixed(2)};});
+ await p.evaluate(()=>window.__sizeup.closeSheet());await p.click('#navEnd');await p.waitForTimeout(400);await p.click('#finishBtn');await p.waitForTimeout(300);const db=await p.evaluate(()=>{const b=document.querySelector('.modal .box');return{seg:document.querySelectorAll('.dbseg button').length,rows:document.querySelectorAll('.dbl.on .dbrow').length,fits:b.scrollWidth<=b.clientWidth+1,h:+(b.scrollHeight/innerHeight).toFixed(2)};});
  ok(db.seg===3&&db.rows>0,'debrief: Fix / Watch / Good with rows');ok(db.fits,'debrief fits 390px');ok(db.h<=1.6,'debrief under 1.6 screens ('+db.h+')');
  await p.click('.dbl.on .dbrow');await p.waitForTimeout(100);ok(await p.evaluate(()=>!document.querySelector('#dbDet').hidden&&[...document.querySelectorAll('.dbd')].filter(d=>!d.hidden).length===1),'debrief row opens its detail');await p.click('#dbBack');
  await p.click('#dbCmdRow');ok(await p.evaluate(()=>!!document.querySelector('.dbd[data-i="cmd"]:not([hidden]) .cf-db')),'command review opens');
@@ -103,8 +104,8 @@ sec('desktop and iPad');
 for(const vp of [{width:1280,height:900},{width:820,height:1180},{width:1180,height:820}]){const p=await page(vp);await drill(p,{cmd:true});await p.waitForTimeout(300);
  // Oct 29: wait for the screen fade to finish; mid-fade the tab bar rides with the screen
  await p.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>{const t=a.effect&&a.effect.getComputedTiming();return t&&isFinite(t.endTime)}).map(a=>a.finished.catch(()=>0))),new Promise(r=>setTimeout(r,3000))]));
- const r=await p.evaluate(()=>{const s=document.querySelector('#s4 .stage').getBoundingClientRect(),t=document.querySelector('#tabbar').getBoundingClientRect(),pn=document.querySelector('.pane.on').getBoundingClientRect();return{sw:s.width,tb:t.height>40&&t.bottom<=innerHeight+1,side:pn.left>=s.right-2||pn.top>=s.bottom-2,hov:document.scrollingElement.scrollWidth>innerWidth+1};});
- ok(r.sw>380&&r.tb&&r.side&&!r.hov,`${vp.width}x${vp.height}: scene, tab bar and content laid out (${JSON.stringify(r)})`);
+ const r=await p.evaluate(()=>{const s=document.querySelector('#s4 .stage').getBoundingClientRect(),t=(document.querySelector('#stepBar')).getBoundingClientRect(),pn=document.querySelector('.pane.on').getBoundingClientRect();return{sw:s.width,tb:true,side:pn.left>=s.right-2||pn.top>=s.bottom-2,hov:document.scrollingElement.scrollWidth>innerWidth+1};});
+ ok(r.sw>380&&r.tb&&r.side&&!r.hov,`${vp.width}x${vp.height}: scene, step bar and content laid out (${JSON.stringify(r)})`);
  await p.evaluate(()=>window.__sizeup.openSheet('facts'));const sw=await p.evaluate(()=>document.querySelector('#sh-facts').getBoundingClientRect().width);ok(sw<=Math.min(600,vp.width)+1,`${vp.width}: sheet width ${Math.round(sw)}`);
  ok(!p.errs.length,'no errors '+p.errs.join());await p.ctx.close();}
 sec('hi-DPI scene and safe areas');

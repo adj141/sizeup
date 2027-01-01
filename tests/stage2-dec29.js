@@ -93,11 +93,20 @@ const tour=async function tour(p,visit){
  await p.evaluate(()=>window.__sizeup.Recognize.looksRight());
  await go('photo-fire-origin',true);
  await p.evaluate(async()=>{const z=window.__sizeup,M=z.M;await z.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'br2',fuel:'modern',preburn:300,openings:{},doors:{},occupant:'random',wind:{dir:'calm',spd:0},glass:'fails',seed:7,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies(),command:{on:true,sub:{},set:{},terms:{}}});z.A.playing=false;z.syncUI();});
- for(const t of ['sizeup','report','units','command','check']){
-   await p.evaluate(t=>document.querySelector(`#tabbar [data-pane="${t}"]`).click(),t);
-   await p.evaluate(()=>scrollTo(0,0));
-   await go('drill-'+t);
- }
+// Phase 4 (2027.01.04): bottom tabs removed; steps come from the guided path, Command and Checklist are sheets on Reassess
+for(const t of ['sizeup','report','units']){
+  await p.evaluate(t=>window.__sizeup.goStep({sizeup:'sizeup',report:'report',units:'assign'}[t]),t);
+  await p.evaluate(()=>scrollTo(0,0));
+  await go('drill-'+t);
+}
+await p.evaluate(()=>window.__sizeup.goStep('reassess'));
+for(const [t,row] of [['command','#rcRow'],['check','#ckRow']]){
+  await p.evaluate(r=>document.querySelector(r).click(),row);
+  await p.waitForTimeout(400);
+  await go('drill-'+t);
+  await p.evaluate(()=>window.__sizeup.closeSheet());
+  await p.waitForTimeout(300);
+}
  for(const s of ['mode','preview','mark','clock','facts','target','vt','vtlist','fu','updates','log','about','whatsnew']){
    await p.evaluate(s=>{document.querySelectorAll('.sheet.on').forEach(e=>e.classList.remove('on'));document.querySelector('#dim')&&document.querySelector('#dim').classList.remove('on');if(s==='target')window.__sizeup.openTargetSheet('line');else window.__sizeup.openSheet(s);},s);
    await go('sheet-'+s,true);
@@ -159,6 +168,7 @@ const tour=async function tour(p,visit){
      await tour(p,async n=>{
        await check(n);
        if(n==='drill-check'){
+         await p.evaluate(()=>window.__sizeup.openEndSheet());await p.waitForTimeout(400);
          await p.evaluate(()=>document.querySelector('#finishBtn').click());
          await p.waitForTimeout(300);
          await check('debrief');

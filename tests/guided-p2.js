@@ -28,8 +28,7 @@ for(const [vn,launch] of engines){
  ok(!(await p.isVisible('#callsCard')),vn+' Arrive hides #callsCard');
  ok((await p.textContent('#stepMain')).trim()==='Start Size-Up',vn+' Arrive main button is Start Size-Up');
  ok(!(await p.isVisible('#stepSkip'))&&!(await p.isVisible('#stepBack')),vn+' Arrive hides Skip and Back');
- ok(!(await p.isVisible('#tabbar [data-pane=sizeup]'))&&!(await p.isVisible('#tabbar [data-pane=report]')),vn+' Size-Up and Report tabs hidden in tabbar');
- ok(!(await p.isVisible('#tabbar [data-pane=units]'))&&await p.isVisible('#tabbar [data-pane=command]')&&await p.isVisible('#tabbar [data-pane=check]'),vn+' Units tab hidden (Phase 3), Command and Checklist remain visible');
+ ok(!(await p.$('#tabbar')),vn+' bottom tab bar removed (Phase 4)');
  ok((await p.textContent('.sinfo')).trim()==='Facts',vn+' photo pill reads Facts instead of i');
  ok(!(await p.isVisible('#speedPill')),vn+' old #speedPill is hidden');
  ok(/1×/.test(await p.textContent('#cbClock')),vn+' clock speed shown under T+ time');
@@ -87,7 +86,9 @@ for(const [vn,launch] of engines){
  await tap('#stepMain'); // -> sizeup
  await tap('#stepSkip'); // -> report without locking
  ok(await ev(()=>window.__sizeup.A.step==='report'&&!window.__sizeup.A.locked),vn+' Skip Size-Up goes to Report with A.locked false');
- await tap('#navEnd');await p.waitForTimeout(300);
+ await tap('#navEnd');await p.waitForTimeout(400);
+ ok(await p.isVisible('#sh-end')&&!(await p.isVisible('#modal.show')),vn+' End opens the End sheet');
+ await tap('#finishBtn');await p.waitForTimeout(300);
  ok(/not locked in/i.test(await p.textContent('#mBody')),vn+' debrief notes size-up was not locked in');
 
  sec(vn+': saved drill from 2026.12.31 opens at Arrive');
@@ -98,7 +99,7 @@ for(const [vn,launch] of engines){
  // saved drill with reportTx preserves it on load
  const loaded=await ev(async()=>{const z=window.__sizeup,M=z.M;await z.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'liv',fuel:'modern',preburn:210,openings:{},doors:{},occupant:'none',wind:{dir:'calm',spd:0},glass:'fails',seed:1,actions:[],tNow:65,mode:'solo',reportTx:{t:42},companies:M.PRESETS.generic.companies()});return{tx:z.A.scn.reportTx,done:z.A.stepDone,step:z.A.step};});
  ok(loaded.tx&&loaded.tx.t===42,vn+' loadScenario preserves reportTx');
- ok(loaded.step==='arrive'&&loaded.done.arrive&&loaded.done.sizeup&&loaded.done.report,vn+' loaded drill with time marks steps 1-3 done on strip');
+ ok(loaded.step==='reassess'&&loaded.done.arrive&&loaded.done.sizeup&&loaded.done.report&&loaded.done.assign,vn+' loaded drill with time opens at Reassess with steps 1-4 done on strip');
 
  ok(!errs.length,vn+' no page errors: '+errs.join(' | '));
  await br.close();

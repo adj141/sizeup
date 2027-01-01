@@ -57,8 +57,7 @@ const engines = [
         qoBtn: !!document.querySelector('[data-sheet="qo"]'),
         qoSheet: !!document.querySelector('#sh-qo'),
         unitsTabHidden: !utab || utab.hidden,
-        cmdVisible: !document.querySelector('#tabbar [data-pane="command"]').hidden,
-        chkVisible: !document.querySelector('#tabbar [data-pane="check"]').hidden,
+        tabbar: !!document.querySelector('#tabbar'),
         stepMain: document.querySelector('#stepMain').textContent.trim(),
         proto: document.body.innerText.includes('Training prototype'),
       };
@@ -79,7 +78,7 @@ const engines = [
     ok(assignState.unitCount >= 3, vn + ' unit rows rendered');
     ok(!assignState.qoBtn && !assignState.qoSheet, vn + ' Quick Order button and sheet removed');
     ok(assignState.unitsTabHidden, vn + ' Units tab hidden in tabbar');
-    ok(assignState.cmdVisible && assignState.chkVisible, vn + ' Command and Checklist tabs still visible');
+    ok(!assignState.tabbar, vn + ' bottom tab bar removed (Phase 4)');
     ok(assignState.stepMain === 'Done Assigning · Reassess', vn + ' stepMain reads Done Assigning · Reassess');
     ok(assignState.proto, vn + ' Training prototype label present');
 
@@ -191,11 +190,14 @@ const engines = [
     await p.click('#stepMain');
     ok((await p.evaluate(() => window.__sizeup.A.step)) === 'assign', vn + ' Assign Units returns to Assign');
 
-    // 5) Command and Checklist tabs still work
-    await p.click('#tabbar [data-pane="command"]');
-    ok((await p.evaluate(() => window.__sizeup.A.pane)) === 'command', vn + ' Command tab opens');
-    await p.click('#tabbar [data-pane="check"]');
-    ok((await p.evaluate(() => window.__sizeup.A.pane)) === 'check', vn + ' Checklist tab opens');
+    // 5) Command and Checklist now live in sheets on the Reassess step (Phase 4)
+    await p.evaluate(() => window.__sizeup.goStep('reassess'));
+    await p.click('#rcRow'); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => document.querySelector('#sh-reportcmd').classList.contains('on')), vn + ' Report, follow-up and command opens its sheet');
+    await p.evaluate(() => window.__sizeup.closeSheet()); await p.waitForTimeout(300);
+    await p.click('#ckRow'); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => document.querySelector('#sh-checklist').classList.contains('on')), vn + ' Checklist and timeline opens its sheet');
+    await p.evaluate(() => window.__sizeup.closeSheet()); await p.waitForTimeout(300);
 
     // Different fire locations, buildings and strategies must not change the list.
     const variants = await p.evaluate(async () => {
