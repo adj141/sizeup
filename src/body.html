@@ -130,13 +130,20 @@
 </section>
 
 <section class="screen" id="s4">
+ <nav class="gstrip" id="gstrip" aria-label="Drill steps">
+  <span class="gstep on" data-step="arrive"><i aria-hidden="true">1</i><span>Arrive</span></span>
+  <span class="gstep" data-step="sizeup"><i aria-hidden="true">2</i><span>Size-up</span></span>
+  <span class="gstep" data-step="report"><i aria-hidden="true">3</i><span>Report</span></span>
+  <span class="gstep" data-step="assign"><i aria-hidden="true">4</i><span>Assign</span></span>
+  <span class="gstep" data-step="reassess"><i aria-hidden="true">5</i><span>Reassess</span></span>
+ </nav>
  <div class="board">
   <div class="left">
     <div class="slot"><div class="viewbar" id="viewbar"></div><div class="updstrip" id="updStrip"><span class="upddot" aria-hidden="true"></span><button class="updmore" id="updMore" aria-label="Recent updates">More</button></div><div class="vtbar" id="vtBar" role="status"><span class="vtmsg"></span><button class="vtlistb">List</button><button class="vtx" aria-label="Cancel picking">Cancel</button></div></div>
     <div class="clockbar" id="clockbar">
       <button class="play" id="playBtn" aria-label="Start the drill clock">▶ Play</button>
-      <div class="cbclock" id="cbClock" aria-live="off"><b id="cbT">T+0:00</b><small id="cbS">since arrival</small></div>
-      <button class="pill" id="speedPill" data-sheet="clock" aria-label="Clock speed and step">1×</button>
+      <button type="button" class="cbclock" id="cbClock" data-sheet="clock" aria-label="Clock speed and jump ahead" aria-live="off"><b id="cbT">T+0:00</b><small id="cbS">since arrival</small><small id="cbSpd">1×</small></button>
+      <button class="pill" id="speedPill" data-sheet="clock" aria-label="Clock speed and step" hidden>1×</button>
       <button class="pill" id="adv1">+1 min</button>
     </div>
     <div class="vfoot" id="vfoot"><button class="note vnote" data-sheet="about">Training prototype · not for operational use</button></div>
@@ -144,8 +151,9 @@
   <div class="panes" id="panes">
    <div class="pane on" id="pane-sizeup">
     <div class="prompt" id="prompt">
+      <div class="kicker" id="pK">STEP 1 OF 5 · ARRIVE</div>
       <span class="tchip" id="pT" hidden>T+0:00</span>
-      <h3 id="pH">You’re first due.</h3>
+      <h3 id="pH">You're first due.</h3>
       <p id="pP">Make your size-up calls.</p>
     </div>
     <div class="ibar crewOnly" id="ibar">
@@ -159,7 +167,7 @@
     <div class="calls soloOnly" id="callsCard"></div>
    </div>
    <div class="pane" id="pane-report">
-    <div class="prompt"><h3>Initial Report</h3><p>Build it, then transmit.</p></div>
+    <div class="prompt"><div class="kicker">STEP 3 OF 5 · INITIAL REPORT</div><h3>Give your initial report</h3><p>Speak or type it, set your strategy, then transmit.</p></div>
     <div class="card cf-irr" id="irrBox" hidden></div>
     <div id="radioWrap" class="sec"><div class="list"><div class="row stack"><label class="lab" for="radio"><span>Radio Report</span><button class="i" data-info="radio" aria-label="What a report includes">ⓘ</button></label>
       <textarea id="radio" placeholder="Engine 1 on scene, two-story wood-frame house, heavy black smoke from floor 1 Side A…"></textarea></div></div></div>
@@ -196,11 +204,16 @@
     <button class="cta" id="finishBtn">Finish &amp; Debrief</button>
     <button class="note" data-sheet="about">Training prototype · not for operational use</button>
    </div>
+   <div class="stepbar" id="stepBar">
+    <button class="cta" id="stepMain">Start Size-Up</button>
+    <button class="steplnk" id="stepSkip" hidden>Skip Size-Up</button>
+    <button class="steplnk" id="stepBack" hidden>‹ Back to Size-Up</button>
+   </div>
   </div>
  </div>
  <nav class="tabbar" id="tabbar" aria-label="Drill sections">
-  <button data-pane="sizeup" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Size-Up</button>
-  <button data-pane="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 3V1M10 8h4"/></svg>Report</button>
+  <button data-pane="sizeup" class="on" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Size-Up</button>
+  <button data-pane="report" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 3V1M10 8h4"/></svg>Report</button>
   <button data-pane="units"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="13" height="9" rx="1"/><path d="M15 11h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Units</button>
   <button data-pane="command"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V4h11l-2 4 2 4H4"/></svg>Command<span class="bdg" id="cmdBdg" hidden></span></button>
   <button data-pane="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Checklist</button>
@@ -219,7 +232,7 @@
   <div class="ucbanner" id="ucBanner" role="status"><b>✓ Fire Under Control</b><span id="ucT"></span><span class="ucbtns"><button class="pill tintbg" id="ucDebrief">Open Debrief</button><button class="pill" id="ucKeep">Keep Playing</button></span></div>
   <div class="clock" id="clock">T+0:00</div>
   <div class="legend" id="legend"><span style="color:#64b5f6">▲ air in</span> · <span style="color:#ff7043">▲ smoke out</span></div>
-  <button class="sinfo" data-sheet="facts" aria-label="Scene facts">i</button>
+  <button class="sinfo" data-sheet="facts" aria-label="Scene facts">Facts</button>
   <button class="ventfab" id="ventFab" hidden aria-label="Vent: tap a window, door or the roof on the picture">Vent</button>
   <div class="taphint" id="taphint">Tap where the fire starts</div>
   <div class="toast" id="toast"></div>

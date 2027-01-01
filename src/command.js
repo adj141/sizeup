@@ -90,11 +90,11 @@ $('#irrBox').addEventListener('click',e=>{const b=e.target.closest('[data-irr]')
 $('#irrBox').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('cf-irrd'))A.irrOpenRows=e.target.open;},true);
 $('#irrBox').addEventListener('change',e=>{const s=e.target.closest('[data-irrs]');if(!s)return;A.irr[s.dataset.irrs]=s.value;if(s.dataset.irrs==='task'){A.irr.loc='';A.irr.obj='';}renderIRR();});
 $('#irrBox').addEventListener('input',e=>{if(e.target.id==='irrFree'){A.irr.free=e.target.value;const t=$('#irrText');if(t)t.textContent=irrText(A.irr);}});
-function sendIRR(){const r={...A.irr};const C=CS();if(!r.unit)return toast('Pick the unit on scene first.');const text=irrText(r);const first=!C.irr;
+function sendIRR(){const r={...A.irr};const C=CS();if(!r.unit){toast('Pick the unit on scene first.');return false;}const text=irrText(r);const first=!C.irr;
   const ic=C.ic1;const pos=r.pos;const rr={...r};delete rr.free;order({kind:'irr',r:rr,text});
   // the report's own task becomes the first assignment for IC #1's company (task, location, objective)
   if(first&&ic&&r.task&&r.task!=='investigate'&&r.loc){const lab=(irrLocOpts(r.task).find(o=>o[0]===r.loc)||[])[1]||r.loc;const a={kind:'assign',co:ic,task:r.task,loc:lab};if(r.obj)a.obj=r.obj;if(r.task==='line')a.target=r.loc;else a.floor=r.loc;order(a);}
-  A.irrEdit=false;$('#radio').value=text;renderBoard();toast(`T+${fmt(now())} · Initial radio report sent${pos?' · '+cmdTerms().pos[pos]:''}.`);}
+  A.irrEdit=false;$('#radio').value=text;renderBoard();toast(`T+${fmt(now())} · Initial radio report sent${pos?' · '+cmdTerms().pos[pos]:''}.`);return true;}
 /* ---------- command card: position, benchmarks, PAR & strategy check, transfer, 360 prompt ---------- */
 function ring(f,col){const r=16,c=2*Math.PI*r;return`<svg class="cf-ring" viewBox="0 0 42 42"><circle cx="21" cy="21" r="${r}" fill="none" stroke="#2a2e35" stroke-width="5"/><circle cx="21" cy="21" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${(c*Math.max(0,Math.min(1,f))).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 21 21)" stroke-linecap="round"/></svg>`;}
 function posPhrase(k){const l=cmdTerms().pos[k]||k;return k==='inv'?l.toLowerCase():k==='post'?'at the '+l.toLowerCase():'in '+l.toLowerCase();}
