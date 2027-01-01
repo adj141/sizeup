@@ -659,8 +659,6 @@ body.scr4 main{padding-bottom:calc(84px + var(--safeb))}
 body.scr4 main{padding-bottom:calc(16px + var(--safeb))}
 
 /* ---- Guided path phase 5 (2027.01.05): instructor controls under the clock ---- */
-#s4 .ibar{margin:4px 0 6px}
 #s4 .ibar .sech{margin-top:6px}
 #injectSel{color-scheme:dark;background-color:var(--grp2);color:#fff}
-#s4 .board .left>#ibar{order:3;width:100%}
-@media (max-width:959px) and (orientation:portrait){#s4 .board .left>#ibar{order:2}#s4 .board .left>#vfoot{order:3}}
+#panes>#ibar{margin:4px 16px 6px}

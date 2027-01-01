@@ -147,7 +147,7 @@ for (const [vn, launch] of engines) {
   ok(ff.order.length === 3 && ff.order[0] === 'fu:Follow-up report ready.' && ff.order[1] === 'bc:Battalion 1 on scene.' && ff.order[2] === 'cond:' + ff.lastJump, vn + ' follow-up, then chief, then the latest condition: ' + JSON.stringify(ff.order));
   ok(ff.uc, vn + ' under-control banner shows without waiting on nudges');
 
-  ok(await ev(() => window.__sizeup.VERSION === '2027.01.04' && window.__sizeup.CHANGELOG[0].v === '2027.01.04'), vn + ' version 2027.01.04');
+  ok(await ev(() => window.__sizeup.VERSION === '2027.01.05' && window.__sizeup.CHANGELOG[0].v === '2027.01.05'), vn + ' version 2027.01.05');
   ok(/Training prototype · not for operational use/.test(await ev(() => document.body.innerText)), vn + ' training prototype label');
   const small = await ev(() => ['#nudgeOpen', '#nudgeX', '#rcRow', '#ckRow', '#stepEnd2', '#endKeep', '#resetBtn', '#newBtn', '#finishBtn'].filter(s => { const e = document.querySelector(s); return !e; }));
   ok(!small.length, vn + ' Phase 4 controls exist: ' + small.join());

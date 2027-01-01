@@ -107,6 +107,29 @@ for(const [t,row] of [['command','#rcRow'],['check','#ckRow']]){
   await p.evaluate(()=>window.__sizeup.closeSheet());
   await p.waitForTimeout(300);
 }
+ // Phase 5 (2027.01.05): start sheets, Arrive, Reassess, the End sheet and the Instructor crew drill
+ await p.evaluate(()=>window.__sizeup.show(1));
+ for(const s of ['role','whatsnew']){
+   await p.evaluate(s=>window.__sizeup.openSheet(s),s);
+   await go('sheet-'+s,true);
+   await p.evaluate(()=>window.__sizeup.closeSheet());
+   await p.waitForTimeout(300);
+ }
+ await p.evaluate(async()=>{const z=window.__sizeup,M=z.M;await z.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'br2',fuel:'modern',preburn:300,openings:{},doors:{},occupant:'random',wind:{dir:'calm',spd:0},glass:'fails',seed:7,actions:[],tNow:0,mode:'solo',companies:M.PRESETS.generic.companies(),command:{on:true,sub:{},set:{},terms:{}}});z.A.playing=false;z.goStep('arrive');z.syncUI();});
+ await go('drill-arrive');
+ await p.evaluate(()=>{window.__sizeup.goStep('reassess');scrollTo(0,document.scrollingElement.scrollHeight);});
+ await go('drill-reassess');
+ await p.evaluate(()=>window.__sizeup.openEndSheet());
+ await p.waitForTimeout(400);
+ await go('sheet-end',true);
+ await p.evaluate(()=>window.__sizeup.closeSheet());
+ await p.waitForTimeout(300);
+ await p.evaluate(async()=>{const z=window.__sizeup,M=z.M;await z.loadScenario({format:'sizeup-scenario',v:2,sceneId:'house',origin:'br2',fuel:'modern',preburn:300,openings:{},doors:{},occupant:'random',wind:{dir:'calm',spd:0},glass:'fails',seed:7,actions:[],tNow:0,mode:'crew',hideAnswers:false,companies:M.PRESETS.generic.companies(),command:{on:true,sub:{},set:{},terms:{}}});z.A.playing=false;z.syncUI();});
+ for(const t of ['arrive','sizeup','report','assign','reassess']){
+   await p.evaluate(t=>{window.__sizeup.goStep(t);scrollTo(0,document.scrollingElement.scrollHeight);},t);
+   await go('crew-'+t);
+ }
+ await p.evaluate(()=>window.__sizeup.show(1));
  for(const s of ['mode','preview','mark','clock','facts','target','vt','vtlist','fu','updates','log','about','whatsnew']){
    await p.evaluate(s=>{document.querySelectorAll('.sheet.on').forEach(e=>e.classList.remove('on'));document.querySelector('#dim')&&document.querySelector('#dim').classList.remove('on');if(s==='target')window.__sizeup.openTargetSheet('line');else window.__sizeup.openSheet(s);},s);
    await go('sheet-'+s,true);
