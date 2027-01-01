@@ -118,15 +118,14 @@ const CO_QUICK={engine:['line','supply','search1','doorcontrol'],ladder:['search
 const grpOf=k=>(CO_GROUPS.find(g=>g[2].includes(k))||[0,'Support'])[1];
 // only tasks the company can do right now: right type/equipment, and at least one target still open (e.g. not every side laddered)
 function coNow(c){return coTaskList(c).filter(k=>{const h=tgtHTML(k,c);if(h==null)return true;const d=document.createElement('select');d.innerHTML=h;return[...d.options].some(o=>o.value&&!o.disabled);});}
-/* Dec 20 (Aaron: "the list is hard to navigate"): a target list that comes in groups (the hoseline's Burning now / Other rooms / Attic /
-   Exterior water) shows its first group as chips and folds the others behind a "Show" row each, with short chip names under a group heading.
-   The chosen chip stays visible, its group open. Lists without groups are unchanged. */
+/* Hoseline targets: every floor is open and rooms are listed in building order. Attic and exterior water are fixed neutral groups. */
 function coWhereHTML(k,tg){const chip=o=>`<button class="cochip${o.value===tg.value?' on':''}" data-tgt="${esc(o.value)}"${o.disabled?' disabled':''}>${esc(o.dataset.s||o.textContent)}${o.dataset.s&&/\((Line \d+|force it first)\)$/.test(o.textContent)?' '+esc(o.textContent.match(/\(([^)]*)\)$/)[0]):''}</button>`;
   const head=`<div class="l">${esc(M.TASKDEF[k].label)}: where?</div>`;const gs=[...tg.querySelectorAll('optgroup')];
   if(!gs.length)return head+`<div class="cochips">${[...tg.options].filter(o=>o.value).map(chip).join('')}</div>`;
-  return head+gs.map((g,i)=>{const os=[...g.querySelectorAll('option')];const open=i===0||os.some(o=>o.value===tg.value);
-    return i===0?`<div class="cogl">${esc(g.label)}</div><div class="cochips">${os.map(chip).join('')}</div>`
-      :`<details class="cogx"${open?' open':''}><summary>${esc(g.label)} <span>${os.length}</span></summary><div class="cochips">${os.map(chip).join('')}</div></details>`;}).join('');}
+  return head+gs.map(g=>{const os=[...g.querySelectorAll('option')];
+    if(g.dataset.g==='floor')return'<div class="cogl">'+esc(g.label)+'</div><div class="cochips">'+os.map(chip).join('')+'</div>';
+    const open=os.some(o=>o.value===tg.value);
+    return'<details class="cogx"'+(open?' open':'')+'><summary>'+esc(g.label)+' <span>'+os.length+'</span></summary><div class="cochips">'+os.map(chip).join('')+'</div></details>';}).join('');}
 function coOpen(id){A.coOpen=A.coOpen===id?null:id;renderCompanies();}
 function coPick(r,k){const ts=r.querySelector('.co-task');if(!ts)return;
   // Oct 29 tap to vent: a company's horizontal / vertical vent picks the opening or the roof on the picture instead of a word list
@@ -159,7 +158,7 @@ function renderCompanies(){const S=A.S,el=$('#coList');if(!S||!el)return;const c
       const mh=CO_GROUPS.map(([g,l,ks])=>{const a=rest.filter(x=>ks.includes(x));return a.length?`<div class="cogrp"><div class="l">${l}</div><div class="cochips">${a.map(x=>`<button class="cochip${x===k?' on':''}" data-k="${x}">${esc(M.TASKDEF[x].label)}</button>`).join('')}</div></div>`:'';}).join('');
       const mo=r.querySelector('.comore');mo.hidden=!rest.length;const ms=mo.querySelector('summary');const mt=`More tasks (${rest.length})`;if(ms.textContent!==mt)ms.textContent=mt;const mb=r.querySelector('.comoreb');if(mb._h!==mh){mb.innerHTML=mh;mb._h=mh;}}
     const pk=r.querySelector('.copick');pk.hidden=!k;
-    const th2=k?tgtHTML(k,c):null;tg.hidden=th2==null;if(th2!=null)setOpts(tg,th2,k==='line'?defaultLine(lineTargets()):k==='supply'?(S.cos.find(e=>e.type==='engine'&&!e.supplied&&!e.supplyBy)||{}).id:'');
+    const th2=k?tgtHTML(k,c):null;tg.hidden=th2==null;if(th2!=null)setOpts(tg,th2,k==='line'?'':k==='supply'?(S.cos.find(e=>e.type==='engine'&&!e.supplied&&!e.supplyBy)||{}).id:'');
     const oh=k?optHTML(k,c):null;op.hidden=oh==null;if(oh!=null)setOpts(op,oh,k==='supply'?'forward':'auto');cfTloSync(r,c,k,tg);
     // "where?" row: one chip per open target (mirrors the hidden target select)
     // Oct 29: horizontal / vertical vent are picked on the picture (tap to vent); after a hand-back (TLO pickers) only the pick and a re-pick button show

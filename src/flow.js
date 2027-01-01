@@ -148,22 +148,18 @@ function openTargetSheet(kind){
     const tmp=document.createElement('select');
     tmp.innerHTML=lineOptsHTML(lineTargets());
     const gs=[...tmp.querySelectorAll('optgroup')];
-    const chip=(o,hi)=>`<button class="tgtchip${hi?' hi':''}" data-lt="${esc(o.value)}"${o.disabled?' disabled':''}>${esc(o.dataset.s||o.textContent)}</button>`;
-    if(gs.length){
-      body.innerHTML=gs.map((g,i)=>{
-        const os=[...g.querySelectorAll('option')];
-        if(i===0)return `<div class="sech">${esc(g.label)}</div><div class="tgtchips">${os.map(o=>chip(o,true)).join('')}</div>`;
-        return `<details class="cogx"><summary>${esc(g.label)} <span>${os.length}</span></summary><div class="tgtchips">${os.map(o=>chip(o,false)).join('')}</div></details>`;
-      }).join('');
-    }else{
-      body.innerHTML=`<div class="tgtchips">${[...tmp.options].filter(o=>o.value).map(o=>chip(o,true)).join('')}</div>`;
-    }
+    const chip=o=>{const m=o.dataset.s?o.textContent.match(/[(](Line [0-9]+|force it first)[)]$/):null;return'<button class="tgtchip" data-lt="'+esc(o.value)+'"'+(o.disabled?' disabled':'')+'>'+esc(o.dataset.s||o.textContent)+(m?' '+esc(m[0]):'')+'</button>';};
+    body.innerHTML=gs.length?gs.map(g=>{
+      const os=[...g.querySelectorAll('option')];
+      if(g.dataset.g==='floor')return'<section class="tgtgroup" data-group="floor"><div class="sech">'+esc(g.label)+'</div><div class="tgtchips">'+os.map(chip).join('')+'</div></section>';
+      return'<details class="cogx" data-group="'+esc(g.dataset.g||'')+'"><summary>'+esc(g.label)+' <span>'+os.length+'</span></summary><div class="tgtchips">'+os.map(chip).join('')+'</div></details>';
+    }).join(''):'<div class="tgtchips">'+[...tmp.options].filter(o=>o.value).map(chip).join('')+'</div>';
     const eng=soonestEngine();
     note.textContent=eng?`Goes to the soonest engine that can do it: ${eng.name}.`:'Goes to the soonest engine that can do it.';
   }else if(kind==='search'){
     title.textContent='Primary search';
     const floors=[...new Set(B.zones.filter(z=>!z.attic).map(z=>z.floor))].sort();
-    body.innerHTML=`<div class="sech">Which floor?</div><div class="tgtchips">`+floors.map(f=>`<button class="tgtchip hi" data-sf="${esc(f)}">Floor ${esc(f)}</button>`).join('')+`</div>`;
+    body.innerHTML=`<div class="sech">Which floor?</div><div class="tgtchips">`+floors.map(f=>`<button class="tgtchip" data-sf="${esc(f)}">Floor ${esc(f)}</button>`).join('')+`</div>`;
     note.textContent='Goes to the soonest crew that can do it.';
   }
   openSheet('target');

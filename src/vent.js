@@ -63,7 +63,7 @@ function vtHit(px,py){const rbs=vtRoofBoxes();const inRoof=(m,b)=>rbs.some(rb=>p
   if(best&&bd<=VT_SNAP)return best;if(VT.k!=='hvent'&&inRoof(10,10))return roof;return null;}
 function vtTap(e){e.stopPropagation();if(!VT.on||!sideHas(A.side))return;const s=stage.getBoundingClientRect();const o=vtHit(e.clientX-s.left,e.clientY-s.top);if(o)vtPick(o);}
 // the roof area under the tapped spot: the offered room whose span on this side's picture is nearest, else the attic
-function vtRoomAt(px){const rs=vtRooms();if(px==null)return(rs.find(z=>z.id===A.S.scn.origin)||rs[0]||{}).id;const V=curView();const s=stage.getBoundingClientRect();
+function vtRoomAt(px){const rs=vtRooms();if(px==null)return null;const V=curView();const s=stage.getBoundingClientRect();
   let best=null,bd=1e9;for(const z of rs){if(z.attic)continue;const span=(V.zx&&V.zx[z.id])||(A.side==='A'?[z.x0,z.x1]:null);if(!span)continue;const b=vtBox(span[0],0,span[1],1);
     const d=px<b.l?b.l-px:px>b.l+b.w?px-(b.l+b.w):0;if(d<bd){bd=d;best=z;}}
   return best&&bd<12?best.id:(rs.filter(z=>z.attic).sort((p,q)=>{const d=z=>{const b=vtBox(z.x0,0,z.x1,1);return Math.max(b.l-px,px-b.l-b.w);};return A.side==='A'?d(p)-d(q):0;})[0]||rs[0]||{}).id;}
@@ -86,15 +86,15 @@ function vtSheet(){const o=VT.sel,S=A.S;if(!o)return;const k=VT.meth;const ms=vt
   const size=o.roof?`<div class="sech">Hole size</div><div class="vtrooms vtsize">${[['4x4','4×4 ft'],['4x8','4×8 ft']].map(([v,lab])=>`<button data-size="${v}" class="${(VT.size||'4x4')===v?'on':''}">${lab}</button>`).join('')}</div>`:'';
   const rhnote=o.roof?`<div class="rhnote"><b>${(VT.size||'4x4')==='4x8'?'4×8':'4×4'} ft</b> hole: about <b>${vtFmt(cutA)}</b> from the aerial, ${vtFmt(cutG)} off ground ladders (TV). Without water, the hole adds air: expect more fire, not less.</div>`:'';
   const pw=vtPower(o)&&k==='hvent';const busy=ch.co&&vtWhy(S.cos.find(c=>c.id===ch.co),k,o)==='busy';
-  const lab=open?'Already open':pw?'Can’t vent from outside':k==='doorcontrol'?'Door control':k==='fanoff'?'Fan off':k==='dcoff'?'Release door control':busy?'Reassign and vent':'Vent';
-  const dis=open||pw||(!vtNoCo(k)&&!ch.co);
+  const needRoom=!!o.roof&&!VT.room;const lab=open?'Already open':needRoom?'Pick where to open the roof':pw?'Can’t vent from outside':k==='doorcontrol'?'Door control':k==='fanoff'?'Fan off':k==='dcoff'?'Release door control':busy?'Reassign and vent':'Vent';
+  const dis=open||pw||needRoom||(!vtNoCo(k)&&!ch.co);
   $('#sh-vt').innerHTML=`<div class="grab"></div><div class="sh"><b>${t}<small class="vtsub">${esc(sub)}</small></b><button class="x" data-close aria-label="Close">✕</button></div>
    ${rooms}<div class="sech">How</div><div class="sec"><div class="list">${ms.map(m=>`<button class="row vtm${k===m[0]?' on':''}" data-m="${m[0]}"${open?' disabled':''}>${esc(m[1])}<small>${esc(m[2])}</small></button>`).join('')}</div></div>
    ${vtNoCo(k)?'':`<div class="sech">Who</div><div class="vtco">${cob||'<span class="muted tiny">No company on this assignment can do this.</span>'}</div>`}
    ${pw?`<div class="vtwarn">Overhead power lines on Side ${o.side}: no ladder goes up on this side, so this window can’t be vented from outside (teaching rule).</div>`:''}
-   ${size}${rhnote}${!dis||open||pw?'':`<div class="vtwarn">No company is free for this right now. Pick one to reassign, or release a task first.</div>`}
+   ${size}${rhnote}${!dis||open||pw||(needRoom&&ch.co)?'':`<div class="vtwarn">No company is free for this right now. Pick one to reassign, or release a task first.</div>`}
    <button class="cta vtgo"${dis?' disabled':''}>${lab}</button><div class="vtfoot">Training prototype · not for operational use</div>`;}
-function vtGo(){const o=VT.sel,k=VT.meth,S=A.S;if(!o)return;const ch=vtChosen();const tgt=o.roof?{zone:VT.room,size:VT.size||'4x4',...(VT.tap?{tap:VT.tap}:{})}:k==='hvent'||k==='forcegarage'?{opening:o.id}:{};
+function vtGo(){const o=VT.sel,k=VT.meth,S=A.S;if(!o||(o.roof&&!VT.room))return;const ch=vtChosen();const tgt=o.roof?{zone:VT.room,size:VT.size||'4x4',...(VT.tap?{tap:VT.tap}:{})}:k==='hvent'||k==='forcegarage'?{opening:o.id}:{};
   if(k==='fanoff'){vtExit();order({kind:'vent',type:'none'});return;}
   if(k==='dcoff'){vtExit();order({kind:'doorcontrol',on:false});return;}
   // Vent button with the auto pick kept: exactly what Quick Order sends (the model picks the soonest unit)

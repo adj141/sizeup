@@ -46,7 +46,7 @@ function irrOpts(){const S=A.S,B=A.B,T=cmdTerms();const floors=[...new Set(B.zon
     problem:Object.entries(T.problem),floor:floors.map(f=>[f,f==='B'?'Basement':'Floor '+f]),side:['A','B','C','D'].map(s=>[s,'Side '+s]),strategy:[['Offensive','Offensive'],['Defensive','Defensive']],pos:Object.entries(T.pos),
     task:[['line','Stretch a hoseline'],['search1','Primary search'],['investigate','Investigate']].filter(([k])=>k==='investigate'||!ic||!M.canDo(ic,k)),obj:Object.entries(T.obj),
     name:lines_(T.names).map(n=>[n,n]),cmdLoc:['A','B','C','D'].map(s=>['Side '+s,'Side '+s]),res:Object.entries(T.res)};}
-function irrLocOpts(task){if(task==='line')return lineTargets().filter(t=>t.g!=='ext').map(t=>[t.v,t.short]);if(task==='search1')return irrOpts().floor;if(task==='investigate')return ['A','B','C','D'].map(s=>[s,'Side '+s]);return[];}
+function irrLocOpts(task){if(task==='line')return lineGroups(lineTargets()).flatMap(g=>g[1]).filter(t=>t.g!=='ext').map(t=>[t.v,t.short]);if(task==='search1')return irrOpts().floor;if(task==='investigate')return ['A','B','C','D'].map(s=>[s,'Side '+s]);return[];}
 function irrText(r){const S=A.S,T=cmdTerms();const co=r.unit&&S.cos.find(c=>c.id===r.unit);const u=co?co.name:'(unit)';const L=(m,k)=>k&&m[k]?m[k]:'';
   const words=['','One','Two','Three','Four'];const p=[];p.push(`${u} on scene.`);
   const bl=[r.stories?words[+r.stories]+'-story':'',L(T.constr,r.constr).toLowerCase(),L(T.occ,r.occ).toLowerCase()].filter(Boolean).join(' ');if(bl||r.size)p.push(`${bl?bl.charAt(0).toUpperCase()+bl.slice(1):'Building'}${r.size?', '+L(T.size,r.size).toLowerCase()+' size':''}.`);
@@ -59,7 +59,7 @@ function irrText(r){const S=A.S,T=cmdTerms();const co=r.unit&&S.cos.find(c=>c.id
 const IRR_STEPS=[['unit','Unit on scene',['unit']],['building','Building / occupancy',['stories','constr','occ','size']],['conditions','Conditions',['problem','floor','side']],['actions','Actions / strategy',['task','loc','obj','strategy']],['position','Command position',['pos']],['name','Command name / location',['name','cmdLoc','res']]];
 function renderIRR(){const el=$('#irrBox');if(!el)return;const on=cmdOn()&&cmdSub('irr');el.hidden=!on;$('#radioWrap').hidden=on;if(!on)return;
   const S=A.S,C=CS();if(!A.irr)A.irr=irrDefault();const r=A.irr;const O=irrOpts();const hid=isHidden();
-  if(!r.unit&&O.unit.length)r.unit=O.unit[0][0];if(r.task&&!r.loc&&r.task==='line'){const d=defaultLine(lineTargets());if(irrLocOpts('line').some(o=>o[0]===d))r.loc=d;}
+  if(!r.unit&&O.unit.length)r.unit=O.unit[0][0];
   if(r.task&&!r.obj)r.obj=M.TASK_OBJ[r.task]||(r.task==='investigate'?'support':'');
   const g=M.gradeIRR(S,r);const row=k=>g.rows.find(x=>x.k===k);
   const sent=C.irr;const ed=A.irrEdit||!sent;

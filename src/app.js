@@ -383,9 +383,8 @@ function setOpts(sel,html,def){const v=sel.value;
   if(sel._h!==html){sel.innerHTML=html;sel._h=html;if(sel._touched&&v&&[...sel.options].some(o=>o.value===v&&!o.disabled))sel.value=v;else{sel._touched=false;sel.value=def||'';}}
   else if(!sel._touched&&(def||'')!==v)sel.value=def||'';}
 ['#lineSel','#ventSel','#searchSel'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',()=>{el._touched=!!el.value;el.classList.remove('need');});});
-function burningIds(){return Object.values(A.S.z).filter(z=>z.ign&&!z.out).map(z=>z.id);}
 // every line target the player can pick: interior rooms, attic/cockloft via a pulled ceiling, exterior openings (incl. roof vents)
-function lineTargets(){const B=A.B,S=A.S,burn=new Set(burningIds());const T=[];
+function lineTargets(){const B=A.B,S=A.S;const T=[];
   B.zones.filter(z=>!z.attic).forEach(z=>T.push({v:z.id,zone:z.id,g:'room',label:`Interior line to ${z.name}`,short:z.name}));
   for(const att of M.atticsOf(B))B.conns.filter(c=>c.type==='ceiling'&&(c.a===att.id||c.b===att.id)).forEach(c=>{const via=c.a===att.id?c.b:c.a;const vz=zoneOf(via);if(!vz||vz.attic)return;
     T.push({v:'attic:'+via,zone:att.id,g:'attic',label:`Line to ${att.name} via ${vz.name} (pull ceiling)`,short:`${att.name} via ${vz.name}`});});
@@ -394,28 +393,28 @@ function lineTargets(){const B=A.B,S=A.S,burn=new Set(burningIds());const T=[];
   B.openings.filter(o=>o.type==='window'||o.type==='door'||o.type==='garage').forEach(o=>T.push({v:'ext:'+o.id,zone:o.zone,g:'ext',label:`Exterior water through ${o.name}`,short:o.name,shut:o.type==='garage'&&S.o[o.id]&&S.o[o.id].state==='closed'}));
   for(const id in S.o){const o=S.o[id];if(o.type==='roof'&&o.dyn&&o.state!=='closed')T.push({v:'ext:'+id,zone:o.zone,g:'ext',label:`Exterior water through ${M.oname(S,id)} (into ${zname(o.zone)})`,short:M.oname(S,id)});}
   const used={};S.water.lines.forEach(l=>used[l.key]=l.id);
-  T.forEach(t=>{t.burn=burn.has(t.zone);t.used=used[t.v];});return T;}
-function lineOptsHTML(T,skip){const o=t=>`<option value="${t.v}" data-s="${esc((t.burn?'🔥 ':'')+t.short)}"${(t.used&&t.v!==skip)||t.shut?' disabled':''}>${t.burn?'🔥 ':''}${esc(t.label)}${t.used?` (Line ${t.used})`:t.shut?' (force it first)':''}</option>`;
-  const def=A.S.strategy==='Defensive';const burnFirst=T.filter(t=>t.burn&&(def?t.g==='ext':t.g!=='ext'));
-  const grp=(lab,list)=>list.length?`<optgroup label="${esc(lab)}">${list.map(o).join('')}</optgroup>`:'';
-  return grp(def?'Burning now: exterior water':'Burning now: go in',burnFirst)+grp('Other rooms',T.filter(t=>t.g==='room'&&!burnFirst.includes(t)))+grp((A.B.atticName||'Attic')+' (pull ceiling)',T.filter(t=>t.g==='attic'&&!burnFirst.includes(t)))+grp('Exterior water',T.filter(t=>t.g==='ext'&&!burnFirst.includes(t)));}
-function defaultLine(T){const def=A.S.strategy==='Defensive';const c=T.filter(t=>t.burn&&!t.used&&(def?t.g==='ext':t.g!=='ext'));
-  // prefer a room the fire is in, then the attic, then exterior
-  const pick=c.find(t=>t.g==='room')||c.find(t=>t.g==='attic')||c[0];return pick?pick.v:'';}
+  T.forEach(t=>{t.used=used[t.v];});return T;}
+// Neutral order targets: all rooms in building order, grouped by floor. The user chooses the location.
+function lineGroups(T){const G=[];const floors=[...new Set(A.B.zones.filter(z=>!z.attic).map(z=>z.floor))];
+  for(const f of floors){const list=T.filter(t=>t.g==='room'&&zoneOf(t.zone)&&zoneOf(t.zone).floor===f);if(list.length)G.push([floorLabel(f),list,'floor']);}
+  const seen=new Set(G.flatMap(g=>g[1]));const rest=T.filter(t=>t.g==='room'&&!seen.has(t));if(rest.length)G.push(['Rooms',rest,'floor']);
+  const attic=T.filter(t=>t.g==='attic'),ext=T.filter(t=>t.g==='ext');
+  if(attic.length)G.push([(A.B.atticName||'Attic')+' (pull ceiling)',attic,'attic']);
+  if(ext.length)G.push(['Exterior water',ext,'ext']);return G;}
+function lineOptsHTML(T,skip){const o=t=>`<option value="${t.v}" data-s="${esc(t.short)}"${(t.used&&t.v!==skip)||t.shut?' disabled':''}>${esc(t.label)}${t.used?` (Line ${t.used})`:t.shut?' (force it first)':''}</option>`;
+  return lineGroups(T).map(([lab,list,g])=>'<optgroup label="'+esc(lab)+'" data-g="'+g+'">'+list.map(o).join('')+'</optgroup>').join('');}
 function lineStatus(l){const S=A.S;if(S.t<l.readyAt)return`en route, in position in ${fmt(l.readyAt-S.t)}`;if(l.flowing)return'flowing';
   const E=S.cos.find(e=>e.id===l.eng);if(E&&!(E.supplied||E.tankLeft>0))return`no water (${E.id} tank empty)`;return'standing by: no fire within reach';}
 function renderOrders(){const B=A.B,S=A.S;const T=lineTargets();const W=S.water;
-  if($('#lineSel'))setOpts($('#lineSel'),`<option value="">Attack line…</option>`+lineOptsHTML(T),defaultLine(T));
+  if($('#lineSel'))setOpts($('#lineSel'),`<option value="">Attack line…</option>`+lineOptsHTML(T),'');
   const fr=B.openings.find(o=>o.front);
   if($('#ventSel'))setOpts($('#ventSel'),`<option value="">Ventilation…</option>`+B.openings.filter(o=>o.type==='window'||(o.type==='door'&&!o.front)).map(o=>`<option value="h:${o.id}">Horizontal: ${esc(o.name)}</option>`).join('')
     +B.zones.filter(z=>M.topZ(B,z)&&!z.hidden||z.attic).map(z=>`<option value="v:${z.id}">Vertical: roof over ${esc(z.name)}</option>`).join('')+(fr?`<option value="ppv">PPV/PPA fan at ${esc(fr.name)}</option><option value="fanoff">Fan off</option>`:''),'');
   const floors=[...new Set(B.zones.filter(z=>!z.attic).map(z=>z.floor))].sort();
   if($('#searchSel'))setOpts($('#searchSel'),`<option value="">Search…</option>`+floors.map(f=>`<option value="${f}">Primary search: floor ${f}</option>`).join('')+floors.map(f=>`<option value="s2:${f}">Secondary search: floor ${f}</option>`).join(''),'');
   {const e=S.scn.env||{};const lg=$('#lightsGo');if(lg)lg.hidden=e.tod==='day'||S.lights||S.tasks.some(t=>t.kind==='lights'&&t.active);}
-  // quick one-tap chips for burning places without a line
-  const def=S.strategy==='Defensive';let q=[];
-  {const seen=new Set();for(const t of T){if(!t.burn||t.used||seen.has(t.zone))continue;if(def?t.g!=='ext':t.g==='ext')continue;if(t.g==='attic'&&T.some(x=>x.zone===t.zone&&x.used))continue;seen.add(t.zone);q.push(t);}q=q.slice(0,4);}
-  const qh=q.length?q.map(t=>`<button class="achip fire" data-t="${t.v}">${t.g==='ext'?'Exterior':'Line'} to ${esc(t.short)}</button>`).join(''):`<button class="achip" data-t="">Stretch a hoseline</button>`;
+  // fixed task button; the user picks where the line goes
+  const qh='<button class="achip" data-t="">Stretch a hoseline</button>';
   const qe=$('#lineQuick');if(qe._h!==qh){qe.innerHTML=qh;qe._h=qh;}
   // lines list with reassign / withdraw; structure rebuilt only when lines or targets change
   const sig=JSON.stringify(W.lines.map(l=>[l.id,l.key]))+lineOptsHTML(T);const LL=$('#linesList');

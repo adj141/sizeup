@@ -16,8 +16,8 @@ let s=await st();while(!/L|T/.test(s.cos)||!/E1/.test(s.cos)){await adv(1);s=awa
 const truck=s.cos.split(',').find(x=>/^[LT]/.test(x));
 ok((await assign(truck,'forcegarage','gd')).ok,mode+': force the Side A garage door');
 const fit=await p.evaluate(()=>{const r=document.querySelector('.corow2[data-co="E1"]');r.querySelector('.cohead').click();const b=[...r.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith('Stretch a hoseline'));b.click();
-  return{first:r.querySelectorAll('.cowhere > .cochips .cochip').length,groups:[...r.querySelectorAll('.cowhere .cogx')].map(g=>g.open),over:[...r.querySelectorAll('.copanel *')].some(e=>e.getBoundingClientRect().right>innerWidth+1)};});
-ok(fit.first>0&&fit.first<=6,mode+': only the burning-now targets show as chips ('+fit.first+')');ok(fit.groups.length===3&&fit.groups.every(o=>!o),mode+': other rooms, attic and exterior are folded');ok(!fit.over,mode+': the company sheet fits a 390 px phone');
+  return{floor1:[...r.querySelectorAll('.cowhere > .cochips .cochip')].filter(b=>['liv','kit','foy','gar'].includes(b.dataset.tgt)).length,first:r.querySelectorAll('.cowhere > .cochips .cochip').length,groups:[...r.querySelectorAll('.cowhere .cogx')].map(g=>g.open),over:[...r.querySelectorAll('.copanel *')].some(e=>e.getBoundingClientRect().right>innerWidth+1)};});
+ok(fit.first>0&&fit.floor1===4,mode+': every room is available, starting with floor 1 ('+fit.first+')');ok(fit.groups.length===2&&fit.groups.every(o=>!o),mode+': attic and exterior are folded');ok(!fit.over,mode+': the company sheet fits a 390 px phone');
 await p.evaluate(()=>document.querySelector('.corow2[data-co="E1"] .cohead').click());
 if(mode==='inside')ok((await assign('E1','line','gar@gd')).ok,'inside: line in through the garage door');
 else{ok(!(await assign('E1','line','ext:gd')).ok,'exterior: water through the garage door is off while it is shut');await adv(1);ok((await assign('E1','line','ext:gd')).ok,'exterior: available once forced');}

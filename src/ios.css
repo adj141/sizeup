@@ -626,12 +626,10 @@ body.scr4 main{padding-bottom:calc(84px + var(--safeb))}
 .achips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .achips .quick{display:contents}
 .achips button.achip{min-height:44px;padding:0 14px;border-radius:12px;background:var(--grp2);color:#fff;font-size:15px;font-weight:600;display:inline-flex;align-items:center;cursor:pointer;border:1px solid transparent}
-.achips button.achip.fire{background:var(--fill-blue);border-color:#70b8ff}
 .tgtbody{padding:4px 16px 8px}
 .tgtbody .sech{margin:8px 0 6px}
 .tgtchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .tgtchip{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;background:var(--grp2);color:#fff;font-size:15px;font-weight:600;display:inline-flex;align-items:center;cursor:pointer;border:1px solid transparent}
-.tgtchip.hi{background:var(--fill-blue);border-color:#70b8ff}
 .tgtchip:disabled{opacity:.45;cursor:default}
 .tgtbody details.cogx{background:var(--grp);border-radius:12px;margin-bottom:8px;padding:0 14px}
 .tgtbody details.cogx summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600;color:#fff;cursor:pointer;list-style:none}
