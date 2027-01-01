@@ -29,7 +29,7 @@ function stepsSync(){const cur=setupLabel();const order=['building','openings','
     x.classList.toggle('on',k===cur);
     x.classList.toggle('done',ci>=0&&i<ci&&!(k==='openings'&&!photo));
     x.classList.toggle('skip',k==='openings'&&!photo&&ci>1);
-    const n=+x.dataset.go;x.disabled=n>A.maxScreen||i>ci;});
+    const n=+x.dataset.go;x.disabled=n>A.maxScreen||(ci>=0&&i>ci);});
   const names={building:'Building',openings:'Openings',origin:'Fire origin',scene:'Scene setup'};
   if(A.screen>=1&&A.screen<=3){const t=names[cur];if($('#sub').textContent!==t)$('#sub').textContent=t;}}
 
