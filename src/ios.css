@@ -637,3 +637,23 @@ body.scr4 main{padding-bottom:calc(84px + var(--safeb))}
 .tgtbody details.cogx[open] .tgtchips{padding-bottom:10px}
 #sh-target .sh .navbtn.back{margin-right:auto;padding-left:0}
 #sh-target .sh b{flex:1;text-align:center}
+
+/* ---- Guided path phase 4 (2027.01.04): Reassess, nudges, sheets; bottom tabs removed ---- */
+.stepacts{display:flex;gap:10px;width:100%}
+.stepacts .cta{flex:1;min-width:0}
+.stepacts.two #stepEnd2{background:var(--grp2);color:#fff}
+.donechips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dchip{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:16px;background:var(--grp2);color:#fff;font-size:15px}
+.dchip.ok{color:#30d158}
+#reassessRows{margin-top:12px}
+.nudge{display:flex;align-items:center;gap:4px;margin:0 16px 10px;padding:4px 4px 4px 14px;border-radius:12px;background:#3a2e12;color:#ffd60a;font-size:16px;font-weight:600}
+.nudge[hidden]{display:none}
+.nudge .nudge-t{flex:1;min-width:0;padding:6px 0}
+.nudge .nudge-open{min-height:44px;min-width:64px;padding:0 10px;color:#ff9f0a;font-size:16px;font-weight:600;cursor:pointer}
+.nudge .nudge-x{min-height:44px;min-width:44px;color:var(--sec);font-size:16px;cursor:pointer}
+#sh-end .cta{margin-top:8px}
+.endask{margin:8px 16px 12px;font-size:17px;color:#fff}
+#sh-reportcmd .cf-card{margin:12px 16px 0}
+#sh-reportcmd #xferBanner:empty{display:none}
+#sh-reportcmd #xferBanner{margin:12px 16px 0}
+body.scr4 main{padding-bottom:calc(16px + var(--safeb))}

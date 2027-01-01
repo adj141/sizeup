@@ -434,7 +434,7 @@ if($('#searchGo'))$('#searchGo').onclick=()=>{const el=$('#searchSel'),v=el.valu
 if($('#lightsGo'))$('#lightsGo').onclick=()=>{const S=A.S;const best=S.cos.filter(c=>!M.canDo(c,'lights')&&M.freeCrew(S,c)>=1).sort((a,b)=>Math.max(S.t,a.arriveAt)-Math.max(S.t,b.arriveAt))[0];if(!best){toast('No company has a free member for scene lighting. Release a task first.');return;}order({kind:'assign',co:best.id,task:'lights'});};
 $('#linesList').addEventListener('change',e=>{const s=e.target.closest('select.lre');if(!s||!s.value)return;const id=+s.closest('.lrow').dataset.id;order({kind:'reassign',line:id,target:s.value});});
 $('#linesList').addEventListener('click',e=>{if(e.target.id==='lwdAll'){order({kind:'line',target:'none'});return;}const b=e.target.closest('.lwd');if(!b)return;order({kind:'withdraw',line:+b.closest('.lrow').dataset.id});});
-$('#ucDebrief').onclick=()=>$('#finishBtn').click();
+$('#ucDebrief').onclick=()=>openEndSheet();
 $('#ucKeep').onclick=()=>{A.ucDismissed=A.S.underControl;A.playing=true;A.simAcc=0;syncUI();};
 if($('#dcToggle'))$('#dcToggle').onclick=()=>order({kind:'doorcontrol',on:!A.S.doorControl});
 if($('#supplyGo'))$('#supplyGo').onclick=()=>order({kind:'supply'});

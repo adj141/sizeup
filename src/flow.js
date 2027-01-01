@@ -174,3 +174,104 @@ if($('#tgtBody'))$('#tgtBody').onclick=e=>{
   if(sf&&!sf.disabled){order({kind:'search',floor:sf.dataset.sf});closeSheet();return;}
 };
 window.__sizeup.openTargetSheet=openTargetSheet;
+/* ---- Phase 4 (2027.01.04): Reassess, nudges, Report & Command / Checklist & Timeline / End sheets ---- */
+function openEndSheet(){
+  const m=$('#endMain'),a=$('#endAsk');if(m)m.hidden=false;if(a)a.hidden=true;
+  openSheet('end');
+}
+let endPending=null;
+function askEnd(kind){
+  endPending=kind;
+  $('#endAskText').textContent=kind==='reset'?'Reset to arrival? Everything done in this drill so far is cleared.':'Leave this drill and pick a new building?';
+  $('#endYes').textContent=kind==='reset'?'Reset to Arrival':'New Building';
+  $('#endMain').hidden=true;$('#endAsk').hidden=false;
+}
+$('#endKeep').onclick=()=>closeSheet();
+$('#resetBtn').addEventListener('click',e=>{if(e.suConfirmed)return;e.stopImmediatePropagation();askEnd('reset');},true);
+$('#newBtn').addEventListener('click',e=>{if(e.suConfirmed)return;e.stopImmediatePropagation();askEnd('new');},true);
+$('#endNo').onclick=()=>{$('#endMain').hidden=false;$('#endAsk').hidden=true;};
+$('#endYes').onclick=()=>{const k=endPending;closeSheet();const b=$(k==='reset'?'#resetBtn':'#newBtn');const ev=new MouseEvent('click',{bubbles:true});ev.suConfirmed=true;b.dispatchEvent(ev);};
+$('#finishBtn').addEventListener('click',()=>{if(SHEET==='end')closeSheet();});
+
+function reportSent(){return !!((A.scn&&A.scn.reportTx)||(A.irr&&A.irr.t!=null)||(A.S&&A.S.cmd&&A.S.cmd.irr));}
+function doneChipsHTML(){
+  const out=[];
+  const su=!!A.locked;
+  out.push('<span class="dchip'+(su?' ok':'')+'">'+(su?'✓ ':'')+'Size-up</span>');
+  const rp=reportSent()||!!A.stepDone.report;
+  out.push('<span class="dchip'+(rp?' ok':'')+'">'+(rp?'✓ ':'')+'Report</span>');
+  const S=A.S;
+  if(S)for(const t of S.taskLog||[]){
+    if(t.gpm!=null)out.push('<span class="dchip">Line '+t.id+' → '+esc(String(t.label||'').replace(/ via .*$/,''))+'</span>');
+    else if(t.label)out.push('<span class="dchip">'+esc(t.label)+'</span>');
+  }
+  return out.join('');
+}
+
+/* Nudges: only the plan's events. They say what changed, never what to do, and never touch the clock. */
+const NUDGE={q:[],cur:null,seen:new Set(),evN:0,scn:null,fuWas:false,bcWas:false};
+const COND_KINDS=new Set(['spread','fail','flashover','collapse','change','vent','wind','inject','water','crew','control-lost']);
+function nudgeReset(){NUDGE.q=[];NUDGE.cur=null;NUDGE.seen=new Set();NUDGE.evN=A.S?A.S.events.length:0;NUDGE.scn=A.scn;NUDGE.fuWas=false;NUDGE.bcWas=false;}
+function nudgePush(n){if(NUDGE.seen.has(n.key))return;NUDGE.seen.add(n.key);NUDGE.q.push(n);}
+function nudgeCheck(){
+  const S=A.S;const el=$('#nudge');if(!el)return;
+  if(!S||A.screen!==4){el.hidden=true;return;}
+  if(NUDGE.scn!==A.scn)nudgeReset();
+  if(NUDGE.evN>S.events.length)NUDGE.evN=0;
+  const fresh=S.events.slice(NUDGE.evN);NUDGE.evN=S.events.length;
+  if(A.step==='reassess')for(const e of fresh)if(COND_KINDS.has(e.kind))nudgePush({key:'ev'+e.t+'|'+e.msg,kind:'cond',text:e.msg});
+  const fuReady=!!(S.flags&&S.flags.lap360!=null&&S.flags.lap360<=S.t&&!(S.followups&&S.followups.length));
+  if(fuReady&&!NUDGE.fuWas)nudgePush({key:'fu',kind:'fu',text:'Follow-up report ready.'});
+  NUDGE.fuWas=fuReady;
+  const C=S.cmd;
+  const bcReady=!!(C&&cmdOn()&&C.sub&&C.sub.xfer&&C.xfer.avail!=null&&C.xfer.avail<=S.t&&!C.xfer.done);
+  if(bcReady&&!NUDGE.bcWas){const bc=S.cos.find(c=>c.id===C.bc);nudgePush({key:'bc',kind:'bc',text:(bc?bc.name:'Chief')+' on scene.'});}
+  NUDGE.bcWas=bcReady;
+  const gone=n=>(n.kind==='fu'&&!fuReady)||(n.kind==='bc'&&!bcReady);
+  if(NUDGE.cur&&gone(NUDGE.cur))NUDGE.cur=null;
+  NUDGE.q=NUDGE.q.filter(n=>!gone(n));
+  if(!NUDGE.cur&&NUDGE.q.length)NUDGE.cur=NUDGE.q.shift();
+  const show=!!NUDGE.cur&&A.step==='reassess'&&A.pane==='sizeup';
+  el.hidden=!show;
+  if(show&&$('#nudgeText').textContent!==NUDGE.cur.text)$('#nudgeText').textContent=NUDGE.cur.text;
+}
+function nudgeNext(){NUDGE.cur=null;nudgeCheck();}
+$('#nudgeOpen').onclick=()=>{const n=NUDGE.cur;if(!n)return;nudgeNext();
+  if(n.kind==='cond')openSheet('updates');else if(n.kind==='fu')openSheet('fu');else openSheet('reportcmd');};
+$('#nudgeX').onclick=()=>nudgeNext();
+
+function reassessSync(){
+  if(A.screen!==4){const el=$('#nudge');if(el)el.hidden=true;return;}
+  const on=A.step==='reassess'&&A.pane==='sizeup';
+  const dc=$('#doneChips');if(dc){dc.hidden=!on;if(on){const h=doneChipsHTML();if(dc._h!==h){dc.innerHTML=h;dc._h=h;}}}
+  const rr=$('#reassessRows');if(rr)rr.hidden=!on;
+  const se=$('#stepEnd2');if(se)se.hidden=!on;
+  const sa=$('#stepActs');if(sa)sa.classList.toggle('two',on);
+  const vi=$('#vIrr');if(vi){const t=reportSent()?'Transmitted':'Not sent';if(vi.textContent!==t)vi.textContent=t;}
+  nudgeCheck();
+}
+$('#rcRow').onclick=()=>openSheet('reportcmd');
+$('#ckRow').onclick=()=>openSheet('checklist');
+$('#stepEnd2').onclick=()=>openEndSheet();
+$('#irrRow').onclick=()=>{closeSheet();goStep('report');};
+
+{
+  const _fs=flowSync;
+  flowSync=function(){_fs();reassessSync();};
+  const _show=show;
+  show=function(n){const prev=A.screen;_show(n);if(n===4&&prev!==4)nudgeReset();reassessSync();};
+  const _clear=clearRun;
+  clearRun=function(){_clear();nudgeReset();reassessSync();};
+  const _load=loadScenario;
+  loadScenario=async function(o){
+    const r=await _load(o);
+    nudgeReset();
+    if((A.scn.actions&&A.scn.actions.length)||(A.scn.tNow&&A.scn.tNow>0)){
+      A.stepDone={arrive:true,sizeup:true,report:true,assign:true};
+      A.step='reassess';pane('sizeup');
+    }
+    flowSync();
+    return r;
+  };
+}
+window.__sizeup.openEndSheet=openEndSheet;window.__sizeup.loadScenario=loadScenario;window.__sizeup.show=show;

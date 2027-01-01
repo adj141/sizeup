@@ -34,10 +34,8 @@ $$('.modesw button').forEach(b=>b.addEventListener('click',()=>setTimeout(closeS
 A.pane='sizeup';
 function pane(n){A.pane=n;$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+n));$$('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.pane===n));
   if(innerWidth<960){const L=$('#s4 .left');const y=L?Math.max(0,L.offsetTop-(($('.topbar')||{}).offsetHeight||0)):0;if(scrollY>y)scrollTo({top:y});}}
-$('#tabbar').onclick=e=>{const b=e.target.closest('[data-pane]');if(b)pane(b.dataset.pane);};
-$('#navEnd').onclick=()=>$('#finishBtn').click();
+$('#navEnd').onclick=()=>openEndSheet();
 $('#editCond').onclick=()=>show(3);
-$('#cmdOffRow').onclick=()=>{show(3);showTab('cmd');};
 $('#behindRow').onclick=()=>{const b=$('#behind');b.hidden=!b.hidden;};
 $('#cmdCard').addEventListener('click',e=>{if(e.target.closest('#cfFu'))openSheet('fu');},true);
 $('#xferBanner').onclick=e=>{if(e.target.closest('#xferOpen')){document.body.classList.add('xfer-open');dimSync();}};
@@ -62,7 +60,6 @@ function shellSetup(){if(!A.B||!A.scn)return;const ops=A.B.openings;const sides=
 function icName(){const S=A.S;if(!S)return'';const C=S.cmd;let c=C&&S.cos.find(x=>x.id===C.ic);if(!c)c=S.cos.find(x=>x.type==='chief'&&M.bcInCommand(S,x));if(!c)c=S.cos.slice().sort((a,b)=>a.arriveAt-b.arriveAt).find(x=>x.type!=='chief');return c?c.name:'';}
 function shellBoard(){if(A.screen!==4||!A.S)return;const S=A.S,C=S.cmd;
   const t=icName();const tt=t?`${t} · IC`:'Drill';const te=$('#ttl');if(te.textContent!==tt)te.textContent=tt;
-  $('#cmdOff').hidden=!!C;
   // guided command transfer: banner on the Command tab, steps in a bottom sheet
   const pm=$('#cmdCard .cf-pmt.blue:not(.done)');let bh='';
   if(pm){const h4=pm.querySelector('h4');bh=`<div class="banner"><b>${esc(h4?h4.textContent.replace(/:\s*transfer command\?$/i,'').replace(/( on scene)?$/,' on scene'):'Chief on scene')}</b><span>${esc(t)} has command. Transfer when ready.</span><button class="cta" id="xferOpen">Transfer Command</button></div>`;
@@ -70,8 +67,8 @@ function shellBoard(){if(A.screen!==4||!A.S)return;const S=A.S,C=S.cmd;
   else if(document.body.classList.contains('xfer-open'))document.body.classList.remove('xfer-open');
   const xb=$('#xferBanner');if(xb._h!==bh){xb.innerHTML=bh;xb._h=bh;}
   let n=0;if(C){if(pm)n++;n+=C.cans.filter(r=>r.ack==null).length;if(C.strat&&C.strat.due)n++;if(C.par&&C.par.due.some(d=>!d.req))n++;}
-  const bd=$('#cmdBdg');const bt=n?String(n):'';if(bd.textContent!==bt)bd.textContent=bt;bd.hidden=!n;
-  const fu=S.followups&&S.followups.length?'Sent':'After 360';for(const id of ['#vFu','#vFu2']){const e=$(id);if(e.textContent!==fu)e.textContent=fu;}
+  const bd=$('#cmdBdg');if(bd){const bt=n?String(n):'';if(bd.textContent!==bt)bd.textContent=bt;bd.hidden=!n;}
+  const fu=S.followups&&S.followups.length?'Sent':'After 360';{const e=$('#vFu');if(e&&e.textContent!==fu)e.textContent=fu;}
   const nl=S.events.filter(e=>e.t>=S.tArr).length;const lt=nl?`${nl} event${nl>1?'s':''}`:'';const le=$('#vLog');if(le.textContent!==lt)le.textContent=lt;
   dimSync();}
 let lastCoOpen=null;

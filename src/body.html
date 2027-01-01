@@ -150,12 +150,22 @@
   </div>
   <div class="panes" id="panes">
    <div class="pane on" id="pane-sizeup">
+    <div class="nudge" id="nudge" role="status" hidden>
+     <span class="nudge-t" id="nudgeText"></span>
+     <button class="nudge-open" id="nudgeOpen">Open ›</button>
+     <button class="nudge-x" id="nudgeX" aria-label="Dismiss">✕</button>
+    </div>
     <div class="prompt" id="prompt">
       <div class="kicker" id="pK">STEP 1 OF 5 · ARRIVE</div>
       <span class="tchip" id="pT" hidden>T+0:00</span>
       <h3 id="pH">You're first due.</h3>
       <p id="pP">Make your size-up calls.</p>
+      <div class="donechips" id="doneChips" hidden></div>
     </div>
+    <div class="sec" id="reassessRows" hidden><div class="list">
+     <button class="row chev" id="rcRow"><span class="k">Report, follow-up and command</span></button>
+     <button class="row chev" id="ckRow"><span class="k">Checklist and timeline</span></button>
+    </div></div>
     <div class="ibar crewOnly" id="ibar">
       <div class="sech">Instructor</div>
       <div class="sec"><div class="list">
@@ -173,7 +183,6 @@
       <textarea id="radio" placeholder="Engine 1 on scene, two-story wood-frame house, heavy black smoke from floor 1 Side A…"></textarea></div></div></div>
     <div class="sec"><div class="list"><div class="row stack"><div class="lab"><span>Strategy</span></div>
       <div class="seg big" data-key="strategy"><button data-v="Offensive">Offensive</button><button data-v="Defensive">Defensive</button></div></div></div></div>
-    <div class="sec"><div class="list"><button class="row chev" data-sheet="fu" id="fuRow"><span class="k">Follow-Up Report</span><span class="v" id="vFu">After 360</span></button></div></div>
    </div>
    <div class="pane" id="pane-units">
     <div class="prompt">
@@ -189,43 +198,16 @@
     <div class="sech">Hoselines</div>
     <div class="sec"><div class="lines" id="linesList"></div><div class="statline secf" id="opsStat"></div></div>
    </div>
-   <div class="pane" id="pane-command">
-    <div id="xferBanner"></div>
-    <div class="sec" id="cmdOff"><div class="list"><button class="row chev" id="cmdOffRow"><span class="k">Command practice is off<small>Turn it on under Conditions › Command Practice</small></span></button></div></div>
-    <div class="card cf-card" id="cmdCard" hidden></div>
-    <div class="card cf-card" id="canCard" hidden></div>
-   </div>
-   <div class="pane" id="pane-check">
-    <div class="prompt"><h3>Checklist</h3></div>
-    <div class="sec"><div class="list checks" id="checks"></div></div>
-    <div class="sec"><div class="list">
-     <button class="row chev" data-sheet="fu"><span class="k">Follow-Up Report</span><span class="v" id="vFu2">After 360</span></button>
-     <button class="row chev" data-sheet="log"><span class="k">Timeline</span><span class="v" id="vLog"></span></button>
-     <button class="row chev" id="shareBtn"><span class="k">Share Drill</span></button>
-     <button class="row chev" id="editCond"><span class="k">Edit Conditions</span></button>
-     <button class="row chev" data-sheet="about"><span class="k">About SizeUp</span><span class="v" id="verRow"></span></button>
-    </div></div>
-    <div class="sec"><div class="list">
-     <button class="row tint" id="resetBtn">Reset to Arrival</button>
-     <button class="row tint" id="newBtn">New Building</button>
-    </div></div>
-    <button class="cta" id="finishBtn">Finish &amp; Debrief</button>
-    <button class="note" data-sheet="about">Training prototype · not for operational use</button>
-   </div>
    <div class="stepbar" id="stepBar">
-    <button class="cta" id="stepMain">Start Size-Up</button>
+    <div class="stepacts" id="stepActs">
+     <button class="cta" id="stepMain">Start Size-Up</button>
+     <button class="cta alt" id="stepEnd2" hidden>End Drill</button>
+    </div>
     <button class="steplnk" id="stepSkip" hidden>Skip Size-Up</button>
     <button class="steplnk" id="stepBack" hidden>‹ Back to Size-Up</button>
    </div>
   </div>
  </div>
- <nav class="tabbar" id="tabbar" aria-label="Drill sections">
-  <button data-pane="sizeup" class="on" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Size-Up</button>
-  <button data-pane="report" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 3V1M10 8h4"/></svg>Report</button>
-  <button data-pane="units" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="13" height="9" rx="1"/><path d="M15 11h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Units</button>
-  <button data-pane="command"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V4h11l-2 4 2 4H4"/></svg>Command<span class="bdg" id="cmdBdg" hidden></span></button>
-  <button data-pane="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Checklist</button>
- </nav>
 </section>
 </main>
 </div>
@@ -286,6 +268,39 @@
  <div class="card" id="fuCard"></div></div>
 <div class="sheet" id="sh-updates" role="dialog" aria-label="Recent updates"><div class="grab"></div><div class="sh"><b>Updates<small>Newest first</small></b><button class="x" data-close aria-label="Close">✕</button></div>
  <div class="sec"><div class="list" id="updList"></div></div></div>
+<div class="sheet" id="sh-reportcmd" role="dialog" aria-label="Report, follow-up and command"><div class="grab"></div><div class="sh"><b>Report &amp; Command</b><button class="x" data-close aria-label="Close">✕</button></div>
+ <div class="sec"><div class="list">
+  <button class="row chev" data-sheet="fu" id="fuRow"><span class="k">Follow-Up Report</span><span class="v" id="vFu">After 360</span></button>
+  <button class="row chev" id="irrRow"><span class="k">Initial report</span><span class="v" id="vIrr"></span></button>
+ </div></div>
+ <div id="xferBanner"></div>
+ <div class="card cf-card" id="cmdCard" hidden></div>
+ <div class="card cf-card" id="canCard" hidden></div>
+</div>
+<div class="sheet" id="sh-checklist" role="dialog" aria-label="Checklist and timeline"><div class="grab"></div><div class="sh"><b>Checklist &amp; Timeline</b><button class="x" data-close aria-label="Close">✕</button></div>
+ <div class="sec"><div class="list checks" id="checks"></div></div>
+ <div class="sec"><div class="list">
+  <button class="row chev" data-sheet="log"><span class="k">Timeline</span><span class="v" id="vLog"></span></button>
+  <button class="row chev" id="shareBtn"><span class="k">Share Drill</span></button>
+  <button class="row chev" id="editCond"><span class="k">Scene setup · edit conditions</span></button>
+  <button class="row chev" data-sheet="about"><span class="k">About SizeUp</span><span class="v" id="verRow"></span></button>
+ </div></div>
+</div>
+<div class="sheet" id="sh-end" role="dialog" aria-label="End this drill?"><div class="grab"></div><div class="sh"><b>End this drill?</b><button class="x" data-close aria-label="Close">✕</button></div>
+ <div id="endMain">
+  <button class="cta" id="finishBtn">Finish &amp; Debrief</button>
+  <div class="sec"><div class="list">
+   <button class="row chev" id="endKeep">Keep Playing</button>
+   <button class="row chev" id="resetBtn">Reset to Arrival</button>
+   <button class="row chev" id="newBtn">New Building</button>
+  </div></div>
+ </div>
+ <div id="endAsk" hidden>
+  <p class="endask" id="endAskText">Are you sure?</p>
+  <button class="cta" id="endYes">Yes</button>
+  <div class="sec"><div class="list"><button class="row" id="endNo">Cancel</button></div></div>
+ </div>
+</div>
 <div class="sheet" id="sh-log" role="dialog" aria-label="Timeline"><div class="grab"></div><div class="sh"><b>Timeline</b><button class="x" data-close aria-label="Close">✕</button></div>
  <div class="sec"><div class="log" id="log"></div></div></div>
 <div class="sheet" id="sh-about" role="dialog" aria-label="About SizeUp"><div class="grab"></div><div class="sh"><b>SizeUp<small id="verAbout"></small></b><button class="x" data-close aria-label="Close">✕</button></div>
