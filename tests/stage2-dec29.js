@@ -78,9 +78,11 @@ const tour=async function tour(p,visit){
  await p.evaluate(()=>{const z=window.__sizeup;z.A.originSet=true;z.A.maxScreen=Math.max(z.A.maxScreen,3);z.show(3);});
  await go('conditions');
  for(const t of ['arr','open','idoor','wx','disp','times','cmd']){
-   await p.evaluate(t=>{document.querySelector(`#tab-cond [data-tab="${t}"]`).click();},t);
+   // 2027.01.01: Scene setup groups these pages under Fire and openings / Dispatch and task times
+   const par={arr:'fire',open:'fire',idoor:'fire',disp:'resp',times:'resp'}[t];
+   await p.evaluate(([t,par])=>{if(par)document.querySelector(`#tab-cond [data-tab="${par}"]`).click();document.querySelector(`#tab-${par||'cond'} [data-tab="${t}"]`).click();},[t,par]);
    await go('conditions-'+t,true);
-   await p.evaluate(t=>{document.querySelector(`#tab-${t} .dnav .back`).click();},t);
+   await p.evaluate(([t,par])=>{document.querySelector(`#tab-${t} .dnav .back`).click();if(par)document.querySelector(`#tab-${par} .dnav .back`).click();},[t,par]);
  }
  await p.evaluate(()=>window.__sizeup.show(1));
  await p.locator('#fileUpload').setInputFiles(path.join(ROOT,'assets/house.jpg'));
