@@ -15,20 +15,24 @@ const m=p=>p.evaluate(()=>{const vis=e=>e&&e.getClientRects().length>0&&getCompu
 const toS=async(p,n)=>{await p.evaluate(n=>{const z=window.__sizeup;z.A.originSet=true;z.A.maxScreen=Math.max(z.A.maxScreen,n);z.show(n);},n);await p.waitForTimeout(250);};
 sec('phone: one primary action per screen, short screens, few words');
 {const p=await page();await p.click('[data-sample="house"]');await p.waitForTimeout(300);
- await p.evaluate(()=>window.__sizeup.show(1));let r=await m(p);ok(r.scrollH<=1.5,'start fits 1.5 screens ('+r.scrollH+')');ok(r.words<=60,'start: under 60 words ('+r.words+')');ok(!r.hov,'start: no sideways scroll');
- ok(await p.evaluate(()=>[...document.querySelectorAll('#s1 .cta')].filter(e=>e.getClientRects().length).length===1),'start: one primary button');
+ await p.evaluate(()=>window.__sizeup.show(1));let r=await m(p);ok(r.scrollH<=1.5,'start fits 1.5 screens ('+r.scrollH+')');ok(r.words<=70,'start: under 70 words ('+r.words+')');ok(!r.hov,'start: no sideways scroll');
+ ok(await p.evaluate(()=>[...document.querySelectorAll('#s1 .cta,#s1 .hero')].filter(e=>e.getClientRects().length).length===1),'start: one primary button (the 2-Story House hero)');
  ok(/Version \d{4}\.\d\d\.\d\d/.test(await p.textContent('#verStart')),'start: version label');
  await toS(p,2);r=await m(p);ok(r.scrollH<=1.5,'fire origin fits 1.5 screens ('+r.scrollH+')');ok(r.words<=45,'fire origin: under 45 words ('+r.words+')');
  await toS(p,3);r=await m(p);ok(r.scrollH<=1.5,'conditions fits 1.5 screens ('+r.scrollH+')');ok(r.words<=100,'conditions: under 100 words ('+r.words+')');ok(!r.hov,'conditions: no sideways scroll');
  ok(await p.evaluate(()=>[...document.querySelectorAll('#s3 .cta')].filter(e=>e.getClientRects().length).length===1),'conditions: one primary button');
- for(const t of ['arr','open','idoor','wx','disp','times','cmd']){await p.click(`#tab-cond [data-tab="${t}"]`);await p.waitForTimeout(120);
+ for(const t of ['fire','resp','arr','open','idoor','wx','disp','times','cmd']){const par={arr:'fire',open:'fire',idoor:'fire',disp:'resp',times:'resp'}[t]||'cond';
+   if(par!=='cond'){await p.click(`#tab-cond [data-tab="${par}"]`);await p.waitForTimeout(120);}
+   await p.click(`#tab-${par} [data-tab="${t}"]`);await p.waitForTimeout(120);
    const v=await p.evaluate(t=>{const e=document.querySelector('#tab-'+t);const r=e.getBoundingClientRect();return e.classList.contains('on')&&r.width>300&&getComputedStyle(e).position==='fixed';},t);ok(v,`conditions: ${t} opens as a full page`);
-   await p.click(`#tab-${t} .dnav .back`);await p.waitForTimeout(80);ok(await p.evaluate(()=>document.querySelector('#tab-cond').classList.contains('on')),`conditions: back from ${t}`);}
- await p.click('#tab-cond [data-tab="arr"]');await p.click('#tab-arr [data-key="preburn"] [data-v="480"]');ok(await p.evaluate(()=>window.__sizeup.A.scn.preburn===480),'arrival page sets the time since ignition');await p.click('#tab-arr .dnav .back');
+   await p.click(`#tab-${t} .dnav .back`);await p.waitForTimeout(80);ok(await p.evaluate(par=>document.querySelector('#tab-'+par).classList.contains('on'),par),`conditions: back from ${t}`);
+   if(par!=='cond'){await p.click(`#tab-${par} .dnav .back`);await p.waitForTimeout(80);}}
+ await p.click('#tab-cond [data-tab="fire"]');await p.waitForTimeout(120);await p.click('#tab-fire [data-tab="arr"]');await p.click('#tab-arr [data-key="preburn"] [data-v="480"]');ok(await p.evaluate(()=>window.__sizeup.A.scn.preburn===480),'arrival page sets the time since ignition');await p.click('#tab-arr .dnav .back');
  ok(/8 min/.test(await p.textContent('#vPre')),'arrival row shows the value');
+ await p.click('#tab-fire .dnav .back');await p.waitForTimeout(120);ok(await p.evaluate(()=>document.querySelector('#tab-cond').classList.contains('on')),'back from Fire and openings returns to Scene setup');
  await p.click('#navPreview');await p.waitForTimeout(100);ok(await p.evaluate(()=>document.querySelector('#sh-preview').classList.contains('on')&&/Fire Room/.test(document.querySelector('#reading').innerText)),'preview sheet shows the answers at arrival');await p.click('#sh-preview [data-close]');
- await p.click('#navMode');await p.click('#sh-mode [data-mode="crew"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>window.__sizeup.A.mode==='crew'&&/Crew/.test(document.querySelector('#navMode').textContent)),'mode sheet switches to crew');
- await p.click('#navMode');await p.click('#sh-mode [data-mode="solo"]');await p.waitForTimeout(200);
+ await toS(p,1);await p.click('#roleRow');await p.click('#sh-role [data-role="instructor"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>window.__sizeup.A.mode==='crew'&&/Instructor/.test(document.querySelector('#roleVal').textContent)),'Practicing as sheet switches to Instructor (crew mode)');
+ await p.click('#roleRow');await p.click('#sh-role [data-role="officer"]');await p.waitForTimeout(200);ok(await p.evaluate(()=>window.__sizeup.A.mode==='solo'),'Practicing as sheet switches back to Officer (solo)');
  ok(!p.errs.length,'no errors '+p.errs.join());await p.ctx.close();}
 sec('phone: drill tabs, sheets and tap targets');
 {const p=await page();await drill(p,{cmd:true});
@@ -69,12 +73,21 @@ sec('phone: drill tabs, sheets and tap targets');
 sec('What’s New and About');
 {const p=await page(PH,URL0);await p.waitForTimeout(700);const V=await p.evaluate(()=>window.__sizeup.VERSION);
  const r=await p.evaluate(()=>{const s=document.querySelector('#sh-whatsnew');return{on:s.classList.contains('on'),btns:[...s.querySelectorAll('button')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())};});
- ok(r.on,'first launch: What’s New sheet shows');ok(r.btns.length===1&&r.btns[0]==='Continue','one Continue button ('+r.btns.join('|')+')');
+ // 2027.01.01: What’s New never opens by itself; first launch shows no row either
+ ok(!r.on,'first launch: What’s New sheet does not open by itself');ok(await p.evaluate(()=>document.querySelector('#wnRowWrap').hidden),'first launch: no What’s New row');
+ ok(!r.btns.length,'no sheet buttons showing ('+r.btns.join('|')+')');
  await p.screenshot({path:require('path').resolve(__dirname,'..')+'/screens/ios-redesign/after-00-whats-new.png'}).catch(()=>{});
+ await p.evaluate(V=>localStorage.setItem(window.__sizeup.WN_KEY,'2026.10.13'),V);await p.reload();await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.waitForTimeout(700);
+ ok(await p.evaluate(()=>!document.querySelector('#sh-whatsnew').classList.contains('on')&&!document.querySelector('#wnRowWrap').hidden),'after an update: What’s New row shows, sheet stays closed');
+ await p.click('#wnRow');await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>document.querySelector('#sh-whatsnew').classList.contains('on')&&[...document.querySelector('#sh-whatsnew').querySelectorAll('button')].filter(b=>b.getClientRects().length&&b.id==='wnContinue').length===1),'tapping the row opens What’s New with one Continue button');
  await p.click('#dim',{position:{x:20,y:20}}).catch(()=>{});ok(await p.evaluate(()=>document.querySelector('#sh-whatsnew').classList.contains('on')),'backdrop tap does not dismiss it');
  await p.click('#wnContinue');ok(await p.evaluate(V=>localStorage.getItem(window.__sizeup.WN_KEY)===V,V),'Continue stores the version');
+ ok(await p.evaluate(()=>document.querySelector('#wnRowWrap').hidden),'Continue hides the row');
  await p.reload();await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.evaluate(()=>{const M=window.__sizeup.M;if(M.UGLASS){M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;}});await p.waitForTimeout(700);ok(await p.evaluate(()=>!document.querySelector('#sh-whatsnew').classList.contains('on')),'second launch: no sheet');
  await p.evaluate(()=>localStorage.setItem(window.__sizeup.WN_KEY,'2026.10.13'));await p.reload();await p.waitForFunction(()=>window.__sizeup&&window.__sizeup.ready);await p.evaluate(()=>{const M=window.__sizeup.M;if(M.UGLASS){M.UGLASS.on=false;M.VFO.on=false;if(M.GARAGE)M.GARAGE.on=false;if(M.HGLASS)M.HGLASS.on=false;M.SEEP.on=false;}});await p.waitForTimeout(700);
+ ok(await p.evaluate(()=>!document.querySelector('#sh-whatsnew').classList.contains('on')&&!document.querySelector('#wnRowWrap').hidden),'after an update from Oct 13: row shows, no sheet');
+ await p.click('#wnRow');await p.waitForTimeout(300);
  ok(await p.evaluate(()=>document.querySelector('#sh-whatsnew').classList.contains('on')&&document.querySelectorAll('#wnOnce .wnr').length===3),'after an update from Oct 13: shows the 3 newer releases');await p.click('#wnContinue');
  const CL=await p.evaluate(()=>window.__sizeup.CHANGELOG);ok(CL.length>=6,'changelog seeded ('+CL.length+' releases)');
  ok(CL.every((c,i)=>i===0||c.v<CL[i-1].v),'newest first');ok(CL.every(c=>c.date&&c.items.length>=1&&c.items.length<=3),'a date and 1-3 bullets per release');

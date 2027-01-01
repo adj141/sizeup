@@ -1,0 +1,228 @@
+{
+ "format": "sizeup-scenario",
+ "v": 2,
+ "sceneId": "house",
+ "origin": "br2",
+ "fuel": "modern",
+ "preburn": 210,
+ "openings": {},
+ "doors": {},
+ "occupant": "random",
+ "wind": {
+  "dir": "calm",
+  "spd": 0
+ },
+ "glass": "fails",
+ "seed": 919542259,
+ "actions": [],
+ "tNow": 0,
+ "companies": [
+  {
+   "id": "E1",
+   "type": "engine",
+   "name": "Engine 1",
+   "staff": 4,
+   "arrive": 240,
+   "eq": {
+    "tank": 1000,
+    "pump": 1500,
+    "pre": [
+     {
+      "name": "Preconnect 1",
+      "dia": "1.75",
+      "len": 200,
+      "gpm": 150
+     },
+     {
+      "name": "Preconnect 2",
+      "dia": "1.75",
+      "len": 200,
+      "gpm": 150
+     },
+     {
+      "name": "2½ in. preconnect",
+      "dia": "2.5",
+      "len": 200,
+      "gpm": 250
+     }
+    ],
+    "supplyHose": 1000,
+    "groundLadders": true,
+    "hooks": true
+   }
+  },
+  {
+   "id": "M1",
+   "type": "medic",
+   "name": "Medic 1",
+   "staff": 2,
+   "arrive": 330,
+   "eq": {}
+  },
+  {
+   "id": "E2",
+   "type": "engine",
+   "name": "Engine 2",
+   "staff": 3,
+   "arrive": 360,
+   "eq": {
+    "tank": 1000,
+    "pump": 1500,
+    "pre": [
+     {
+      "name": "Preconnect 1",
+      "dia": "1.75",
+      "len": 200,
+      "gpm": 150
+     },
+     {
+      "name": "Preconnect 2",
+      "dia": "1.75",
+      "len": 200,
+      "gpm": 150
+     },
+     {
+      "name": "2½ in. preconnect",
+      "dia": "2.5",
+      "len": 200,
+      "gpm": 250
+     }
+    ],
+    "supplyHose": 1000,
+    "groundLadders": true,
+    "hooks": true
+   }
+  },
+  {
+   "id": "BC1",
+   "type": "chief",
+   "name": "Battalion 1",
+   "staff": 1,
+   "arrive": 390,
+   "eq": {}
+  },
+  {
+   "id": "L1",
+   "type": "ladder",
+   "name": "Ladder 1",
+   "staff": 4,
+   "arrive": 420,
+   "eq": {
+    "groundLadders": true,
+    "aerial": true,
+    "fan": true,
+    "tools": true,
+    "hooks": true
+   }
+  },
+  {
+   "id": "E3",
+   "type": "engine",
+   "name": "Engine 3",
+   "staff": 3,
+   "arrive": 480,
+   "eq": {
+    "tank": 1000,
+    "pump": 1500,
+    "pre": [
+     {
+      "name": "Preconnect 1",
+      "dia": "1.75",
+      "len": 200,
+      "gpm": 150
+     },
+     {
+      "name": "Preconnect 2",
+      "dia": "1.75",
+      "len": 200,
+      "gpm": 150
+     },
+     {
+      "name": "2½ in. preconnect",
+      "dia": "2.5",
+      "len": 200,
+      "gpm": 250
+     }
+    ],
+    "supplyHose": 1000,
+    "groundLadders": true,
+    "hooks": true
+   }
+  },
+  {
+   "id": "R1",
+   "type": "rescue",
+   "name": "Rescue 1",
+   "staff": 3,
+   "arrive": 540,
+   "eq": {
+    "groundLadders": true,
+    "aerial": false,
+    "fan": true,
+    "tools": true,
+    "hooks": true
+   }
+  }
+ ],
+ "presetName": "generic",
+ "settings": {
+  "stretchBase": 35,
+  "stretchPerFt": 0.08,
+  "perFloor": 30,
+  "charge": 15,
+  "reposition": 30,
+  "layBase": 45,
+  "layPerFt": 0.15,
+  "hookup": 45,
+  "horizontal": 15,
+  "vertical": 300,
+  "aerialFactor": 0.8,
+  "ppv": 60,
+  "searchBase": 60,
+  "searchPerFloor": 120,
+  "secondaryFactor": 1.3,
+  "pullCeiling": 30,
+  "ladder": 45,
+  "rit": 60,
+  "lights": 90,
+  "rehab": 60,
+  "forceGarage": 60,
+  "atticWall": 900,
+  "garageDoor": 300,
+  "garageEntryDoor": 1200,
+  "setback": 50,
+  "hydrantDist": 400,
+  "roomRun": 25,
+  "floorRun": 20,
+  "sideRunBD": 40,
+  "sideRunC": 80,
+  "refStaff": 4,
+  "shortStaff": 0.15,
+  "cold": 1.2,
+  "heatPer10": 0.1,
+  "heatCap": 0.3,
+  "walkSide": 30,
+  "fence": 30,
+  "expoProtect": 60,
+  "expoHeat": 240
+ },
+ "env": {
+  "tod": "day",
+  "precip": "none",
+  "temp": "mild"
+ },
+ "windShift": null,
+ "mode": "solo",
+ "hideAnswers": false,
+ "facts": {
+  "occupancy": "Single-family residential",
+  "construction": "Wood frame, brick veneer floor 1, asphalt shingle roof",
+  "stories": "2",
+  "exposures": "B: open yard / tree line · D: 2-story house ~20 ft",
+  "life": "Unknown. Car in driveway, early morning"
+ },
+ "radio": "",
+ "side": "A",
+ "created": "2027-01-01T01:25:41.266Z",
+ "note": "SizeUp training scenario. Training prototype, not for operational use."
+}

@@ -16,7 +16,7 @@ setRole(A.role,false);
 
 /* ---- What's New: never opens by itself. Returning users see a row after an update. ---- */
 function wnSeen(){try{localStorage.setItem(WN_KEY,VERSION);}catch(e){}checkWhatsNew();}
-$('#wnRow').onclick=()=>{const list=whatsNewDue()||CHANGELOG.slice(0,1);$('#wnVer').textContent=VER_LABEL;$('#wnOnce').innerHTML=wnHTML(list.slice(0,3));openSheet('whatsnew');};
+$('#wnRow').onclick=()=>{const seen0=(()=>{try{return localStorage.getItem(WN_KEY);}catch(e){return null;}})();const i0=CHANGELOG.findIndex(r=>r.v===seen0);const list=CHANGELOG.slice(0,i0>0?i0:1);$('#wnVer').textContent=VER_LABEL;$('#wnOnce').innerHTML=wnHTML(list.slice(0,3));openSheet('whatsnew');};
 $('#wnRowX').onclick=()=>wnSeen();
 $('#wnContinue').onclick=()=>{wnSeen();closeSheet();};
 
@@ -46,7 +46,11 @@ function defaultsSync(){if(!A.scn)return;const sc=A.scn;
 
 {const _c=checkWhatsNew;checkWhatsNew=function(){const row=$('#wnRowWrap');if(!row)return _c();
   let seen=null;try{seen=localStorage.getItem(WN_KEY);}catch(e){}
-  const list=whatsNewDue();row.hidden=!(list&&seen!=null);};
+  // The row is not tied to the noautoplay/nowhatsnew flags (those only ever stopped the sheet opening by itself).
+  const embedded=!!document.getElementById('sizeup-scenario');
+  const show=!embedded&&seen!=null&&seen!==VERSION;row.hidden=!show;
+  if(show){const t=$('#wnRowText');const txt='Updated to '+VERSION+' · See what’s new';if(t&&t.textContent!==txt)t.textContent=txt;
+   const i=CHANGELOG.findIndex(r=>r.v===seen);$('#wnVer').textContent=VER_LABEL;$('#wnOnce').innerHTML=wnHTML(CHANGELOG.slice(0,i>0?i:1).slice(0,3));}};
  const _s=shellSync;shellSync=function(){_s();stepsSync();roleSync();
   const nm=$('#navMode');if(nm)nm.hidden=true;};
  const _u=renderSetup;renderSetup=function(){_u();defaultsSync();};
